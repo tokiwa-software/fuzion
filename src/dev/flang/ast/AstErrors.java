@@ -216,9 +216,11 @@ public class AstErrors extends ANY
    */
   static String sc(List<FeatureAndOuter> candidates, boolean addArgCallHint)
   {
-    return candidates.stream().map(c -> (candidates.size() > 1 ? "• " : "") + sbn(c._feature.baseName()) + " " + argCountStr(c._feature)
-                                        + " at " + c._feature.pos().show() + (Terminal.ENABLED ? "" : "\n")
-                                        + (addArgCallHint ? callableArgCountMsg(c._feature) + "\n\n" : ""))
+    return candidates.stream().map(fo->fo._feature)
+                              .map(c -> (candidates.size() > 1 ? "• " : "")
+                                        + sbn(c.baseName()) + " " + argCountStr(c)
+                                        + " at " + c.pos().show() + (Terminal.ENABLED ? "" : "\n")
+                                        + (addArgCallHint ? callableArgCountMsg(c) + "\n\n" : ""))
       .collect(List.collector())
       .toString(candidates.size() > 1 ? "one of the features\n" : "the feature ", "", "");
   }
