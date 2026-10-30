@@ -52,14 +52,14 @@ test('an exact operator precedes longer operators containing it', () =>
   assert.equal(createSearcher([longer, exact])('*')[0], exact);
 });
 
-test('limit results while retaining distinct overloads', () =>
+test('return all matches while retaining distinct overloads', () =>
 {
   const overloads = Array.from({ length: 30 }, (_, arguments_) => ({
     name: 'foo', qualifiedName: 'example.foo', arguments: arguments_, url: `${arguments_}/`
   }));
   const matches = createSearcher(overloads)('foo');
-  assert.equal(matches.length, 20);
-  assert.equal(new Set(matches.map(entry => entry.url)).size, 20);
+  assert.equal(matches.length, 30);
+  assert.equal(new Set(matches.map(entry => entry.url)).size, 30);
 });
 
 test('argument signatures are display metadata, not search targets', () =>

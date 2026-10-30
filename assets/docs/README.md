@@ -7,7 +7,10 @@ Hidden enclosing features are excluded as well; `-ignoreVisibility` retains its 
 Type features use the existing documentation URLs.
 
 `search.js` initializes the generated search controls, loads the catalogue on focus, and reuses it across the website's dynamic page updates.
-`search-core.js` matches names locally and returns up to 20 results, prioritizing exact and prefix matches over other subsequences.
+`search-core.js` matches names locally and ranks all results, prioritizing exact and prefix matches over other subsequences.
+The popup renders 30 matches initially and appends batches of 30 when scrolling
+or moving the keyboard selection past the rendered rows. It uses the remaining
+viewport height, and empty argument lists are not displayed.
 Operator characters remain literal.
 The attached popup selects its first result automatically; arrow keys change the selection, Enter opens it, and Escape or leaving the control dismisses it.
 

@@ -14,6 +14,11 @@
     {
       if (state.activeControl && !state.activeControl.contains(event.target)) state.closePopup();
     });
+    const resize = () => state.resizePopup?.();
+    window.addEventListener('resize', resize);
+    window.addEventListener('scroll', resize, true);
+    window.visualViewport?.addEventListener('resize', resize);
+    window.visualViewport?.addEventListener('scroll', resize);
     state.dismissInstalled = true;
   }
 
@@ -51,6 +56,15 @@
     const indexURL = new URL(control.dataset.searchIndex, document.baseURI).href;
     let generation = 0;
     let selected = -1;
+    let matches = [];
+    const batchSize = 30;
+
+    function resizePopup()
+    {
+      const viewport = window.visualViewport;
+      const bottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
+      popup.style.maxHeight = `${Math.max(0, bottom - popup.getBoundingClientRect().top - 12)}px`;
+    }
 
     function close()
     {
@@ -63,6 +77,7 @@
       {
         state.activeControl = null;
         state.closePopup = null;
+        state.resizePopup = null;
       }
     }
 
@@ -71,9 +86,50 @@
       if (state.activeControl && state.activeControl !== control) state.closePopup();
       state.activeControl = control;
       state.closePopup = close;
+      state.resizePopup = resizePopup;
       popup.hidden = false;
       control.classList.add('is-open');
       input.setAttribute('aria-expanded', 'true');
+      resizePopup();
+    }
+
+    function appendBatch()
+    {
+      const start = results.children.length;
+      const end = Math.min(start + batchSize, matches.length);
+      const fragment = document.createDocumentFragment();
+      for (let index = start; index < end; index++)
+      {
+        const entry = matches[index];
+        const item = document.createElement('li');
+        item.setAttribute('role', 'presentation');
+        const link = document.createElement('a');
+        link.id = `fd-search-result-${index}`;
+        link.setAttribute('role', 'option');
+        link.setAttribute('aria-selected', 'false');
+        link.setAttribute('aria-posinset', String(index + 1));
+        link.setAttribute('aria-setsize', String(matches.length));
+        link.tabIndex = -1;
+        link.href = new URL(entry.url, root).href;
+        link.textContent = entry.qualifiedName;
+        const args = document.createElement('span');
+        args.className = 'fd-search-arguments';
+        const signature = entry.signatureArguments;
+        args.textContent = signature === '()' ? ''
+          : signature ?? (entry.arguments ? ` (${entry.arguments} args)` : '');
+        const context = document.createElement('small');
+        context.className = 'fd-search-module';
+        context.textContent = entry.module;
+        link.append(args, context);
+        link.addEventListener('pointermove', () => select(index));
+        link.addEventListener('pointerdown', event => event.preventDefault());
+        item.append(link);
+        fragment.append(item);
+      }
+      results.append(fragment);
+      status.textContent = matches.length
+        ? `${end} of ${matches.length} matches · ↑ ↓ to select · Enter to open`
+        : 'No matching features.';
     }
 
     function select(index, scroll = false)
@@ -95,12 +151,14 @@
       {
         close();
         results.replaceChildren();
+        matches = [];
         // Preload on focus, but keep the popup closed until there is a query.
         load(indexURL).catch(() => {});
         return;
       }
       const current = ++generation;
       results.replaceChildren();
+      matches = [];
       select(-1);
       status.textContent = 'Loading search…';
       open();
@@ -108,30 +166,8 @@
       {
         const search = await load(indexURL);
         if (current !== generation || !control.isConnected || document.activeElement !== input) return;
-        const matches = search(input.value);
-        status.textContent = matches.length ? `${matches.length} results · ↑ ↓ to select · Enter to open` : 'No matching features.';
-        for (const [index, entry] of matches.entries())
-        {
-          const item = document.createElement('li');
-          item.setAttribute('role', 'presentation');
-          const link = document.createElement('a');
-          link.id = `fd-search-result-${index}`;
-          link.setAttribute('role', 'option');
-          link.tabIndex = -1;
-          link.href = new URL(entry.url, root).href;
-          link.textContent = entry.qualifiedName;
-          const args = document.createElement('span');
-          args.className = 'fd-search-arguments';
-          args.textContent = entry.signatureArguments ?? ` (${entry.arguments} args)`;
-          const context = document.createElement('small');
-          context.className = 'fd-search-module';
-          context.textContent = entry.module;
-          link.append(args, context);
-          link.addEventListener('pointermove', () => select(index));
-          link.addEventListener('pointerdown', event => event.preventDefault());
-          item.append(link);
-          results.append(item);
-        }
+        matches = search(input.value);
+        appendBatch();
         select(matches.length ? 0 : -1);
         results.scrollTop = 0;
       }
@@ -144,6 +180,11 @@
     }
 
     input.addEventListener('focus', update);
+    results.addEventListener('scroll', () =>
+    {
+      if (!popup.hidden && results.scrollHeight - results.scrollTop - results.clientHeight < 120
+          && results.children.length < matches.length) appendBatch();
+    });
     input.addEventListener('input', update);
     input.addEventListener('click', () => { if (popup.hidden) update(); });
     control.addEventListener('focusout', event =>
@@ -161,7 +202,8 @@
         else if (links.length)
         {
           const next = selected + (event.key === 'ArrowDown' ? 1 : -1);
-          select(Math.max(0, Math.min(next, links.length - 1)), true);
+          if (next >= links.length && links.length < matches.length) appendBatch();
+          select(Math.max(0, Math.min(next, matches.length - 1)), true);
         }
       }
       if (event.key === 'Enter' && !popup.hidden && links[selected])

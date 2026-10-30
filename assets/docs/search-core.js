@@ -14,7 +14,7 @@ export function createSearcher(entries)
     // Operators are literal, even where fuzzysort normalizes lookalike symbols.
     const symbols = [...query].filter(c => !/[\p{L}\p{N}\s_.]/u.test(c));
     return fuzzysort.go(query, targets, {
-      limit: 20,
+      limit: 0, // Rank all matches; the popup renders them in batches.
       threshold: 0,
       scoreFn: result =>
       {

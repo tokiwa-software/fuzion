@@ -464,6 +464,8 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
 }
 
 .fd-search-popup {
+  display: flex;
+  flex-direction: column;
   position: absolute;
   z-index: 100;
   top: 100%;
@@ -483,6 +485,7 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
 }
 
 .fd-search-status {
+  flex-shrink: 0;
   margin: 0;
   padding: .55rem .9rem;
   font-size: .85rem;
@@ -494,7 +497,7 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
   list-style: none;
   margin: 0;
   padding: 0;
-  max-height: min(28rem, 55vh);
+  min-height: 0;
   overflow-y: auto;
   overflow-wrap: anywhere;
   overscroll-behavior: contain;
