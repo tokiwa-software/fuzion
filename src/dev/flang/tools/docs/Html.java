@@ -1405,6 +1405,16 @@ class Html extends ANY
   }
 
 
+  /** Plain-text signature ending, using the same feature classification as the page. */
+  String searchSignatureTail(AbstractFeature f)
+  {
+    return (f.isRef() ? " ref" : "")
+      + (signatureWithArrow(f) ? " => " + f.resultType().toString(true, f)
+         : f.isConstructor() ? " is"
+         : f.isField() ? " " + f.resultType().toString(true, f.outer()) : "");
+  }
+
+
   /** Plain-text arguments for search results; these are display-only metadata. */
   String searchArguments(AbstractFeature f)
   {

@@ -530,7 +530,7 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
   outline: none;
 }
 
-.fd-search-arguments {
+.fd-search-arguments, .fd-search-signature-tail {
   color: #526574;
 }
 

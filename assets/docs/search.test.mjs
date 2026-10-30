@@ -66,10 +66,12 @@ test('argument signatures are display metadata, not search targets', () =>
 {
   const entry = {
     name: 'encode', qualifiedName: 'base64.encode',
-    signatureArguments: '(payload Sequence u8)'
+    signatureArguments: '(payload Sequence u8)', signatureTail: ' => String'
   };
   const search = createSearcher([entry]);
   assert.equal(search('encode')[0].signatureArguments, entry.signatureArguments);
+  assert.equal(search('encode')[0].signatureTail, ' => String');
+  assert.deepEqual(search('String'), []);
   assert.deepEqual(search('payload'), []);
   assert.deepEqual(search('Sequence'), []);
 });

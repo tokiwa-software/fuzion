@@ -117,10 +117,13 @@
         const signature = entry.signatureArguments;
         args.textContent = signature === '()' ? ''
           : signature ?? (entry.arguments ? ` (${entry.arguments} args)` : '');
+        const tail = document.createElement('span');
+        tail.className = 'fd-search-signature-tail';
+        tail.textContent = entry.signatureTail ?? '';
         const context = document.createElement('small');
         context.className = 'fd-search-module';
         context.textContent = entry.module;
-        link.append(args, context);
+        link.append(args, tail, context);
         link.addEventListener('pointermove', () => select(index));
         link.addEventListener('pointerdown', event => event.preventDefault());
         item.append(link);
