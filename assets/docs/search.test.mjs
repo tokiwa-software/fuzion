@@ -1,7 +1,38 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+/*
+
+This file is part of the Fuzion language implementation.
+
+The Fuzion language implementation is free software: you can redistribute it
+and/or modify it under the terms of the GNU General Public License as published
+by the Free Software Foundation, version 3 of the License.
+
+The Fuzion language implementation is distributed in the hope that it will be
+useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public
+License for more details.
+
+You should have received a copy of the GNU General Public License along with The
+Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
+
+*/
+
+/*-----------------------------------------------------------------------
+ *
+ * Tokiwa Software GmbH, Germany
+ *
+ * Source of docs/search.test
+ *
+ *---------------------------------------------------------------------*/
+
+// Regression tests for the Fuzion-specific matching rules, not browser behavior.
+// Small fixed catalogues isolate ranking, operator identity, and display metadata
+// from changes to the generated API docs. Run manually with make test_docs_search;
+// these tests are not currently wired into CI or the normal test targets.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { pathToFileURL } from 'node:url';
+// Test the staged module beside its downloaded dependency, just as the browser
+// loads it. The Make target supplies the path to support a custom BUILD_DIR.
 const { createSearcher } = await import(process.env.DOC_SEARCH_CORE
   ? pathToFileURL(process.env.DOC_SEARCH_CORE).href
   : new URL('../../build/apidocs/search/search-core.js', import.meta.url).href);
@@ -25,11 +56,14 @@ test('qualified, short, prefix and abbreviated names find the encoder', () =>
   {
     assert.equal(search(query)[0], encoder, query);
   }
+  // Ambiguous abbreviations need to find the target, not promise first place.
   assert.ok(search('ets').includes(encoder));
 });
 
 test('operators retain their literal identity', () =>
 {
+  // Include lookalike minus signs: library normalization must not conflate
+  // distinct Fuzion operators, even when the query is a single character.
   for (const operator of ['*', '+', '≤', '−', '-'])
   {
     for (const query of [operator, `infix ${operator}`])
@@ -54,6 +88,8 @@ test('an exact operator precedes longer operators containing it', () =>
 
 test('return all matches while retaining distinct overloads', () =>
 {
+  // Identical searchable names must not collapse separate destinations or be
+  // truncated by the old 20-result cap; pagination belongs to the UI alone.
   const overloads = Array.from({ length: 30 }, (_, arguments_) => ({
     name: 'foo', qualifiedName: 'example.foo', arguments: arguments_, url: `${arguments_}/`
   }));

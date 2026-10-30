@@ -1,9 +1,39 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
-// A classic script so the website's initScripts() hook can also run it after
-// replacing page content. Cache imports and catalogues across those updates.
+/*
+
+This file is part of the Fuzion language implementation.
+
+The Fuzion language implementation is free software: you can redistribute it
+and/or modify it under the terms of the GNU General Public License as published
+by the Free Software Foundation, version 3 of the License.
+
+The Fuzion language implementation is distributed in the hope that it will be
+useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public
+License for more details.
+
+You should have received a copy of the GNU General Public License along with The
+Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
+
+*/
+
+/*-----------------------------------------------------------------------
+ *
+ * Tokiwa Software GmbH, Germany
+ *
+ * Source of docs/search
+ *
+ *---------------------------------------------------------------------*/
+
+// Browser UI for the API feature search: load the generated catalogue on demand,
+// show signatures in a progressively rendered popup, and coordinate keyboard and
+// pointer selection. Matching and ranking live in search-core.js.
+// This is a classic script because the website's initScripts() hook reloads it
+// after replacing page content; standalone docs use the same initialization.
 (() =>
 {
   const scriptURL = document.currentScript.src;
+  // Keep expensive catalogue preparation across page changes without retaining
+  // removed controls. Re-executing this script must not attach handlers twice.
   const state = window.fuzionDocsSearch ??= {
     catalogues: new Map(),
     controls: new WeakSet()
@@ -26,6 +56,8 @@
         : event.movementX !== 0 || event.movementY !== 0;
       state.pointerPosition = { x: event.clientX, y: event.clientY, id: event.pointerId };
     }, true);
+    // One set of document-level handlers serves whichever control is current,
+    // rather than retaining per-page closures after each content replacement.
     const resize = () => state.resizePopup?.();
     window.addEventListener('resize', resize);
     window.addEventListener('scroll', resize, true);
@@ -34,6 +66,8 @@
     state.dismissInstalled = true;
   }
 
+  // Cache the promise as well as its result to share concurrent first searches.
+  // Key by URL so /docs and /docs_git never share the wrong catalogue.
   function load(indexURL)
   {
     if (!state.catalogues.has(indexURL))
@@ -47,6 +81,7 @@
         })
       ]).then(([core, entries]) => core.createSearcher(entries)).catch(error =>
       {
+        // A transient failure must not poison later attempts for this page.
         state.catalogues.delete(indexURL);
         throw error;
       });
@@ -75,6 +110,9 @@
     let matches = [];
     const batchSize = 30;
 
+    // The input can sit beside navigation arrows, not at the viewport's right
+    // edge. Account for that offset and the mobile keyboard's visual viewport
+    // so a wide popup remains readable without introducing page scrolling.
     function resizePopup()
     {
       const viewport = window.visualViewport;
@@ -84,6 +122,8 @@
       popup.style.maxHeight = `${Math.max(0, bottom - popup.getBoundingClientRect().top - 12)}px`;
     }
 
+    // Invalidate pending searches too: an outstanding fetch must not repopulate
+    // results after Escape, loss of focus, or navigation to another control.
     function close()
     {
       generation++;
@@ -99,6 +139,7 @@
       }
     }
 
+    // Route global dismissal and viewport updates to only the visible control.
     function open()
     {
       if (state.activeControl && state.activeControl !== control) state.closePopup();
@@ -111,6 +152,8 @@
       resizePopup();
     }
 
+    // Rank once per query, but create DOM nodes only as browsing needs them.
+    // Keep the original ranked indexes so selection survives batch boundaries.
     function appendBatch()
     {
       const start = results.children.length;
@@ -125,10 +168,13 @@
         link.id = `fd-search-result-${index}`;
         link.setAttribute('role', 'option');
         link.setAttribute('aria-selected', 'false');
+        // Expose the full result count even though most rows are not in the DOM.
         link.setAttribute('aria-posinset', String(index + 1));
         link.setAttribute('aria-setsize', String(matches.length));
         link.tabIndex = -1;
         link.href = new URL(entry.url, root).href;
+        // Signatures can contain operator characters and type syntax; treat all
+        // catalogue text as text, never as HTML assembled from feature names.
         link.textContent = entry.qualifiedName;
         const args = document.createElement('span');
         args.className = 'fd-search-arguments';
@@ -146,6 +192,8 @@
         {
           if (event.pointerType !== 'touch' && state.pointerMoved) select(index);
         });
+        // Keep typing focus in the input without suppressing the link's click:
+        // clicking a row must open that row, not the keyboard-selected result.
         link.addEventListener('pointerdown', event => event.preventDefault());
         item.append(link);
         fragment.append(item);
@@ -156,6 +204,8 @@
         : 'No matching features.';
     }
 
+    // Keep DOM focus in the input so arrows do not interrupt typing. The active
+    // descendant communicates the same selection to assistive technology.
     function select(index, scroll = false)
     {
       const links = [...results.querySelectorAll('a')];
@@ -169,6 +219,8 @@
       else input.removeAttribute('aria-activedescendant');
     }
 
+    // Loading can finish after another keystroke, dismissal, or page change.
+    // Only the latest request for a still-focused, attached control may render.
     async function update()
     {
       if (!input.value.trim())
@@ -206,6 +258,7 @@
     input.addEventListener('focus', update);
     results.addEventListener('scroll', () =>
     {
+      // Append just before the bottom, rather than making users hit a hard stop.
       if (!popup.hidden && results.scrollHeight - results.scrollTop - results.clientHeight < 120
           && results.children.length < matches.length) appendBatch();
     });
@@ -217,6 +270,7 @@
     });
     input.addEventListener('keydown', event =>
     {
+      // Enter and arrows belong to the input method while composing text.
       if (event.isComposing) return;
       const links = [...results.querySelectorAll('a')];
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp')
@@ -226,6 +280,7 @@
         else if (links.length)
         {
           const next = selected + (event.key === 'ArrowDown' ? 1 : -1);
+          // Keyboard-only users must be able to reach unrendered matches too.
           if (next >= links.length && links.length < matches.length) appendBatch();
           select(Math.max(0, Math.min(next, matches.length - 1)), true);
         }
