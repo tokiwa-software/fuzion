@@ -470,7 +470,7 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
   z-index: 100;
   top: 100%;
   right: 0;
-  width: min(44rem, calc(100vw - 2rem));
+  width: min(60rem, calc(100vw - 2rem));
   min-width: 100%;
   box-sizing: border-box;
   background: #fff;
