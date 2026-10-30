@@ -84,7 +84,7 @@ public class Docs extends ANY
     return result.append('"').toString();
   }
 
-  private record SearchEntry(String name, String qualifiedName, String module, int arguments, String url)
+  private record SearchEntry(String name, String qualifiedName, String module, int arguments, String signatureArguments, String url)
   {
     String json()
     {
@@ -92,6 +92,7 @@ public class Docs extends ANY
         + ",\"qualifiedName\":" + jsonString(qualifiedName)
         + ",\"module\":" + jsonString(module)
         + ",\"arguments\":" + arguments
+        + ",\"signatureArguments\":" + jsonString(signatureArguments)
         + ",\"url\":" + jsonString(url) + "}";
     }
   }
@@ -481,7 +482,7 @@ public class Docs extends ANY
                     (!searchEntries.containsKey(af) || lf(af)._libModule == module))
                   {
                     searchEntries.put(af, new SearchEntry(af.baseNameHuman(), af.qualifiedNameHuman(),
-                      module.name(), af.valueArguments().size(), htmlTool.searchURL(af)));
+                      module.name(), af.valueArguments().size(), htmlTool.searchArguments(af), htmlTool.searchURL(af)));
                   }
               }
             catch (IOException e)

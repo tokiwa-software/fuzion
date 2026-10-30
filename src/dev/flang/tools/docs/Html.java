@@ -1331,11 +1331,15 @@ class Html extends ANY
     var index = config.bare() ? assets + "search-index.json" : root + "search-index.json";
     return """
       <div class="fd-search" data-docs-root="$root" data-search-index="$index">
-        <label for="fd-search-input">Search API features</label>
         <input id="fd-search-input" type="search" autocomplete="off" spellcheck="false"
-               aria-controls="fd-search-results" placeholder="Feature name or abbreviation">
-        <p class="fd-search-status" role="status"></p>
-        <ul id="fd-search-results" class="fd-search-results"></ul>
+               role="combobox" aria-autocomplete="list" aria-expanded="false"
+               aria-label="Search for features" aria-controls="fd-search-results"
+               placeholder="Search for features">
+        <div class="fd-search-popup" hidden>
+          <p class="fd-search-status" role="status"></p>
+          <ul id="fd-search-results" class="fd-search-results" role="listbox"
+              aria-label="Matching features"></ul>
+        </div>
       </div>
       <script src="$assets/search.js"></script>
       """.replace("$root", htmlEncodeNbsp(root))
@@ -1398,6 +1402,29 @@ class Html extends ANY
         return renderedArgument;
       })
       .collect(Collectors.toList());
+  }
+
+
+  /** Plain-text arguments for search results; these are display-only metadata. */
+  String searchArguments(AbstractFeature f)
+  {
+    return f.arguments().stream()
+      .filter(a -> !a.isFreeTypeParameter())
+      .filter(a -> a.isTypeParameter() || f.visibility().eraseTypeVisibility() == Visi.PUB)
+      .map(a -> a.baseNameHuman() + " " +
+        (a.isTypeParameter() ? searchTypeArgument(a, f) :
+         a.resultType().isParametricType() && a.resultType().typeParameter().isFreeTypeParameter()
+           ? a.resultType().typeParameter().baseNameHuman() + " " + searchTypeArgument(a.resultType().typeParameter(), f)
+           : a.resultType().toString(true, f)))
+      .collect(Collectors.joining(", ", "(", ")"));
+  }
+
+
+  private String searchTypeArgument(AbstractFeature a, AbstractFeature context)
+  {
+    return "type" + (a.isOpenTypeParameter() ? "..." : "")
+      + (a.constraint().compareTo(Types.resolved.t_Any) == 0 ? ""
+         : " : " + a.constraint().toString(true, context));
   }
 
 
