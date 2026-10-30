@@ -15,6 +15,9 @@ or moving the keyboard selection past the rendered rows. It uses the remaining
 viewport height, and empty argument lists are not displayed.
 Operator characters remain literal.
 The attached popup selects its first result automatically; arrow keys change the selection, Enter opens it, and Escape or leaving the control dismisses it.
+Only actual pointer movement changes selection to a hovered row; a stationary
+pointer does not override the initial or keyboard selection, even when rows
+scroll underneath it. Clicking always opens the clicked row.
 
 ## Build and serving
 

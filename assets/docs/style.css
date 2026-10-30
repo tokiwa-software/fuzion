@@ -521,6 +521,19 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
   font-family: 'Fira Mono', monospace;
   font-size: .9rem;
   line-height: 1.5;
+  cursor: pointer;
+  font-weight: normal;
+  text-shadow: none;
+}
+
+/* Site-wide link hover styles must not compete with the selected result. */
+.fd .fd-search-results a:hover,
+.fd .fd-search-results a:focus,
+.fd .fd-search-results a:active {
+  color: #243746;
+  text-decoration: none;
+  font-weight: normal;
+  text-shadow: none;
 }
 
 .fd .fd-search-results a[aria-selected="true"],

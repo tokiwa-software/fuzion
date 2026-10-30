@@ -12,8 +12,20 @@
   {
     document.addEventListener('pointerdown', event =>
     {
+      state.pointerPosition = { x: event.clientX, y: event.clientY, id: event.pointerId };
       if (state.activeControl && !state.activeControl.contains(event.target)) state.closePopup();
     });
+    // Layout changes and keyboard scrolling can dispatch pointer events without
+    // physical movement. Track coordinates across the whole document, including
+    // while the dropdown is closed, so those events cannot change selection.
+    document.addEventListener('pointermove', event =>
+    {
+      const previous = state.pointerPosition;
+      state.pointerMoved = previous && previous.id === event.pointerId
+        ? previous.x !== event.clientX || previous.y !== event.clientY
+        : event.movementX !== 0 || event.movementY !== 0;
+      state.pointerPosition = { x: event.clientX, y: event.clientY, id: event.pointerId };
+    }, true);
     const resize = () => state.resizePopup?.();
     window.addEventListener('resize', resize);
     window.addEventListener('scroll', resize, true);
@@ -124,7 +136,10 @@
         context.className = 'fd-search-module';
         context.textContent = entry.module;
         link.append(args, tail, context);
-        link.addEventListener('pointermove', () => select(index));
+        link.addEventListener('pointermove', event =>
+        {
+          if (event.pointerType !== 'touch' && state.pointerMoved) select(index);
+        });
         link.addEventListener('pointerdown', event => event.preventDefault());
         item.append(link);
         fragment.append(item);
