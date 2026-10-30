@@ -1,0 +1,41 @@
+# API feature search
+
+`Docs.java` writes `search-index.json` with the generated documentation.
+Each entry contains `name`, `qualifiedName`, `module`, `arguments` (value argument count), `signatureArguments` (display-only argument names and types), and a `url` relative to the documentation root.
+The catalogue includes public documented declarations and overloads, with one canonical destination per declaration.
+Hidden enclosing features are excluded as well; `-ignoreVisibility` retains its usual meaning.
+Type features use the existing documentation URLs.
+
+`search.js` initializes the generated search controls, loads the catalogue on focus, and reuses it across the website's dynamic page updates.
+`search-core.js` matches names locally and returns up to 20 results, prioritizing exact and prefix matches over other subsequences.
+Operator characters remain literal.
+The attached popup selects its first result automatically; arrow keys change the selection, Enter opens it, and Escape or leaving the control dismisses it.
+
+## Build and serving
+
+The API documentation targets in `docs.mk` download fuzzysort and its license into `build/downloads/fuzzysort-4.0.2/`, verifying pinned SHA-256 checksums before publishing each file.
+They copy browser assets into the output's `search/` directory.
+Downloads are reused until the build directory is cleaned (or the dependency rules change).
+A first build requires network access, `wget`, and `sha256sum`; npm is not required.
+`make debug_api_docs` generates and serves standalone docs with relative search URLs.
+Serve standalone docs over HTTP so the browser can fetch JSON and import JavaScript modules.
+
+For bare website pages, the assets and catalogue are served at `<docs-root>-search/`, e.g. `/docs-search/` or `/docs_git-search/`.
+The `flang_dev` Makefile publishes these under `templates/` for fzweb's existing static-file handler; its `docs_git_search` target publishes assets for the optional `/docs_git` tree.
+The HTML supplies the documentation root separately, so result links resolve into the correct documentation tree.
+
+## Matching tests
+
+From the Fuzion repository, with Node.js 22 or newer:
+
+```sh
+make test_docs_search
+```
+
+## Downloaded dependency
+
+`fuzzysort.js` is the minified ESM build of **fuzzysort 4.0.2**, downloaded from `https://cdn.jsdelivr.net/npm/fuzzysort@4.0.2/fuzzysort.min.js`.
+Its MIT license is downloaded as `fuzzysort.LICENSE`.
+The version, URLs, and checksums are defined in `docs.mk` and must be updated together when upgrading.
+Neither downloaded file is committed.
+All browser assets are served locally; visitors do not contact the CDN.

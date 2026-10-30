@@ -140,7 +140,39 @@ $(BUILD_DIR)/generated/doc/stringEscapes.adoc: $(CLASS_FILES_PARSER)
 
 # NYI: UNDER DEVELOPMENT: integrate into fz: fz -docs
 DOC_SEARCH_FILES = search.js search-core.js fuzzysort.js fuzzysort.LICENSE
-DOC_SEARCH_ASSETS = $(addprefix $(FZ_SRC)/assets/docs/,$(DOC_SEARCH_FILES))
+DOC_SEARCH_ASSETS = $(addprefix $(BUILD_DIR)/apidocs/search/,$(DOC_SEARCH_FILES))
+FUZZYSORT_VERSION = 4.0.2
+FUZZYSORT_DIR = $(BUILD_DIR)/downloads/fuzzysort-$(FUZZYSORT_VERSION)
+FUZZYSORT_URL = https://cdn.jsdelivr.net/npm/fuzzysort@$(FUZZYSORT_VERSION)
+
+# Verify downloads before publishing them. Failed downloads leave no target file.
+$(FUZZYSORT_DIR)/fuzzysort.js: $(FZ_SRC)/docs.mk
+	mkdir -p $(@D)
+	set -eu; tmp=$$(mktemp "$@.XXXXXX"); trap 'rm -f "$$tmp"' EXIT; \
+	  wget --tries=3 -O "$$tmp" '$(FUZZYSORT_URL)/fuzzysort.min.js'; \
+	  echo "42ff4ca9327e099983adba294d9fefb76079068d9afc438177dd99030ad61781  $$tmp" | sha256sum -c -; \
+	  mv "$$tmp" "$@"
+
+$(FUZZYSORT_DIR)/fuzzysort.LICENSE: $(FZ_SRC)/docs.mk
+	mkdir -p $(@D)
+	set -eu; tmp=$$(mktemp "$@.XXXXXX"); trap 'rm -f "$$tmp"' EXIT; \
+	  wget --tries=3 -O "$$tmp" '$(FUZZYSORT_URL)/LICENSE'; \
+	  echo "626c3f57d6c312eb777f144bf8e255ece53a9bd081daf75fb12584584f75791c  $$tmp" | sha256sum -c -; \
+	  mv "$$tmp" "$@"
+
+$(BUILD_DIR)/apidocs/search/fuzzysort.js: $(FUZZYSORT_DIR)/fuzzysort.js
+	mkdir -p $(@D)
+	cp $< $@
+
+$(BUILD_DIR)/apidocs/search/fuzzysort.LICENSE: $(FUZZYSORT_DIR)/fuzzysort.LICENSE
+	mkdir -p $(@D)
+	cp $< $@
+
+.PHONY: docs_search_assets test_docs_search
+docs_search_assets: $(DOC_SEARCH_ASSETS)
+
+test_docs_search: docs_search_assets
+	DOC_SEARCH_CORE=$(abspath $(BUILD_DIR)/apidocs/search/search-core.js) node --test $(FZ_SRC)/assets/docs/search.test.mjs
 
 $(BUILD_DIR)/apidocs_web/search/%: $(FZ_SRC)/assets/docs/%
 	mkdir -p $(@D)
