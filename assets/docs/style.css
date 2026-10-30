@@ -512,7 +512,7 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
   background: #f2f5f7;
 }
 
-.fd .fd-search-results a {
+.fd-search .fd-search-results a {
   display: block;
   padding: .65rem .9rem;
   border-left: 3px solid transparent;
@@ -527,17 +527,17 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
 }
 
 /* Site-wide link hover styles must not compete with the selected result. */
-.fd .fd-search-results a:hover,
-.fd .fd-search-results a:focus,
-.fd .fd-search-results a:active {
+.fd-search .fd-search-results a:hover,
+.fd-search .fd-search-results a:focus,
+.fd-search .fd-search-results a:active {
   color: #243746;
   text-decoration: none;
   font-weight: normal;
   text-shadow: none;
 }
 
-.fd .fd-search-results a[aria-selected="true"],
-.fd .fd-search-results a:focus {
+.fd-search .fd-search-results a[aria-selected="true"],
+.fd-search .fd-search-results a:focus {
   background: #dcebf5;
   border-left-color: #426e8c;
   outline: none;

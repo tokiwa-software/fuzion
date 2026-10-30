@@ -9,6 +9,9 @@ Hidden enclosing features are excluded as well; `-ignoreVisibility` retains its 
 Type features use the existing documentation URLs.
 
 `search.js` initializes the generated search controls, loads the catalogue on focus, and reuses it across the website's dynamic page updates.
+On the website, it moves the control into the navigation bar's `.nav-search-slot`
+between the breadcrumbs and navigation arrows. Standalone docs retain the
+original placement when no slot exists.
 `search-core.js` matches names locally and ranks all results, prioritizing exact and prefix matches over other subsequences.
 The popup renders 30 matches initially and appends batches of 30 when scrolling
 or moving the keyboard selection past the rendered rows. It uses the remaining

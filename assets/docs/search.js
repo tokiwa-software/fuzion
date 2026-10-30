@@ -59,6 +59,10 @@
   {
     if (state.controls.has(control)) continue;
     state.controls.add(control);
+    // Website navigation is replaced with the document content. Standalone
+    // documentation has no slot and keeps the generator's original placement.
+    const slot = control.closest('#content')?.querySelector('.nav-search-slot');
+    if (slot) slot.append(control);
     const input = control.querySelector('input');
     const popup = control.querySelector('.fd-search-popup');
     const results = control.querySelector('.fd-search-results');
@@ -75,6 +79,8 @@
     {
       const viewport = window.visualViewport;
       const bottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
+      const left = viewport?.offsetLeft ?? 0;
+      popup.style.maxWidth = `${Math.max(control.clientWidth, control.getBoundingClientRect().right - left - 12)}px`;
       popup.style.maxHeight = `${Math.max(0, bottom - popup.getBoundingClientRect().top - 12)}px`;
     }
 
