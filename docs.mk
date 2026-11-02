@@ -140,7 +140,7 @@ $(BUILD_DIR)/generated/doc/stringEscapes.adoc: $(CLASS_FILES_PARSER)
 
 # NYI: UNDER DEVELOPMENT: integrate into fz: fz -docs
 DOC_SEARCH_FILES = search.js search-core.js fuzzysort.js fuzzysort.LICENSE
-DOC_SEARCH_ASSETS = $(addprefix $(BUILD_DIR)/apidocs/search/,$(DOC_SEARCH_FILES))
+DOC_SEARCH_ASSETS = $(addprefix $(BUILD_DIR)/apidocs_web/search/,$(DOC_SEARCH_FILES))
 FUZZYSORT_VERSION = 4.0.2
 FUZZYSORT_DIR = $(BUILD_DIR)/downloads/fuzzysort-$(FUZZYSORT_VERSION)
 FUZZYSORT_URL = https://cdn.jsdelivr.net/npm/fuzzysort@$(FUZZYSORT_VERSION)
@@ -162,11 +162,11 @@ $(FUZZYSORT_DIR)/fuzzysort.LICENSE: $(FZ_SRC)/docs.mk
 	  chmod 0644 "$$tmp"; \
 	  mv "$$tmp" "$@"
 
-$(BUILD_DIR)/apidocs/search/fuzzysort.js: $(FUZZYSORT_DIR)/fuzzysort.js
+$(BUILD_DIR)/apidocs_web/search/fuzzysort.js: $(FUZZYSORT_DIR)/fuzzysort.js
 	mkdir -p $(@D)
 	install -m 0644 $< $@
 
-$(BUILD_DIR)/apidocs/search/fuzzysort.LICENSE: $(FUZZYSORT_DIR)/fuzzysort.LICENSE
+$(BUILD_DIR)/apidocs_web/search/fuzzysort.LICENSE: $(FUZZYSORT_DIR)/fuzzysort.LICENSE
 	mkdir -p $(@D)
 	install -m 0644 $< $@
 
@@ -174,14 +174,19 @@ $(BUILD_DIR)/apidocs/search/fuzzysort.LICENSE: $(FUZZYSORT_DIR)/fuzzysort.LICENS
 docs_search_assets: $(DOC_SEARCH_ASSETS)
 
 test_docs_search: docs_search_assets
-	DOC_SEARCH_CORE=$(abspath $(BUILD_DIR)/apidocs/search/search-core.js) node --test $(FZ_SRC)/assets/docs/search.test.mjs
+	DOC_SEARCH_CORE=$(abspath $(BUILD_DIR)/apidocs_web/search/search-core.js) node --test $(FZ_SRC)/assets/docs/search.test.mjs
 
 $(BUILD_DIR)/apidocs_web/search/%: $(FZ_SRC)/assets/docs/%
 	mkdir -p $(@D)
 	install -m 0644 $< $@
 
-$(BUILD_DIR)/apidocs_web/index.html $(BUILD_DIR)/apidocs_web/search-index.json &: $(FUZION_BASE) $(CLASS_FILES_TOOLS_DOCS) $(FUZION_FILES) $(MOD_FZ_CMD) $(addprefix $(BUILD_DIR)/apidocs_web/search/,$(DOC_SEARCH_FILES))
+# The generator writes both files; serialize through index.html without requiring
+# grouped targets, which are unavailable in older GNU Make versions.
+$(BUILD_DIR)/apidocs_web/index.html: $(FUZION_BASE) $(CLASS_FILES_TOOLS_DOCS) $(FUZION_FILES) $(MOD_FZ_CMD) $(DOC_SEARCH_ASSETS)
 	$(JAVA) --class-path $(CLASSES_DIR) -Xss64m -Dfuzion.home=$(BUILD_DIR) dev.flang.tools.docs.Docs -bare -api-src=/api $(@D)
+
+$(BUILD_DIR)/apidocs_web/search-index.json: $(BUILD_DIR)/apidocs_web/index.html
+	@test -f $@ || { echo "Missing $@; remove $< and rebuild." >&2; exit 1; }
 
 # NYI: UNDER DEVELOPMENT: integrate into fz: fz -docs
 .PHONY: standalone_api_docs
