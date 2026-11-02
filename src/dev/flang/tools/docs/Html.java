@@ -1147,6 +1147,15 @@ class Html extends ANY
   }
 
 
+  /** Escape a double-quoted attribute without changing spaces or adding markup. */
+  private static String htmlAttribute(String s)
+  {
+    return s.replace("&", "&amp;").replace("\"", "&quot;")
+      .replace("<", "&lt;").replace(">", "&gt;")
+      .replace("\r", "&#13;").replace("\n", "&#10;").replace("\t", "&#9;");
+  }
+
+
   /**
    * get full html with doctype, head and body
    * @param qualifiedName the human-readable qualified name
@@ -1325,12 +1334,21 @@ class Html extends ANY
   }
 
 
+  /**
+   * Derive depth from the canonical URL, which already maps cotypes to their
+   * origin's directory. Include the module directory, but not a page filename.
+   */
+  private static String rootRelativeTo(AbstractFeature feature)
+  {
+    return upDirs(feature == null ? 0
+      : 1 + (int) featureAbsoluteURL0(feature).chars().filter(c -> c == '/').count());
+  }
+
+
   /** Shared search control for feature pages and the module overview. */
   private String searchControl(AbstractFeature relativeTo)
   {
-    var root = config.bare() ? config.docsRoot() + "/"
-      : relativeTo == null ? "./"
-      : relativePath("", featureAbsoluteURL(relativeTo, lm)).replace("index.html", "");
+    var root = config.bare() ? config.docsRoot() + "/" : rootRelativeTo(relativeTo);
     var assets = (config.bare() ? config.docsRoot() + "-search/" : root + "search/") + searchVersion + "/";
     var index = assets + (config.bare() ? "search-index.json.gz" : "search-index.json");
     return fillTemplate("""
@@ -1347,9 +1365,15 @@ class Html extends ANY
       </div>
       <script src="##assets##"></script>
       """, Map.of(
+<<<<<<< HEAD
         "root", htmlEncodeNbsp(root),
         "index", htmlEncodeNbsp(index),
         "assets", htmlEncodeNbsp(assets + "search.js")));
+=======
+        "$root", htmlAttribute(root),
+        "$index", htmlAttribute(index),
+        "$assets", htmlAttribute(assets + "search.js")));
+>>>>>>> 7481ba1 (docs: derive search roots directly and escape URL attributes)
   }
 
   /**
