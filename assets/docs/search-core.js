@@ -41,7 +41,9 @@ export function createSearcher(entries)
     query = query.trim();
     if (!query) return [];
     const lower = query.toLowerCase();
-    // Operators are literal, even where fuzzysort normalizes lookalike symbols.
+    // Guard against fuzzysort normalizing distinct operator symbols.
+    // This checks literal presence anywhere in the qualified name, not matched
+    // positions, order, or repetition; fuzzy matching still determines relevance.
     const symbols = [...query].filter(c => !/[\p{L}\p{N}\s_.]/u.test(c));
     // Keep weak abbreviations, but filter score-0 operator rejections explicitly
     // because the permissive threshold would otherwise retain those too.
