@@ -429,11 +429,6 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
   font-size: 1em;
 }
 
-.fd > .container {
-  flex: 1;
-  min-width: 0;
-}
-
 .fd-search {
   position: relative;
   width: min(100%, 25rem);
