@@ -26,8 +26,8 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
 
 // Regression tests for the Fuzion-specific matching rules, not browser behavior.
 // Small fixed catalogues isolate ranking, operator identity, and display metadata
-// from changes to the generated API docs. Run manually with make test_docs_search;
-// these tests are not currently wired into CI or the normal test targets.
+// from changes to the generated API docs. Run with make test_docs_search; the
+// consistency workflow also runs these after its documentation build.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { pathToFileURL } from 'node:url';

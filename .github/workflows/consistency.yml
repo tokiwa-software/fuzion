@@ -54,7 +54,7 @@ jobs:
       - name: install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install openjdk-25-jdk-headless libgc1 libgc-dev shellcheck asciidoc asciidoctor asciidoctor-pdf antlr4
+          sudo apt-get install openjdk-25-jdk-headless libgc1 libgc-dev shellcheck asciidoc asciidoctor asciidoctor-pdf antlr4 nodejs
 
           # for DTRACE_PROBE
           sudo apt-get install systemtap-sdt-dev
@@ -68,6 +68,9 @@ jobs:
 
       - name: build docs
         run: make -j$(nproc) doc
+
+      - name: check documentation search
+        run: make test_docs_search validate_docs_search
 
       - name: compile language server
         run: make -j$(nproc) lsp/compile

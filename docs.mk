@@ -170,11 +170,16 @@ $(BUILD_DIR)/apidocs_web/search/fuzzysort.LICENSE: $(FUZZYSORT_DIR)/fuzzysort.LI
 	mkdir -p $(@D)
 	install -m 0644 $< $@
 
-.PHONY: docs_search_assets test_docs_search
+.PHONY: docs_search_assets test_docs_search validate_docs_search
 docs_search_assets: $(DOC_SEARCH_ASSETS)
 
 test_docs_search: docs_search_assets
 	DOC_SEARCH_CORE=$(abspath $(BUILD_DIR)/apidocs_web/search/search-core.js) node --test $(FZ_SRC)/assets/docs/search.test.mjs
+
+# Deliberately no build prerequisites: validate existing output without fetching
+# dependencies or unexpectedly starting a complete documentation build.
+validate_docs_search:
+	DOC_SEARCH_DOCS=$(abspath $(BUILD_DIR)/apidocs_web) node --test $(FZ_SRC)/assets/docs/search-index.test.mjs
 
 $(BUILD_DIR)/apidocs_web/search/%: $(FZ_SRC)/assets/docs/%
 	mkdir -p $(@D)

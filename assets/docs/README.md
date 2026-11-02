@@ -45,13 +45,23 @@ Initial loading times out after 15 seconds (including the matcher import and cat
 No polling, automatic reload, or hot-swapping occurs.
 fzweb also serves the marker with `Cache-Control: no-store` and never publicly caches session-bearing HTML through this mechanism.
 
-## Matching tests
+## Tests
 
 From the Fuzion repository, with Node.js 22 or newer:
 
 ```sh
 make test_docs_search
 ```
+
+After generating documentation, validate the existing output without rebuilding or downloading anything:
+
+```sh
+make validate_docs_search
+```
+
+Validation checks catalogue fields and destinations, bundle assets and gzip contents, and exactly one search control with current bundle references on every generated page, including the module overview.
+The consistency workflow runs both targets after its existing documentation build.
+These tests use Node's built-in runner, not a browser; they do not exercise keyboard/pointer behavior or provide exhaustive JSON-escaping coverage.
 
 ## Downloaded dependency
 
