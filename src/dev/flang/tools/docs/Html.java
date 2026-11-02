@@ -186,13 +186,13 @@ class Html extends ANY
 
 
   /**
-   * Render a type in a feature signature, with an ellipsis for open type parameters and a documentation link when available.
+   * Render a model type with an ellipsis and documentation link when applicable.
    */
-  private String signatureType(AbstractType type, AbstractFeature relativeTo)
+  private String anchorType(SignatureType type, AbstractFeature relativeTo)
   {
-    var href = type.isParametricType() ? null : featureRelativeURL(type.feature(), relativeTo);
+    var href = type.link() == null ? null : featureRelativeURL(type.link(), relativeTo);
     return signatureMarkup("fd-type",
-      htmlEncodeNbsp(type.toString(true)) + openTypeMarker(type.isOpenGeneric()), href);
+      htmlEncodeNbsp(type.name()) + openTypeMarker(type.open()), href);
   }
 
 
@@ -294,15 +294,17 @@ class Html extends ANY
    */
   private String signature(AbstractFeature af, AbstractFeature outer, AbstractFeature relativeTo)
   {
-    var args = arguments(af, relativeTo);
+    var model = signatureModel(af);
+    var args = arguments(model, relativeTo);
     var tail =
-      (af.isRef() ? "<span class='fd-keyword'>&nbsp;ref</span>" : "")
-      + (af.isTypeParameter() ? typeParameterConstraint(af, relativeTo) : inherited(af, relativeTo))
-      + (signatureWithArrow(af) ? "<span class='fd-keyword'>" + htmlEncodeNbsp(" => ") + "</span>"
-                                  + signatureType(af.resultType(), relativeTo)
-         : af.isConstructor()   ? "<span class='fd-keyword'>" + htmlEncodeNbsp(" is") + "</span>"
-         : af.isField()         ? "&nbsp;" + signatureType(af.resultType(), relativeTo)
-                                : "")
+      (model.ref() ? "<span class='fd-keyword'>&nbsp;ref</span>" : "")
+      + (af.isTypeParameter() ? typeParameterConstraint(signatureParameter(af), relativeTo) : inherited(af, relativeTo))
+      + switch (model.kind()) {
+          case FUNCTION -> "<span class='fd-keyword'>" + htmlEncodeNbsp(" => ") + "</span>" + anchorType(model.result(), relativeTo);
+          case CONSTRUCTOR -> "<span class='fd-keyword'>" + htmlEncodeNbsp(" is") + "</span>";
+          case FIELD -> "&nbsp;" + anchorType(model.result(), relativeTo);
+          case OTHER -> "";
+        }
       + annotateUnitType(af)
       + annotateInherited(af, outer)
       + annotateRedef(af, outer)
@@ -1370,82 +1372,101 @@ class Html extends ANY
       }
   }
 
-  /**
-   * arguments of this feature, rendered as a list of HTML strings
-   * @param f
-   * @return
-   */
-  private java.util.List<String> arguments(AbstractFeature f, AbstractFeature relativeTo)
-  {
-    // free type parameters are inferred from the type of the value argument
-    // they are used in, so they are not shown as separate arguments but
-    // directly after that argument.
-    var freeTypes = f.typeArguments()
-      .filter(AbstractFeature::isFreeTypeParameter);
+  private enum SignatureKind { FUNCTION, CONSTRUCTOR, FIELD, OTHER }
 
-    return f.arguments()
-      .stream()
-      .filter(a -> !freeTypes.contains(a))
-      .filter(a -> a.isTypeParameter() || (f.visibility().eraseTypeVisibility() == Visi.PUB))
-      .map(a -> {
-        var renderedArgument = signatureMarkup("fd-feature", htmlEncodedBasename(a), null);
-        if (a.isTypeParameter())
-          {
-            renderedArgument += typeParameterConstraint(a, relativeTo);
-          }
-        else
-          {
-            var type = a.resultType();
-            renderedArgument += "&nbsp;" + signatureType(type, relativeTo);
-            if (type.isParametricType() && type.typeParameter().isFreeTypeParameter())
-              {
-                renderedArgument += typeParameterConstraint(type.typeParameter(), relativeTo);
-              }
-          }
-        return renderedArgument;
-      })
-      .collect(Collectors.toList());
+  // Keep link targets alongside text so HTML and search share naming decisions
+  // without deriving plain text from markup or losing the page's type links.
+  private record SignatureType(String name, boolean open, AbstractFeature link)
+  {
+    String text()
+    {
+      return name + (open ? "..." : "");
+    }
+  }
+  private record SignatureParameter(boolean open, SignatureType constraint) {}
+  private record SignatureArgument(String name, SignatureParameter parameter, SignatureType valueType) {}
+  private record Signature(java.util.List<SignatureArgument> arguments, boolean ref, SignatureKind kind, SignatureType result) {}
+
+
+  private SignatureType signatureType(AbstractType type)
+  {
+    return new SignatureType(type.toString(true), type.isOpenGeneric(),
+      type.isParametricType() ? null : type.feature());
   }
 
 
-  /** Plain-text signature ending, using the same feature classification as the page. */
+  private SignatureParameter signatureParameter(AbstractFeature parameter)
+  {
+    return new SignatureParameter(parameter.isOpenTypeParameter(), signatureType(parameter.constraint()));
+  }
+
+
+  /**
+   * Decide signature semantics once for both renderers.
+   */
+  private Signature signatureModel(AbstractFeature f)
+  {
+    // Inferred type parameters belong after their value argument, not in a
+    // separate argument slot. Retain the page renderer's visibility policy.
+    var freeTypes = f.typeArguments().filter(AbstractFeature::isFreeTypeParameter);
+    var args = f.arguments().stream()
+      .filter(a -> !freeTypes.contains(a))
+      .filter(a -> a.isTypeParameter() || f.visibility().eraseTypeVisibility() == Visi.PUB)
+      .map(a -> {
+        var type = a.isTypeParameter() ? null : a.resultType();
+        var parameter = a.isTypeParameter() ? a
+          : type.isParametricType() && type.typeParameter().isFreeTypeParameter()
+            ? type.typeParameter() : null;
+        return new SignatureArgument(a.baseNameHuman(), parameter == null ? null : signatureParameter(parameter),
+          type == null ? null : signatureType(type));
+      }).toList();
+    var kind = signatureWithArrow(f) ? SignatureKind.FUNCTION
+      : f.isConstructor() ? SignatureKind.CONSTRUCTOR : f.isField() ? SignatureKind.FIELD : SignatureKind.OTHER;
+    var result = kind == SignatureKind.FUNCTION || kind == SignatureKind.FIELD
+      ? signatureType(f.resultType()) : null;
+    return new Signature(args, f.isRef(), kind, result);
+  }
+
+
+  /** Arguments as HTML; filtering and type selection belong to the model. */
+  private java.util.List<String> arguments(Signature signature, AbstractFeature relativeTo)
+  {
+    return signature.arguments().stream().map(a ->
+      signatureMarkup("fd-feature", htmlEncodeNbsp(a.name()), null)
+      + (a.valueType() == null ? "" : "&nbsp;" + anchorType(a.valueType(), relativeTo))
+      + (a.parameter() == null ? "" : typeParameterConstraint(a.parameter(), relativeTo))).toList();
+  }
+
+
+  /** Plain-text signature ending for search results. */
   String searchSignatureTail(AbstractFeature f)
   {
-    return (f.isRef() ? " ref" : "")
-      + (signatureWithArrow(f) ? " => " + f.resultType().toString(true, f)
-         : f.isConstructor() ? " is"
-         : f.isField() ? " " + f.resultType().toString(true, f.outer()) : "");
+    var signature = signatureModel(f);
+    return (signature.ref() ? " ref" : "") + switch (signature.kind()) {
+      case FUNCTION -> " => " + signature.result().text();
+      case CONSTRUCTOR -> " is";
+      case FIELD -> " " + signature.result().text();
+      case OTHER -> "";
+    };
   }
 
 
   /** Plain-text arguments for search results; these are display-only metadata. */
   String searchArguments(AbstractFeature f)
   {
-    return f.arguments().stream()
-      .filter(a -> !a.isFreeTypeParameter())
-      .filter(a -> a.isTypeParameter() || f.visibility().eraseTypeVisibility() == Visi.PUB)
-      .map(a -> a.baseNameHuman() + " " +
-        (a.isTypeParameter() ? searchTypeArgument(a, f) :
-         a.resultType().isParametricType() && a.resultType().typeParameter().isFreeTypeParameter()
-           ? a.resultType().typeParameter().baseNameHuman() + " " + searchTypeArgument(a.resultType().typeParameter(), f)
-           : a.resultType().toString(true, f)))
+    return signatureModel(f).arguments().stream()
+      .map(a -> a.name()
+        + (a.valueType() == null ? "" : " " + a.valueType().text())
+        + (a.parameter() == null ? "" : (a.parameter().open() ? " ..." : "") + " : " + a.parameter().constraint().text()))
       .collect(Collectors.joining(", ", "(", ")"));
   }
 
 
-  private String searchTypeArgument(AbstractFeature a, AbstractFeature context)
+  private String typeParameterConstraint(SignatureParameter parameter, AbstractFeature relativeTo)
   {
-    return "type" + (a.isOpenTypeParameter() ? "..." : "")
-      + (a.constraint().compareTo(Types.resolved.t_Any) == 0 ? ""
-         : " : " + a.constraint().toString(true, context));
-  }
-
-
-  private String typeParameterConstraint(AbstractFeature f, AbstractFeature relativeTo)
-  {
-    return openTypeMarker(f.isOpenTypeParameter())
+    return openTypeMarker(parameter.open())
       + "<span class='fd-keyword mx-5'>:</span>"
-      + "<span class='fd-constraint'>" + signatureType(f.constraint(), relativeTo) + "</span>";
+      + "<span class='fd-constraint'>" + anchorType(parameter.constraint(), relativeTo) + "</span>";
   }
 
 
