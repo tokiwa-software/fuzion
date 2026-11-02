@@ -46,7 +46,7 @@ export function createSearcher(entries)
     // Keep weak abbreviations, but filter score-0 operator rejections explicitly
     // because the permissive threshold would otherwise retain those too.
     return fuzzysort.go(query, targets, {
-      limit: 0, // Rank all matches; the popup renders them in batches.
+      limit: Infinity, // Rank all matches; the popup renders them in batches.
       threshold: 0,
       scoreFn: result =>
       {
