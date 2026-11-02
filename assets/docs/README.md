@@ -41,6 +41,7 @@ JavaScript stays uncompressed; standalone docs request plain JSON.
 Docker-build staging replaces published search assets with only the current bundle and `current.txt` marker; it is not an in-place production deployment.
 Older generator outputs remain until cleaning but are not republished.
 On load failure, search checks the marker with `no-store`: a different version prompts a tab reload, otherwise normal retry applies.
+Initial loading times out after 15 seconds (including the matcher import and catalogue body); the failure-only version check times out after 5 seconds, and failed catalogue loads are evicted so subsequent input or focus can retry.
 No polling, automatic reload, or hot-swapping occurs.
 fzweb also serves the marker with `Cache-Control: no-store` and never publicly caches session-bearing HTML through this mechanism.
 

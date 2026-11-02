@@ -66,20 +66,44 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
     state.dismissInstalled = true;
   }
 
+  // Abort network work and bound the whole operation: imports cannot be aborted,
+  // but a stalled import must not leave a cached catalogue pending forever.
+  async function withTimeout(action, milliseconds = 15000)
+  {
+    const controller = new AbortController();
+    let timer;
+    const timeout = new Promise((_, reject) =>
+    {
+      timer = setTimeout(() =>
+      {
+        controller.abort();
+        reject(new Error('Search loading timed out'));
+      }, milliseconds);
+    });
+    try
+    {
+      return await Promise.race([action(controller.signal), timeout]);
+    }
+    finally
+    {
+      clearTimeout(timer);
+    }
+  }
+
   // Cache the promise as well as its result to share concurrent first searches.
   // Key by URL so /docs and /docs_git never share the wrong catalogue.
   function load(indexURL)
   {
     if (!state.catalogues.has(indexURL))
     {
-      const pending = Promise.all([
+      const pending = withTimeout(signal => Promise.all([
         import(new URL('search-core.js', scriptURL).href),
-        fetch(indexURL).then(response =>
+        fetch(indexURL, { signal }).then(response =>
         {
           if (!response.ok) throw new Error(`Search index: ${response.status}`);
           return response.json();
         })
-      ]).then(([core, entries]) => core.createSearcher(entries)).catch(error =>
+      ]).then(([core, entries]) => core.createSearcher(entries))).catch(error =>
       {
         // A transient failure must not poison later attempts for this page.
         state.catalogues.delete(indexURL);
@@ -97,9 +121,11 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
     try
     {
       const markerURL = new URL('../current.txt', indexURL);
-      const response = await fetch(markerURL, { cache: 'no-store' });
-      if (!response.ok) return false;
-      const version = (await response.text()).trim();
+      const version = await withTimeout(async signal =>
+      {
+        const response = await fetch(markerURL, { cache: 'no-store', signal });
+        return response.ok ? (await response.text()).trim() : '';
+      }, 5000);
       return /^[0-9a-f]{64}$/.test(version)
         && new URL(`${version}/`, markerURL).href !== new URL('.', indexURL).href;
     }
