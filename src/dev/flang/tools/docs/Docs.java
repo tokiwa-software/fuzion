@@ -34,9 +34,14 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.Map;
 import java.util.Queue;
@@ -45,6 +50,7 @@ import java.util.function.Consumer;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import java.util.zip.GZIPOutputStream;
 
 import dev.flang.ast.AbstractFeature;
 import dev.flang.fe.FrontEnd;
@@ -60,6 +66,52 @@ import dev.flang.util.List;
 
 public class Docs extends ANY
 {
+
+  /**
+   * Version scripts and catalogue together: module-relative imports then stay
+   * within one immutable bundle, including across dynamic website navigation.
+   * A separate, unversioned marker lets old tabs recognize a retired bundle.
+   */
+  private static String searchBundle(Path destination, String catalogue) throws IOException
+  {
+    var files = new LinkedHashMap<String, byte[]>();
+    for (var name : java.util.List.of("search.js", "search-core.js", "fuzzysort.js", "fuzzysort.LICENSE"))
+      {
+        files.put(name, Files.readAllBytes(destination.resolve("search").resolve(name)));
+      }
+    files.put("search-index.json", catalogue.getBytes(StandardCharsets.UTF_8));
+    try
+      {
+        var digest = MessageDigest.getInstance("SHA-256");
+        files.forEach((name, bytes) -> {
+          digest.update(name.getBytes(StandardCharsets.UTF_8));
+          digest.update(java.nio.ByteBuffer.allocate(Long.BYTES).putLong(bytes.length).array());
+          digest.update(bytes);
+        });
+        var version = HexFormat.of().formatHex(digest.digest());
+        var bundle = destination.resolve("search").resolve(version);
+        Files.createDirectories(bundle);
+        for (var entry : files.entrySet())
+          {
+            Files.write(bundle.resolve(entry.getKey()), entry.getValue());
+            // The website requests this representation explicitly; standalone
+            // docs use plain JSON without needing server compression support.
+            if (entry.getKey().equals("search-index.json"))
+              {
+                try (var gzip = new GZIPOutputStream(Files.newOutputStream(bundle.resolve(entry.getKey() + ".gz"))))
+                  {
+                    gzip.write(entry.getValue());
+                  }
+              }
+          }
+        Files.writeString(destination.resolve("search/current.txt"), version + "\n");
+        return version;
+      }
+    catch (NoSuchAlgorithmException e)
+      {
+        throw new AssertionError(e);
+      }
+  }
 
   /** Escape a string for the generated UTF-8 search catalogue. */
   private static String jsonString(String text)
@@ -458,10 +510,33 @@ public class Docs extends ANY
 
     var searchEntries = new HashMap<AbstractFeature, SearchEntry>();
 
+    // Collect before rendering so every page references the final bundle hash.
+    for (var module : all_modules)
+      {
+        var htmlTool = new Html(config, documentedFeatures, universe, module, all_modules, "");
+        documentedFeatures.keySet().stream()
+          .filter(af -> af.isUniverse() || lf(af).showInMod(module))
+          .filter(af -> searchableFeature(af, config.ignoreVisibility()))
+          .forEach(af -> {
+            if (!searchEntries.containsKey(af) || lf(af)._libModule == module)
+              {
+                searchEntries.put(af, new SearchEntry(af.baseNameHuman(), af.qualifiedNameHuman(),
+                  module.name(), af.valueArguments().size(), htmlTool.searchArguments(af),
+                  htmlTool.searchSignatureTail(af), htmlTool.searchURL(af)));
+              }
+          });
+      }
+    var catalogue = searchEntries.values().stream()
+      .sorted(Comparator.comparing(SearchEntry::url))
+      .map(SearchEntry::json)
+      .collect(Collectors.joining(",\n", "[\n", "\n]\n"));
+    var searchVersion = searchBundle(config.destination(), catalogue);
+    Files.writeString(config.destination().resolve("search-index.json"), catalogue);
+
     // generate documentation per module
     for (var module : all_modules)
       {
-        var htmlTool = new Html(config, documentedFeatures, universe, module, all_modules);
+        var htmlTool = new Html(config, documentedFeatures, universe, module, all_modules, searchVersion);
 
         documentedFeatures
           .keySet()
@@ -479,13 +554,6 @@ public class Docs extends ANY
                 var directoryDepth = config.destination().relativize(path).getNameCount();
                 var output = htmlTool.content(af, directoryDepth);
                 writer.write(output);
-                if (searchableFeature(af, config.ignoreVisibility()) &&
-                    (!searchEntries.containsKey(af) || lf(af)._libModule == module))
-                  {
-                    searchEntries.put(af, new SearchEntry(af.baseNameHuman(), af.qualifiedNameHuman(),
-                      module.name(), af.valueArguments().size(), htmlTool.searchArguments(af),
-                      htmlTool.searchSignatureTail(af), htmlTool.searchURL(af)));
-                  }
               }
             catch (IOException e)
               {
@@ -494,16 +562,10 @@ public class Docs extends ANY
           });
       }
 
-    Files.writeString(config.destination().resolve("search-index.json"),
-      searchEntries.values().stream()
-        .sorted(Comparator.comparing(SearchEntry::url))
-        .map(SearchEntry::json)
-        .collect(Collectors.joining(",\n", "[\n", "\n]\n")));
-
     // generate overview page of modules
     var path = config.destination();
     path.toFile().mkdirs();
-    var htmlTool = new Html(config, documentedFeatures, universe, all_modules.getFirst(), all_modules);
+    var htmlTool = new Html(config, documentedFeatures, universe, all_modules.getFirst(), all_modules, searchVersion);
 
     var file = new File(path.toFile(), "index.html");
     try (FileWriter writer = new FileWriter(file))

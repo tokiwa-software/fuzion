@@ -74,16 +74,18 @@ class Html extends ANY
   private final LibraryModule lm;
 
   private final List<LibraryModule> libModules;
+  private final String searchVersion;
 
   /**
    * the constructor taking the options
    */
-  public Html(DocsOptions config, Map<AbstractFeature, Map<AbstractFeature.Kind,TreeSet<AbstractFeature>>> documentedFeatures, AbstractFeature universe, LibraryModule lm, List<LibraryModule> libModules)
+  public Html(DocsOptions config, Map<AbstractFeature, Map<AbstractFeature.Kind,TreeSet<AbstractFeature>>> documentedFeatures, AbstractFeature universe, LibraryModule lm, List<LibraryModule> libModules, String searchVersion)
   {
     this.config = config;
     this.documentedFeatures = documentedFeatures;
     this.lm = lm;
     this.libModules = libModules;
+    this.searchVersion = searchVersion;
 
     // cache navigation if URLs absolute to webserver root are used
     navigationBareHTML = config.bare() ? navigation(universe, null) : null;
@@ -1327,8 +1329,8 @@ class Html extends ANY
     var root = config.bare() ? config.docsRoot() + "/"
       : relativeTo == null ? "./"
       : relativePath("", featureAbsoluteURL(relativeTo, lm)).replace("index.html", "");
-    var assets = config.bare() ? config.docsRoot() + "-search/" : root + "search/";
-    var index = config.bare() ? assets + "search-index.json" : root + "search-index.json";
+    var assets = (config.bare() ? config.docsRoot() + "-search/" : root + "search/") + searchVersion + "/";
+    var index = assets + (config.bare() ? "search-index.json.gz" : "search-index.json");
     return fillTemplate("""
       <div class="fd-search" data-docs-root="##root##" data-search-index="##index##">
         <input id="fd-search-input" type="search" autocomplete="off" spellcheck="false"

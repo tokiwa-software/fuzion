@@ -90,6 +90,26 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
     return state.catalogues.get(indexURL);
   }
 
+  // Check only after a load failure, not on every search. A retired bundle needs
+  // a tab reload, not a mixture of old UI code and new matching code or data.
+  async function newerDeployment(indexURL)
+  {
+    try
+    {
+      const markerURL = new URL('../current.txt', indexURL);
+      const response = await fetch(markerURL, { cache: 'no-store' });
+      if (!response.ok) return false;
+      const version = (await response.text()).trim();
+      return /^[0-9a-f]{64}$/.test(version)
+        && new URL(`${version}/`, markerURL).href !== new URL('.', indexURL).href;
+    }
+    catch
+    {
+      // Offline, or a server without the marker: keep the normal retry message.
+      return false;
+    }
+  }
+
   for (const control of document.querySelectorAll('.fd-search'))
   {
     if (state.controls.has(control)) continue;
@@ -250,7 +270,11 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
       catch (error)
       {
         if (current !== generation || !control.isConnected) return;
-        status.textContent = 'Search could not load. Type or focus the field to retry.';
+        const updated = await newerDeployment(indexURL);
+        if (current !== generation || !control.isConnected) return;
+        status.textContent = updated
+          ? 'Search has been updated. Reload this tab to use it.'
+          : 'Search could not load. Type or focus the field to retry.';
         console.error(error);
       }
     }

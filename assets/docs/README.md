@@ -25,15 +25,31 @@ scroll underneath it. Clicking always opens the clicked row.
 ## Build and serving
 
 The API documentation targets in `docs.mk` download fuzzysort and its license into `build/downloads/fuzzysort-4.0.2/`, verifying pinned SHA-256 checksums before publishing each file.
-They copy browser assets into the output's `search/` directory.
+The generator hashes scripts and catalogue together and writes `search/<hash>/`;
+HTML and relative imports use that bundle. Changing an input changes its URLs
+and the browser's catalogue cache key. Root `search-index.json` is a build output.
 Downloads are reused until the build directory is cleaned (or the dependency rules change).
 A first build requires network access, `wget`, and `sha256sum`; npm is not required.
 `make debug_api_docs` generates and serves standalone docs with relative search URLs.
 Serve standalone docs over HTTP so the browser can fetch JSON and import JavaScript modules.
 
-For bare website pages, the assets and catalogue are served at `<docs-root>-search/`, e.g. `/docs-search/` or `/docs_git-search/`.
+For bare website pages, bundles are served at `<docs-root>-search/<hash>/`,
+e.g. `/docs-search/<hash>/` or `/docs_git-search/<hash>/`.
 The `flang_dev` Makefile publishes these under `templates/` for fzweb's existing static-file handler; its `docs_git_search` target publishes assets for the optional `/docs_git` tree.
 The HTML supplies the documentation root separately, so result links resolve into the correct documentation tree.
+
+fzweb caches bundles with `Cache-Control: public, max-age=31536000, immutable`.
+Website pages explicitly request `search-index.json.gz`, served as JSON with
+`Content-Encoding: gzip`; browsers decode it automatically. There is no encoding
+negotiation. JavaScript stays uncompressed; standalone docs request plain JSON.
+
+Docker-build staging replaces published search assets with only the current
+bundle and `current.txt` marker; it is not an in-place production deployment.
+Older generator outputs remain until cleaning but are not republished. On load
+failure, search checks the marker with `no-store`: a different version prompts
+a tab reload, otherwise normal retry applies. No polling, automatic reload, or
+hot-swapping occurs. fzweb also serves the marker with `Cache-Control: no-store`
+and never publicly caches session-bearing HTML through this mechanism.
 
 ## Matching tests
 
