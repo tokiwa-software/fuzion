@@ -151,6 +151,7 @@ $(FUZZYSORT_DIR)/fuzzysort.js: $(FZ_SRC)/docs.mk
 	set -eu; tmp=$$(mktemp "$@.XXXXXX"); trap 'rm -f "$$tmp"' EXIT; \
 	  wget --tries=3 -O "$$tmp" '$(FUZZYSORT_URL)/fuzzysort.min.js'; \
 	  echo "42ff4ca9327e099983adba294d9fefb76079068d9afc438177dd99030ad61781  $$tmp" | sha256sum -c -; \
+	  chmod 0644 "$$tmp"; \
 	  mv "$$tmp" "$@"
 
 $(FUZZYSORT_DIR)/fuzzysort.LICENSE: $(FZ_SRC)/docs.mk
@@ -158,15 +159,16 @@ $(FUZZYSORT_DIR)/fuzzysort.LICENSE: $(FZ_SRC)/docs.mk
 	set -eu; tmp=$$(mktemp "$@.XXXXXX"); trap 'rm -f "$$tmp"' EXIT; \
 	  wget --tries=3 -O "$$tmp" '$(FUZZYSORT_URL)/LICENSE'; \
 	  echo "626c3f57d6c312eb777f144bf8e255ece53a9bd081daf75fb12584584f75791c  $$tmp" | sha256sum -c -; \
+	  chmod 0644 "$$tmp"; \
 	  mv "$$tmp" "$@"
 
 $(BUILD_DIR)/apidocs/search/fuzzysort.js: $(FUZZYSORT_DIR)/fuzzysort.js
 	mkdir -p $(@D)
-	cp $< $@
+	install -m 0644 $< $@
 
 $(BUILD_DIR)/apidocs/search/fuzzysort.LICENSE: $(FUZZYSORT_DIR)/fuzzysort.LICENSE
 	mkdir -p $(@D)
-	cp $< $@
+	install -m 0644 $< $@
 
 .PHONY: docs_search_assets test_docs_search
 docs_search_assets: $(DOC_SEARCH_ASSETS)
@@ -176,7 +178,7 @@ test_docs_search: docs_search_assets
 
 $(BUILD_DIR)/apidocs_web/search/%: $(FZ_SRC)/assets/docs/%
 	mkdir -p $(@D)
-	cp $< $@
+	install -m 0644 $< $@
 
 $(BUILD_DIR)/apidocs_web/index.html $(BUILD_DIR)/apidocs_web/search-index.json &: $(FUZION_BASE) $(CLASS_FILES_TOOLS_DOCS) $(FUZION_FILES) $(MOD_FZ_CMD) $(addprefix $(BUILD_DIR)/apidocs_web/search/,$(DOC_SEARCH_FILES))
 	$(JAVA) --class-path $(CLASSES_DIR) -Xss64m -Dfuzion.home=$(BUILD_DIR) dev.flang.tools.docs.Docs -bare -api-src=/api $(@D)
