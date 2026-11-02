@@ -1365,15 +1365,9 @@ class Html extends ANY
       </div>
       <script src="##assets##"></script>
       """, Map.of(
-<<<<<<< HEAD
-        "root", htmlEncodeNbsp(root),
-        "index", htmlEncodeNbsp(index),
-        "assets", htmlEncodeNbsp(assets + "search.js")));
-=======
-        "$root", htmlAttribute(root),
-        "$index", htmlAttribute(index),
-        "$assets", htmlAttribute(assets + "search.js")));
->>>>>>> 7481ba1 (docs: derive search roots directly and escape URL attributes)
+        "root", htmlAttribute(root),
+        "index", htmlAttribute(index),
+        "assets", htmlAttribute(assets + "search.js")));
   }
 
   /**

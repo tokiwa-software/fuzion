@@ -37,6 +37,7 @@ import java.nio.file.Path;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -44,6 +45,7 @@ import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Queue;
 import java.util.TreeSet;
 import java.util.function.Consumer;
@@ -408,13 +410,31 @@ public class Docs extends ANY
 
 
   /**
-   * Cast an AbstractFeature to LibraryFeature, requires that this is possible
-   * @param af an AbstractFeature that can be casted to LibraryFeature
-   * @return
+   * Documentation is built from library features; report a broken frontend
+   * assumption with the feature's identity rather than an unexplained cast.
    */
   private static final LibraryFeature lf(AbstractFeature af)
   {
-    return (LibraryFeature) af;
+    if (af instanceof LibraryFeature feature)
+      {
+        return feature;
+      }
+    throw new IllegalStateException("Expected a library feature for documentation: "
+      + af.qualifiedNameHuman() + " (" + af.getClass().getName() + ")");
+  }
+
+
+  /**
+   * Prefer the owner if it has a generated page; otherwise choose a stable
+   * destination, including when the owner is excluded from documentation.
+   * Features exposed by no generated module have no search entry.
+   */
+  private static Optional<LibraryModule> searchModule(LibraryFeature feature, Collection<LibraryModule> modules)
+  {
+    return modules.stream()
+      .filter(feature::showInMod)
+      .min(Comparator.comparing((LibraryModule module) -> module != feature._libModule)
+        .thenComparing(LibraryModule::name));
   }
 
 
@@ -507,25 +527,28 @@ public class Docs extends ANY
     }, universe);
 
 
-    var searchEntries = new HashMap<AbstractFeature, SearchEntry>();
+    var searchEntries = new ArrayList<SearchEntry>();
+    var searchRenderers = new HashMap<LibraryModule, Html>();
 
     // Collect before rendering so every page references the final bundle hash.
-    for (var module : all_modules)
+    for (var af : documentedFeatures.keySet())
       {
-        var htmlTool = new Html(config, documentedFeatures, universe, module, all_modules, "");
-        documentedFeatures.keySet().stream()
-          .filter(af -> af.isUniverse() || lf(af).showInMod(module))
-          .filter(af -> searchableFeature(af, config.ignoreVisibility()))
-          .forEach(af -> {
-            if (!searchEntries.containsKey(af) || lf(af)._libModule == module)
-              {
-                searchEntries.put(af, new SearchEntry(af.baseNameHuman(), af.qualifiedNameHuman(),
-                  module.name(), htmlTool.searchArguments(af),
-                  htmlTool.searchSignatureTail(af), htmlTool.searchURL(af)));
-              }
-          });
+        if (searchableFeature(af, config.ignoreVisibility()))
+          {
+            searchModule(lf(af), all_modules).ifPresent(module -> {
+              var htmlTool = searchRenderers.computeIfAbsent(module,
+                m -> new Html(config, documentedFeatures, universe, m, all_modules, ""));
+              searchEntries.add(new SearchEntry(af.baseNameHuman(), af.qualifiedNameHuman(),
+                module.name(), htmlTool.searchArguments(af),
+                htmlTool.searchSignatureTail(af), htmlTool.searchURL(af)));
+            });
+          }
       }
-    var catalogue = searchEntries.values().stream()
+    if (searchEntries.isEmpty())
+      {
+        throw new IllegalStateException("No searchable features found; refusing to publish an empty catalogue.");
+      }
+    var catalogue = searchEntries.stream()
       .sorted(Comparator.comparing(SearchEntry::url))
       .map(SearchEntry::json)
       .collect(Collectors.joining(",\n", "[\n", "\n]\n"));
