@@ -199,8 +199,7 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
         const args = document.createElement('span');
         args.className = 'fd-search-arguments';
         const signature = entry.signatureArguments;
-        args.textContent = signature === '()' ? ''
-          : signature ?? (entry.arguments ? ` (${entry.arguments} args)` : '');
+        args.textContent = signature === '()' ? '' : signature;
         const tail = document.createElement('span');
         tail.className = 'fd-search-signature-tail';
         tail.textContent = entry.signatureTail ?? '';

@@ -90,8 +90,8 @@ test('return all matches while retaining distinct overloads', () =>
 {
   // Identical searchable names must not collapse separate destinations or be
   // truncated by the old 20-result cap; pagination belongs to the UI alone.
-  const overloads = Array.from({ length: 30 }, (_, arguments_) => ({
-    name: 'foo', qualifiedName: 'example.foo', arguments: arguments_, url: `${arguments_}/`
+  const overloads = Array.from({ length: 30 }, (_, index) => ({
+    name: 'foo', qualifiedName: 'example.foo', url: `${index}/`
   }));
   const matches = createSearcher(overloads)('foo');
   assert.equal(matches.length, 30);

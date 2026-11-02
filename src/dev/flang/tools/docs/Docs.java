@@ -136,14 +136,13 @@ public class Docs extends ANY
     return result.append('"').toString();
   }
 
-  private record SearchEntry(String name, String qualifiedName, String module, int arguments, String signatureArguments, String signatureTail, String url)
+  private record SearchEntry(String name, String qualifiedName, String module, String signatureArguments, String signatureTail, String url)
   {
     String json()
     {
       return "{\"name\":" + jsonString(name)
         + ",\"qualifiedName\":" + jsonString(qualifiedName)
         + ",\"module\":" + jsonString(module)
-        + ",\"arguments\":" + arguments
         + ",\"signatureArguments\":" + jsonString(signatureArguments)
         + ",\"signatureTail\":" + jsonString(signatureTail)
         + ",\"url\":" + jsonString(url) + "}";
@@ -521,7 +520,7 @@ public class Docs extends ANY
             if (!searchEntries.containsKey(af) || lf(af)._libModule == module)
               {
                 searchEntries.put(af, new SearchEntry(af.baseNameHuman(), af.qualifiedNameHuman(),
-                  module.name(), af.valueArguments().size(), htmlTool.searchArguments(af),
+                  module.name(), htmlTool.searchArguments(af),
                   htmlTool.searchSignatureTail(af), htmlTool.searchURL(af)));
               }
           });

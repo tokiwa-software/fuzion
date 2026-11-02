@@ -1,7 +1,7 @@
 # API feature search
 
 `Docs.java` writes `search-index.json` with the generated documentation.
-Each entry contains `name`, `qualifiedName`, `module`, `arguments` (value argument count), `signatureArguments` (display-only argument names and types), `signatureTail` (display-only feature kind and result type), and a `url` relative to the documentation root.
+Each entry contains `name`, `qualifiedName`, `module`, `signatureArguments` (display-only argument names and types), `signatureTail` (display-only feature kind and result type), and a `url` relative to the documentation root.
 Constructors display `is`, functions display `=>` followed by their result type, and fields display their type, following the documentation page's signature rules.
 The catalogue includes public documented declarations and overloads, with one canonical destination per declaration.
 Hidden enclosing features are excluded as well; `-ignoreVisibility` retains its usual meaning.
