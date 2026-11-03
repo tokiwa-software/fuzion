@@ -436,6 +436,10 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
   color: #243746;
 }
 
+.fd-search[hidden] {
+  display: none;
+}
+
 .fd-search input {
   width: 100%;
   box-sizing: border-box;
@@ -451,6 +455,11 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
   outline: none;
   border-color: #426e8c;
   box-shadow: 0 0 0 2px #426e8c26;
+}
+
+.fd-search input:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
 }
 
 .fd-search.is-open input {

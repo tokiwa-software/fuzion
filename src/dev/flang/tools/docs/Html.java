@@ -1353,14 +1353,14 @@ class Html extends ANY
     var assets = (config.bare() ? config.docsRoot() + "-search/" : root + "search/") + searchVersion + "/";
     var index = assets + (config.bare() ? "search-index.json.gz" : "search-index.json");
     return fillTemplate("""
-      <div class="fd-search" data-docs-root="##root##" data-search-index="##index##">
-        <input id="fd-search-input" type="search" autocomplete="off" spellcheck="false"
+      <div class="fd-search" hidden data-docs-root="##root##" data-search-index="##index##">
+        <input type="search" autocomplete="off" spellcheck="false"
                role="combobox" aria-autocomplete="list" aria-expanded="false"
-               aria-label="Search for features" aria-controls="fd-search-results"
+               aria-label="Search for features"
                placeholder="Search for features">
         <div class="fd-search-popup" hidden>
           <p class="fd-search-status" role="status"></p>
-          <ul id="fd-search-results" class="fd-search-results" role="listbox"
+          <ul class="fd-search-results" role="listbox"
               aria-label="Matching features"></ul>
         </div>
       </div>

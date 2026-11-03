@@ -31,7 +31,6 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
 // after replacing page content; standalone docs use the same initialization.
 (() =>
 {
-  const scriptURL = document.currentScript.src;
   // Keep expensive catalogue preparation across page changes without retaining
   // removed controls. Re-executing this script must not attach handlers twice.
   const state = window.fuzionDocsSearch ??= {
@@ -97,13 +96,30 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
     if (!state.catalogues.has(indexURL))
     {
       const pending = withTimeout(signal => Promise.all([
-        import(new URL('search-core.js', scriptURL).href),
+        import(new URL('search-core.js', indexURL).href),
         fetch(indexURL, { signal }).then(response =>
         {
           if (!response.ok) throw new Error(`Search index: ${response.status}`);
           return response.json();
         })
-      ]).then(([core, entries]) => core.createSearcher(entries))).catch(error =>
+      ]).then(([core, entries]) =>
+      {
+        // The generator emits relative page URLs. Reject a corrupted catalogue
+        // before rendering any rows, rather than accepting executable links or
+        // silently dropping entries and making result counts misleading.
+        const base = new URL(indexURL);
+        for (const entry of entries)
+        {
+          const path = entry.url;
+          if (typeof path !== 'string' || !path || path !== path.trim()
+              || /^(?:[a-z][a-z0-9+.-]*:|[\\/])/i.test(path))
+            throw new Error('Search index contains a non-relative destination');
+          const url = new URL(path, base);
+          if (!/^https?:$/.test(url.protocol) || url.origin !== base.origin || url.search || url.hash)
+            throw new Error('Search index contains an unsafe destination');
+        }
+        return core.createSearcher(entries);
+      })).catch(error =>
       {
         // A transient failure must not poison later attempts for this page.
         state.catalogues.delete(indexURL);
@@ -139,7 +155,6 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
   for (const control of document.querySelectorAll('.fd-search'))
   {
     if (state.controls.has(control)) continue;
-    state.controls.add(control);
     // Website navigation is replaced with the document content. Standalone
     // documentation has no slot and keeps the generator's original placement.
     const slot = control.closest('#content')?.querySelector('.nav-search-slot');
@@ -148,6 +163,13 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
     const popup = control.querySelector('.fd-search-popup');
     const results = control.querySelector('.fd-search-results');
     const status = control.querySelector('.fd-search-status');
+    // Initialization can run repeatedly and multiple controls can coexist.
+    // Keep IDs unique across the document, including dynamically replaced pages.
+    state.nextId = (state.nextId ?? 0) + 1;
+    const prefix = `fd-search-${state.nextId}`;
+    input.id = `${prefix}-input`;
+    results.id = `${prefix}-results`;
+    input.setAttribute('aria-controls', results.id);
     // Capture the page's base now: client-side navigation can change it later.
     const root = new URL(control.dataset.docsRoot, document.baseURI);
     const indexURL = new URL(control.dataset.searchIndex, document.baseURI).href;
@@ -211,7 +233,7 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
         const item = document.createElement('li');
         item.setAttribute('role', 'presentation');
         const link = document.createElement('a');
-        link.id = `fd-search-result-${index}`;
+        link.id = `${prefix}-result-${index}`;
         link.setAttribute('role', 'option');
         link.setAttribute('aria-selected', 'false');
         // Expose the full result count even though most rows are not in the DOM.
@@ -345,6 +367,10 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
         close();
       }
     });
+    // Reveal only after relocation, IDs and event handlers are ready; without JS
+    // the generated control stays hidden instead of presenting a dead input.
+    state.controls.add(control);
+    control.hidden = false;
     // The website can insert the control before its script has finished loading.
     if (document.activeElement === input) update();
   }

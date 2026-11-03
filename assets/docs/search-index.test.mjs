@@ -102,6 +102,7 @@ test('every generated page has one search control referencing the current bundle
     const controls = [...html.matchAll(/\bclass=(["'])(.*?)\1/gs)]
       .filter(match => match[2].split(/\s+/).includes('fd-search'));
     assert.equal(controls.length, 1, `Expected one search control: ${path}`);
+    assert.match(html, /<div class="fd-search" hidden\b/, `Search must stay hidden until initialized: ${path}`);
     assert.match(html, /data-docs-root="[^"]+"/, `Missing documentation root: ${path}`);
     const index = html.match(/data-search-index="([^"]+)"/)?.[1];
     assert.ok(index?.endsWith(`/${version}/search-index.json`)
