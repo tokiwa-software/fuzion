@@ -29,8 +29,9 @@ A first build requires network access, `wget`, and `sha256sum`; npm is not requi
 `make debug_api_docs` generates and serves standalone docs with relative search URLs.
 Serve standalone docs over HTTP so the browser can fetch JSON and import JavaScript modules.
 
-For bare website pages, bundles are served at `<docs-root>-search/<hash>/`, e.g. `/docs-search/<hash>/` or `/docs_git-search/<hash>/`.
-The `flang_dev` Makefile publishes these under `templates/` for fzweb's existing static-file handler; its `docs_git_search` target publishes assets for the optional `/docs_git` tree.
+For bare website pages, bundles are served at `<docs-root>-search/<hash>/`, e.g. `/docs-search/<hash>/`.
+The `flang_dev` Makefile publishes these under `templates/` for fzweb's existing static-file handler.
+The generator's `-no-search` option omits the search control and assets for documentation builds that do not deploy search.
 The HTML supplies the documentation root separately, so result links resolve into the correct documentation tree.
 
 fzweb caches bundles with `Cache-Control: public, max-age=31536000, immutable`.

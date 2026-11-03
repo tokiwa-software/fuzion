@@ -235,7 +235,7 @@ public class Docs extends ANY
 
     if (Stream.of(args).anyMatch(arg -> arg.equals("-styles")))
       {
-        return new DocsOptions(null, null, null, false, true, false);
+        return new DocsOptions(null, null, null, false, true, false, true);
       }
 
     String apiSrcDir = null;
@@ -270,7 +270,8 @@ public class Docs extends ANY
 
     var bare = Stream.of(args).anyMatch(arg -> arg.equals("-bare"));
     var ignoreVisibility = Stream.of(args).anyMatch(arg -> arg.equals("-ignoreVisibility"));
-    return new DocsOptions(destination, docsRoot, apiSrcDir, bare, false, ignoreVisibility);
+    var noSearch = Stream.of(args).anyMatch(arg -> arg.equals("-no-search"));
+    return new DocsOptions(destination, docsRoot, apiSrcDir, bare, false, ignoreVisibility, noSearch);
   }
 
 
@@ -313,7 +314,7 @@ public class Docs extends ANY
   private static String usage()
   {
     return """
-      Usage: fzdoc [-bare] [-api-src=<path>] <destination>
+      Usage: fzdoc [-bare] [-no-search] [-api-src=<path>] <destination>
       or     fzdoc -styles
       """;
   }
@@ -527,33 +528,37 @@ public class Docs extends ANY
     }, universe);
 
 
-    var searchEntries = new ArrayList<SearchEntry>();
-    var searchRenderers = new HashMap<LibraryModule, Html>();
+    String searchVersion = null;
+    if (!config.noSearch())
+      {
+        var searchEntries = new ArrayList<SearchEntry>();
+        var searchRenderers = new HashMap<LibraryModule, Html>();
 
-    // Collect before rendering so every page references the final bundle hash.
-    for (var af : documentedFeatures.keySet())
-      {
-        if (searchableFeature(af, config.ignoreVisibility()))
+        // Collect before rendering so every page references the final bundle hash.
+        for (var af : documentedFeatures.keySet())
           {
-            searchModule(lf(af), all_modules).ifPresent(module -> {
-              var htmlTool = searchRenderers.computeIfAbsent(module,
-                m -> new Html(config, documentedFeatures, universe, m, all_modules, ""));
-              searchEntries.add(new SearchEntry(af.baseNameHuman(), af.qualifiedNameHuman(),
-                module.name(), htmlTool.searchArguments(af),
-                htmlTool.searchSignatureTail(af), htmlTool.searchURL(af)));
-            });
+            if (searchableFeature(af, config.ignoreVisibility()))
+              {
+                searchModule(lf(af), all_modules).ifPresent(module -> {
+                  var htmlTool = searchRenderers.computeIfAbsent(module,
+                    m -> new Html(config, documentedFeatures, universe, m, all_modules, ""));
+                  searchEntries.add(new SearchEntry(af.baseNameHuman(), af.qualifiedNameHuman(),
+                    module.name(), htmlTool.searchArguments(af),
+                    htmlTool.searchSignatureTail(af), htmlTool.searchURL(af)));
+                });
+              }
           }
+        if (searchEntries.isEmpty())
+          {
+            throw new IllegalStateException("No searchable features found; refusing to publish an empty catalogue.");
+          }
+        var catalogue = searchEntries.stream()
+          .sorted(Comparator.comparing(SearchEntry::url))
+          .map(SearchEntry::json)
+          .collect(Collectors.joining(",\n", "[\n", "\n]\n"));
+        searchVersion = searchBundle(config.destination(), catalogue);
+        Files.writeString(config.destination().resolve("search-index.json"), catalogue);
       }
-    if (searchEntries.isEmpty())
-      {
-        throw new IllegalStateException("No searchable features found; refusing to publish an empty catalogue.");
-      }
-    var catalogue = searchEntries.stream()
-      .sorted(Comparator.comparing(SearchEntry::url))
-      .map(SearchEntry::json)
-      .collect(Collectors.joining(",\n", "[\n", "\n]\n"));
-    var searchVersion = searchBundle(config.destination(), catalogue);
-    Files.writeString(config.destination().resolve("search-index.json"), catalogue);
 
     // generate documentation per module
     for (var module : all_modules)

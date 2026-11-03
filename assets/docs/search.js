@@ -91,7 +91,7 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
   }
 
   // Cache the promise as well as its result to share concurrent first searches.
-  // Key by URL so /docs and /docs_git never share the wrong catalogue.
+  // Key by URL so different bundle versions never share the wrong catalogue.
   function load(indexURL)
   {
     if (!state.catalogues.has(indexURL))

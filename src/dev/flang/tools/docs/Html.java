@@ -1348,6 +1348,7 @@ class Html extends ANY
   /** Shared search control for feature pages and the module overview. */
   private String searchControl(AbstractFeature relativeTo)
   {
+    if (searchVersion == null) return "";
     var root = config.bare() ? config.docsRoot() + "/" : rootRelativeTo(relativeTo);
     var assets = (config.bare() ? config.docsRoot() + "-search/" : root + "search/") + searchVersion + "/";
     var index = assets + (config.bare() ? "search-index.json.gz" : "search-index.json");
