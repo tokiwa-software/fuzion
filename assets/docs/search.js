@@ -57,7 +57,14 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
     }, true);
     // One set of document-level handlers serves whichever control is current,
     // rather than retaining per-page closures after each content replacement.
-    const resize = () => state.resizePopup?.();
+    const resize = event =>
+    {
+      // Scrolling the results does not move the input.
+      if (!state.activeControl?.isConnected) return;
+      if (event.type === 'scroll' && event.target instanceof Node
+          && state.activeControl.contains(event.target)) return;
+      state.resizePopup?.();
+    };
     window.addEventListener('resize', resize);
     window.addEventListener('scroll', resize, true);
     window.visualViewport?.addEventListener('resize', resize);
@@ -176,6 +183,7 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
     let generation = 0;
     let selected = -1;
     let matches = [];
+    let links = [];
     const batchSize = 30;
 
     // The input can sit beside navigation arrows, not at the viewport's right
@@ -183,11 +191,17 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
     // so a wide popup remains readable without introducing page scrolling.
     function resizePopup()
     {
+      if (popup.hidden || !control.isConnected) return;
       const viewport = window.visualViewport;
       const bottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
       const left = viewport?.offsetLeft ?? 0;
-      popup.style.maxWidth = `${Math.max(control.clientWidth, control.getBoundingClientRect().right - left - 12)}px`;
-      popup.style.maxHeight = `${Math.max(0, bottom - popup.getBoundingClientRect().top - 12)}px`;
+      // Finish geometry reads before writing styles to avoid forced relayout.
+      const rect = control.getBoundingClientRect();
+      const top = popup.getBoundingClientRect().top;
+      const width = `${Math.max(control.clientWidth, rect.right - left - 12)}px`;
+      const height = `${Math.max(0, bottom - top - 12)}px`;
+      if (popup.style.maxWidth !== width) popup.style.maxWidth = width;
+      if (popup.style.maxHeight !== height) popup.style.maxHeight = height;
     }
 
     // Invalidate pending searches too: an outstanding fetch must not repopulate
@@ -224,7 +238,7 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
     // Keep the original ranked indexes so selection survives batch boundaries.
     function appendBatch()
     {
-      const start = results.children.length;
+      const start = links.length;
       const end = Math.min(start + batchSize, matches.length);
       const fragment = document.createDocumentFragment();
       for (let index = start; index < end; index++)
@@ -255,41 +269,34 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
         context.className = 'fd-search-module';
         context.textContent = entry.module;
         link.append(args, tail, context);
-        link.addEventListener('pointermove', event =>
-        {
-          if (event.pointerType !== 'touch' && state.pointerMoved) select(index);
-        });
-        // Keep typing focus in the input without suppressing the link's click:
-        // clicking a row must open that row, not the keyboard-selected result.
-        link.addEventListener('pointerdown', event => event.preventDefault());
+        links.push(link);
         item.append(link);
         fragment.append(item);
       }
       results.append(fragment);
-      status.textContent = matches.length
-        ? `${end} of ${matches.length} matches · ↑ ↓ to select · Enter to open`
-        : 'No matching features.';
     }
 
     // Keep DOM focus in the input so arrows do not interrupt typing. The active
     // descendant communicates the same selection to assistive technology.
     function select(index, scroll = false)
     {
-      const links = [...results.querySelectorAll('a')];
-      selected = index;
-      links.forEach((link, i) => link.setAttribute('aria-selected', String(i === index)));
-      if (links[index])
+      if (selected !== index)
       {
-        input.setAttribute('aria-activedescendant', links[index].id);
-        if (scroll) links[index].scrollIntoView({ block: 'nearest' });
+        links[selected]?.setAttribute('aria-selected', 'false');
+        selected = index;
+        links[index]?.setAttribute('aria-selected', 'true');
+        if (links[index]) input.setAttribute('aria-activedescendant', links[index].id);
+        else input.removeAttribute('aria-activedescendant');
       }
-      else input.removeAttribute('aria-activedescendant');
+      if (scroll) links[index]?.scrollIntoView({ block: 'nearest' });
     }
 
     // Loading can finish after another keystroke, dismissal, or page change.
     // Only the latest request for a still-focused, attached control may render.
     async function update()
     {
+      select(-1);
+      links = [];
       if (!input.value.trim())
       {
         close();
@@ -302,7 +309,6 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
       const current = ++generation;
       results.replaceChildren();
       matches = [];
-      select(-1);
       status.textContent = 'Loading search…';
       open();
       try
@@ -311,6 +317,10 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
         if (current !== generation || !control.isConnected || document.activeElement !== input) return;
         matches = search(input.value);
         appendBatch();
+        // Announce the query's total once, not every batch a user scrolls through.
+        status.textContent = matches.length
+          ? `${matches.length} matches · ↑ ↓ to select · Enter to open`
+          : 'No matching features.';
         select(matches.length ? 0 : -1);
         results.scrollTop = 0;
       }
@@ -327,11 +337,25 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
     }
 
     input.addEventListener('focus', update);
+    results.addEventListener('pointermove', event =>
+    {
+      const link = event.target.closest('a');
+      if (link && results.contains(link) && event.pointerType !== 'touch' && state.pointerMoved)
+        select(Number(link.getAttribute('aria-posinset')) - 1);
+    });
+    // Delegation covers future batches too. Preserve input focus without
+    // intercepting clicks: the clicked link, not the selected row, must navigate.
+    results.addEventListener('pointerdown', event =>
+    {
+      const link = event.target.closest('a');
+      if (link && results.contains(link)) event.preventDefault();
+    });
     results.addEventListener('scroll', () =>
     {
       // Append just before the bottom, rather than making users hit a hard stop.
-      if (!popup.hidden && results.scrollHeight - results.scrollTop - results.clientHeight < 120
-          && results.children.length < matches.length) appendBatch();
+      if (!popup.hidden && control.isConnected
+          && results.scrollHeight - results.scrollTop - results.clientHeight < 120
+          && links.length < matches.length) appendBatch();
     });
     input.addEventListener('input', update);
     input.addEventListener('click', () => { if (popup.hidden) update(); });
@@ -343,7 +367,6 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
     {
       // Enter and arrows belong to the input method while composing text.
       if (event.isComposing) return;
-      const links = [...results.querySelectorAll('a')];
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp')
       {
         event.preventDefault();
