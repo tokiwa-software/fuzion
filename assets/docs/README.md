@@ -3,13 +3,14 @@
 `Docs.java` writes `search-index.json` with the generated documentation.
 Each entry contains `name`, `qualifiedName`, `module`, `signatureArguments` (display-only argument names and types), `signatureTail` (display-only feature kind and result type), and a `url` relative to the documentation root.
 Constructors display `is`, functions display `=>` followed by their result type, and fields display their type, following the documentation page's signature rules.
-The catalogue includes public documented declarations and overloads, with one canonical destination per declaration.
+By default, the catalogue includes visible declarations and overloads with generated pages, whether or not they have documentation comments.
+Each declaration has one canonical destination.
 Hidden enclosing features are excluded as well; `-ignoreVisibility` retains its usual meaning.
 Type features use the existing documentation URLs.
 
 `search.js` initializes the generated search controls, loads the catalogue on focus, and reuses it across the website's dynamic page updates.
 On the website, it moves the control into the navigation bar's `.nav-search-slot` between the breadcrumbs and navigation arrows.
-Standalone docs retain the original placement when no slot exists.
+Without a navigation slot (standalone docs or the legacy Java server), it keeps the content placement.
 `search-core.js` matches names locally and ranks all results, prioritizing exact and prefix matches over other subsequences.
 The popup renders 30 matches initially and appends batches of 30 when scrolling or moving the keyboard selection past the rendered rows.
 It uses the remaining viewport height, and empty argument lists are not displayed.
@@ -25,7 +26,8 @@ The generator hashes scripts and catalogue together and writes `search/<hash>/`;
 Changing an input changes its URLs and the browser's catalogue cache key.
 Root `search-index.json` is a build output.
 Downloads are reused until the build directory is cleaned (or the dependency rules change).
-A first build requires network access, `wget`, and `sha256sum`; npm is not required.
+A first build requires network access, `wget`, and either `sha256sum` or `shasum -a 256` (provided by macOS); npm is not required.
+On macOS, install `wget` with `brew install wget` if it is not already available.
 `make debug_api_docs` generates and serves standalone docs with relative search URLs.
 Serve standalone docs over HTTP so the browser can fetch JSON and import JavaScript modules.
 

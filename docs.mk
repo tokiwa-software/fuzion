@@ -144,13 +144,15 @@ DOC_SEARCH_ASSETS = $(addprefix $(BUILD_DIR)/apidocs_web/search/,$(DOC_SEARCH_FI
 FUZZYSORT_VERSION = 4.0.2
 FUZZYSORT_DIR = $(BUILD_DIR)/downloads/fuzzysort-$(FUZZYSORT_VERSION)
 FUZZYSORT_URL = https://cdn.jsdelivr.net/npm/fuzzysort@$(FUZZYSORT_VERSION)
+# macOS provides shasum; Linux usually provides sha256sum. Resolve only when used.
+DOC_SEARCH_SHA256 = $(shell command -v sha256sum 2>/dev/null || echo 'shasum -a 256')
 
 # Verify downloads before publishing them. Failed downloads leave no target file.
 $(FUZZYSORT_DIR)/fuzzysort.js: $(FZ_SRC)/docs.mk
 	mkdir -p $(@D)
 	set -eu; tmp=$$(mktemp "$@.XXXXXX"); trap 'rm -f "$$tmp"' EXIT; \
 	  wget --tries=3 -O "$$tmp" '$(FUZZYSORT_URL)/fuzzysort.min.js'; \
-	  echo "42ff4ca9327e099983adba294d9fefb76079068d9afc438177dd99030ad61781  $$tmp" | sha256sum -c -; \
+	  echo "42ff4ca9327e099983adba294d9fefb76079068d9afc438177dd99030ad61781  $$tmp" | $(DOC_SEARCH_SHA256) -c -; \
 	  chmod 0644 "$$tmp"; \
 	  mv "$$tmp" "$@"
 
@@ -158,7 +160,7 @@ $(FUZZYSORT_DIR)/fuzzysort.LICENSE: $(FZ_SRC)/docs.mk
 	mkdir -p $(@D)
 	set -eu; tmp=$$(mktemp "$@.XXXXXX"); trap 'rm -f "$$tmp"' EXIT; \
 	  wget --tries=3 -O "$$tmp" '$(FUZZYSORT_URL)/LICENSE'; \
-	  echo "626c3f57d6c312eb777f144bf8e255ece53a9bd081daf75fb12584584f75791c  $$tmp" | sha256sum -c -; \
+	  echo "626c3f57d6c312eb777f144bf8e255ece53a9bd081daf75fb12584584f75791c  $$tmp" | $(DOC_SEARCH_SHA256) -c -; \
 	  chmod 0644 "$$tmp"; \
 	  mv "$$tmp" "$@"
 
