@@ -1329,8 +1329,8 @@ class Html extends ANY
       : relativePath("", featureAbsoluteURL(relativeTo, lm)).replace("index.html", "");
     var assets = config.bare() ? config.docsRoot() + "-search/" : root + "search/";
     var index = config.bare() ? assets + "search-index.json" : root + "search-index.json";
-    return """
-      <div class="fd-search" data-docs-root="$root" data-search-index="$index">
+    return fillTemplate("""
+      <div class="fd-search" data-docs-root="##root##" data-search-index="##index##">
         <input id="fd-search-input" type="search" autocomplete="off" spellcheck="false"
                role="combobox" aria-autocomplete="list" aria-expanded="false"
                aria-label="Search for features" aria-controls="fd-search-results"
@@ -1341,10 +1341,11 @@ class Html extends ANY
               aria-label="Matching features"></ul>
         </div>
       </div>
-      <script src="$assets/search.js"></script>
-      """.replace("$root", htmlEncodeNbsp(root))
-         .replace("$index", htmlEncodeNbsp(index))
-         .replace("$assets/", htmlEncodeNbsp(assets));
+      <script src="##assets##"></script>
+      """, Map.of(
+        "root", htmlEncodeNbsp(root),
+        "index", htmlEncodeNbsp(index),
+        "assets", htmlEncodeNbsp(assets + "search.js")));
   }
 
   /**
