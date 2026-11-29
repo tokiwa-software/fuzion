@@ -86,7 +86,7 @@ public class DFA extends ANY
     switch (_mir.featureKind(f))
       {
       case Routine:
-        var c = _mir.featureCode(f);
+        var c = _mir.featureCodeForModuleDFA(f);
         var lastWasCurrent = false;
         var initialized = new TreeSet<Integer>();
         for (int i = 0; i < _mir.featureArgCount(f); i++)
