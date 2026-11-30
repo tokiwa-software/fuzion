@@ -69,8 +69,8 @@ public ryū(T : float) is
   public as_string(val T, scientific_notation bool, rounding_mode rounding_mode) String =>
     # trivial cases first
     if val.is_NaN then "NaN"
-    else if (val = T.positive_infinity) then "Infinity"
-    else if (val = T.negative_infinity) then "-Infinity"
+    else if (val = T.positive_infinity) then "∞"
+    else if (val = T.negative_infinity) then "-∞"
     else if (val = T.zero)
       if val.is_sign_bit_set then "-0.0" else "0.0"
     else
