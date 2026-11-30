@@ -25,8 +25,21 @@ reg_issue8292 is
 
   b(E : Any) is
     say (a i32 _ b.this)
+    say (a E _ b.this)     # should work
+    say (a i32 _ b.this)   # should fail
 
   a(A : Any, T : reg_issue8292.b A, t T) is
     say "($A) ($T)"
 
   _ := b unit
+
+
+  c1 : b i32 is
+    say (a i32 _ c1.this)   # should work
+
+  c2 : b u8 is
+    say (a i32 _ c2.this)   # should fail
+
+  _ := c1
+  _ := c2
+
