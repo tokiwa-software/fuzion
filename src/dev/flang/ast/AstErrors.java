@@ -147,14 +147,9 @@ public class AstErrors extends ANY
     return st(rt instanceof RefType ? "ref" // since RefType is the default, toString() is ""
                                     : rt.toString());
   }
-  static String slg(List<AbstractFeature> g)
+  static String slg(List<AbstractFeature> args)
   {
-    var sl = new List<String>();
-    for (var e : g)
-      {
-        sl.add(sbnf(e));
-      }
-    return sl.toString();
+    return args.toString("", ", ", "", AstErrors::sbnf);
   }
   static String s(FormalGenerics fg)
   {
@@ -233,18 +228,12 @@ public class AstErrors extends ANY
     var msg = new List<String>();
     var ta = f.explicitOrOpenTypeParameters();
     var va = f.valueArguments();
-    var typeCount  = ta.size();
-    var valueCount = va.size();
-    String open = null;
-    if (typeCount > 0 && f.typeArguments().getLast().isOpenTypeParameter())
-      {
-        typeCount--;
-        open = "one open type parameter";
-      }
-    if (typeCount > 0 ) { msg.add(StringHelpers.typeParametersString( typeCount ) + " " + ta.take(typeCount).map2(a->a.baseName()).toString("", " ", "")); }
-    if (open != null  ) { msg.add(open + " " + ta.getLast().featureName()); }
-    if (valueCount > 0) { msg.add(StringHelpers.valueArgumentsString(valueCount) + " " + va                .map2(a->a.baseName()).toString("", " ", "")); }
-    return msg.size() == 0 ? "(no arguments)" :  msg.toString("(", ", ", ")");
+    var hasOpenTypeParameter = !ta.isEmpty() && f.typeArguments().getLast().isOpenTypeParameter();
+    var typeCount = ta.size() - (hasOpenTypeParameter ? 1 : 0);
+    if (typeCount > 0)        { msg.add(StringHelpers.typeParametersString(typeCount) + " " + ta.take(typeCount).toString("", " ", "", AbstractFeature::baseName)); }
+    if (hasOpenTypeParameter) { msg.add("one open type parameter " + ta.getLast().featureName()); }
+    if (!va.isEmpty())        { msg.add(StringHelpers.valueArgumentsString(va.size()) + " " + va.toString("", " ", "", AbstractFeature::baseName)); }
+    return msg.isEmpty() ? "(no arguments)" : msg.toString("(", ", ", ")");
   }
 
   private static String callableArgCountMsg(AbstractFeature f)
@@ -252,8 +241,8 @@ public class AstErrors extends ANY
     var args         = f.explicitArguments();
     var typeArgs     = f.explicitOrOpenTypeParameters();
     var typeArgCount = typeArgs.size();
-    var argsStr      = args    .map2(a->sbnf(a)).toString("", ", ", "");
-    var tArgsStr     = typeArgs.map2(a->sbnf(a)).toString("", ", ", "");
+    var argsStr      = slg(args);
+    var tArgsStr     = slg(typeArgs);
     return "To call " + sbn(f.baseName())
       + (args.isEmpty()
           ? ", you must not provide arguments."
