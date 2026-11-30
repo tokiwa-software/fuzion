@@ -1230,6 +1230,8 @@ public abstract class AbstractFeature extends Expr implements Comparable<Abstrac
    * Check if this is a built in primitive.  For these, the type of an outer
    * reference for inner features is not a reference, but a copy of the value
    * itself since there are no inner features to modify the value.
+   *
+   * NYI: CLEANUP: #8477 this is inefficient and it is not sure if this is really needed.
    */
   public boolean isBuiltInPrimitive()
   {
