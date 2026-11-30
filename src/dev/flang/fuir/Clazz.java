@@ -1673,6 +1673,8 @@ class Clazz extends ANY implements Comparable<Clazz>
     if (PRECONDITIONS) require
       (thisType.isThisType());
 
+    // NYI: CLEANUP: this is too complicated...
+
     /* starting with feature(), follow outer references
      * until we find o.
      */
@@ -1682,31 +1684,13 @@ class Clazz extends ANY implements Comparable<Clazz>
       {
         res = res.outer();
       }
-    if (res != null )
-      {
-        // we arrived at a cotype, we use its relay type
-        // to determine the actual type.
-        return res.feature().isCotype()
-          ? res.generics().get(0).actualType(thisType)
-          : res;
-      }
-
-    // NYI: BUG: inh that is passed to handDown is incorrectly empty
-    // for some cases in test/covariance
-    else
-      {
-        var res2 = this;
-        AbstractFeature i = feature();
-        while (i != null && i != of)
-          {
-            res2 = i.hasOuterRef()
-              ? res2.lookup((FuirFeature) i.outerRef()).resultClazz()
-              : res2._outer;
-            i = i.outer();
-          }
-        return res2._type;
-      }
-
+    return res == null
+      ? _type.actualType(thisType)
+      // we arrived at a cotype, we use its relay type
+      // to determine the actual type.
+      : res.feature().isCotype()
+      ? res.generics().get(0).actualType(thisType)
+      : res;
   }
 
 
