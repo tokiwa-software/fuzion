@@ -129,14 +129,11 @@ public class AstErrors extends ANY
 
     return sbn(f.baseNameHuman() + " : " + f.constraint());
   }
-  static String slbn(List<FeatureName> l)
+  static String slbn(Set<AbstractFeature> features)
   {
-    var sl = new List<String>();
-    for (var fn : l)
-      {
-        sl.add(sbnf(fn));
-      }
-    return sl.toString();
+    return features.stream()
+      .map(f -> sbnf(f.featureName()))
+      .collect(Collectors.joining(", "));
   }
   protected static String s(AbstractType t)
   {
@@ -2355,26 +2352,26 @@ public class AstErrors extends ANY
     );
   }
 
-  public static void argTypeMoreRestrictiveVisibility(Feature f, AbstractFeature arg, Set<AbstractFeature> s)
+  public static void argTypeMoreRestrictiveVisibility(Feature f, AbstractFeature arg, Set<AbstractFeature> features)
   {
     error(f.pos(), "Argument types or any of its generics have more restrictive visibility than feature.",
-      "To solve this, increase the visibility of " + slbn(s.stream().map(x -> x.featureName()).collect(List.collector())) +
+      "To solve this, increase the visibility of " + slbn(features) +
       " or specify a different type for the argument " + sbnf(arg) + "."
     );
   }
 
-  public static void resultTypeMoreRestrictiveVisibility(Feature f, Set<AbstractFeature> s)
+  public static void resultTypeMoreRestrictiveVisibility(Feature f, Set<AbstractFeature> features)
   {
     error(f.pos(), "Result type or any of its generics have more restrictive visibility than feature.",
-      "To solve this, increase the visibility of " + slbn(s.stream().map(x -> x.featureName()).collect(List.collector())) +
+      "To solve this, increase the visibility of " + slbn(features) +
       " or specify a different return type."
     );
   }
 
-  public static void constraintMoreRestrictiveVisibility(AbstractFeature f, Set<AbstractFeature> s)
+  public static void constraintMoreRestrictiveVisibility(AbstractFeature f, Set<AbstractFeature> features)
   {
     error(f.pos(), "Type parameter constraint or any of its generics have more restrictive visibility than feature.",
-      "To solve this, increase the visibility of " + slbn(s.stream().map(x -> x.featureName()).collect(List.collector())) +
+      "To solve this, increase the visibility of " + slbn(features) +
       " or specify a different type parameter constraint."
     );
   }
