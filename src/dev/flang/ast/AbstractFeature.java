@@ -1571,7 +1571,7 @@ public abstract class AbstractFeature extends Expr implements Comparable<Abstrac
                  // first, apply type pars using target type
                  (t.isOpenGeneric() || c.target().typeForInferencing() == null
                     ? t
-                    : t.applyTypePars(c.target().type()))
+                    : c.target().type().actualType(t))
                  // then apply type pars using the call
                  .applyTypeParsMaybeOpen(c.calledFeature(), c.actualTypeParameters(), select)
                );
