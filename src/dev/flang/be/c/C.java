@@ -282,10 +282,10 @@ public class C extends ANY
         {
           var arg = _fuir.clazzArg(constCl, i);
           var fr = _fuir.clazzArgClazz(constCl, i);
-          // NYI: CLEANUP: would be nice if clazzArg would not return unit type args
+          var bytes = _fuir.deserializeConst(fr, bb);          
           if (_types.fieldExists(arg))
             {
-              var bytes = _fuir.deserializeConst(fr, bb);
+
               sb.append("." + _names.fieldName(arg).code());
               sb.append(" = ");
               var cd = constData(_fuir.clazzResultClazz(arg), bytes);
