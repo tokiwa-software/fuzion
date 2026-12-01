@@ -23,12 +23,12 @@
 
 # defines a basic webserver
 #
-public Webserver(/*NYI: UNDER DEVELOPMENT: custom thread pool TP : concur.thread_pool, */ port u16, family net.family.val, log String->unit, middlewares Sequence Middleware, hdlr Http_Handler) ref is
+public Webserver(/*NYI: UNDER DEVELOPMENT: custom thread pool TP : concur.thread_pool, */ AM : concur.atomic_mutate, port u16, family net.family.val, log String->unit, middlewares Sequence Middleware, hdlr Http_Handler) ref is
 
-  is_running := concur.atomic bool .new true
+  is_running := AM.env.var true
 
   public shutdown unit =>
-    is_running.write false
+    is_running <- false
 
   # NYI: UNDER DEVELOPMENT:
     # ws_thread.join.or_panic
@@ -48,7 +48,7 @@ public Webserver(/*NYI: UNDER DEVELOPMENT: custom thread pool TP : concur.thread
 
           # the request loop
           #
-          while is_running.read do
+          while is_running.get do
             accept_res := net.server.env.accept.bind unit conn->
 
               _ := conn.in_thread_pool unit concur.thread_pool mutate ()->
@@ -82,12 +82,12 @@ public Webserver(/*NYI: UNDER DEVELOPMENT: custom thread pool TP : concur.thread
 
 # create a new webserver
 #
-public webserver_create(port u16, family net.family.val, log String->unit, hdlr Http_Handler) outcome Webserver =>
+public webserver_create(AM : concur.atomic_mutate, port u16, family net.family.val, log String->unit, hdlr Http_Handler) outcome (Webserver AM) =>
 
   # NYI: middleware: tracing, timing, json, auth, parse-query/form,
   # session-cookie etc.
 
-  Webserver /*NYI: UNDER DEVELOPMENT: concur.thread_pool*/ port family log [except log] hdlr
+  Webserver /*NYI: UNDER DEVELOPMENT: concur.thread_pool*/ AM port family log [except log] hdlr
 
 
 
