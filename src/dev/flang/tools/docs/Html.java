@@ -206,12 +206,22 @@ class Html extends ANY
     var at = af.resultType();
     if (at.isParametricType())
       {
-        return "<span class='fd-type'>" + htmlEncodeNbsp(at.toString(true))
-               + (at.isOpenGeneric() ? "<span class='fd-keyword'>...</span>" : "") + "</span>";
+        return signatureMarkup("fd-type", htmlEncodeNbsp(at.toString(true))
+          + (at.isOpenGeneric() ? "<span class='fd-keyword'>...</span>" : ""), null);
       }
-    return fillTemplate("<a class='fd-type' href='##url##'>##name##</a>", Map.of(
-      "url", featureRelativeURL(at.feature(), relativeTo),
-      "name", htmlEncodeNbsp(at.toString(true))));
+    return signatureMarkup("fd-type", htmlEncodeNbsp(at.toString(true)), featureRelativeURL(at.feature(), relativeTo));
+  }
+
+
+  /**
+   * Wrap the supplied HTML in an {@code <a>} if {@code href} is non-null,
+   * or in a {@code <span>} otherwise.
+   */
+  private static String signatureMarkup(String classes, String text, String href)
+  {
+    return href == null
+      ? "<span class='" + classes + "'>" + text + "</span>"
+      : "<a class='" + classes + "' href='" + href + "'>" + text + "</a>";
   }
 
 
@@ -501,10 +511,8 @@ class Html extends ANY
 
 
   private String anchor(AbstractFeature af, AbstractFeature relativeTo) {
-    return (!hasDocumentationPage(af) ? "<span class='fd-feature font-weight-600 ml-2'>"
-                              : "<a class='fd-feature font-weight-600 ml-2' href='" + featureRelativeURL(af, lm, relativeTo) + "'>")
-            + typePrfx(af) + htmlEncodedBasename(af)
-            + (!hasDocumentationPage(af) ? "</span>" : "</a>");
+    var href = hasDocumentationPage(af) ? featureRelativeURL(af, lm, relativeTo) : null;
+    return signatureMarkup("fd-feature font-weight-600 ml-2", typePrfx(af) + htmlEncodedBasename(af), href);
   }
 
   /**
@@ -1327,7 +1335,7 @@ class Html extends ANY
       .stream()
       .filter(a -> !freeTypes.contains(a))
       .filter(a -> a.isTypeParameter() || (f.visibility().eraseTypeVisibility() == Visi.PUB))
-      .map(a -> "<span class='fd-feature'>" + htmlEncodedBasename(a) + "</span>" + (a.isTypeParameter() ? "" : "&nbsp;") +
+      .map(a -> signatureMarkup("fd-feature", htmlEncodedBasename(a), null) + (a.isTypeParameter() ? "" : "&nbsp;") +
         (a.isTypeParameter()             ? typeArgAsString(a, relativeTo) :
         (a.resultType().isParametricType() &&
          a.resultType().typeParameter() instanceof AbstractFeature freeType &&
