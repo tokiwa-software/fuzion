@@ -488,7 +488,7 @@ public mutate : effect is
     #
     # returns true, if successful
     #
-    module compare_and_set0(expected, new_value T) bool => intrinsic
+    compare_and_set0(expected, new_value T) bool => intrinsic
 
 
     # update mutable field using a function of the old value
