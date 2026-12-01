@@ -186,17 +186,31 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
   text-decoration: none;
 }
 
+.fd a:hover,
+.fd .toggle-feature-details:hover{
+  text-decoration: underline;
+}
+
+.fd-contract-title,
+.fz-code,
+.fd-feature,
+.fd-fname,
+.fd-keyword,
+.fd-type{
+  font-family: 'Fira Mono', monospace;
+}
+
 .fd-keyword{
   color: #af00db;
 }
 
-.fd-feature, .fd .toggle-feature-details{
+.fd-feature,
+.fd-fname,
+.fd .toggle-feature-details{
   color: #795e26;
 }
 
 .fd-fname{
-  font-family: 'Fira Mono', monospace;
-  color: #795e26;
   font-weight: 600;
 }
 
@@ -366,10 +380,6 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
   color: unset;
 }
 
-.fd a:hover, .fd .toggle-feature-details:hover{
-  text-decoration: underline;
-}
-
 .fd-parent{
   color: #535353;
   font-size: 0.7em;
@@ -382,12 +392,7 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
   color: #795e26;
 }
 
-.fd-contract-title, .fz-code, .fd-feature, .fd-keyword, .fd-type {
-  font-family: 'Fira Mono', monospace;
-}
-
 .fd-contract-title {
-  font-family: 'Fira Mono', monospace;
   font-weight: bold;
 }
 
