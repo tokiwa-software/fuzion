@@ -1372,43 +1372,17 @@ NYI: UNDER DEVELOPMENT:
 
 
   /**
-   * Check if this a type created for a lambda expression.
-   *
-   * @return true if this is a type created for a lambda expression.
-   */
-  public boolean isLambda()
-  {
-    return
-      isPlainType() &&
-      // NYI: UNDER DEVELOPMENT: Replace String comparison by a flag or similar
-      feature().baseName().startsWith(FuzionConstants.LAMBDA_PREFIX);
-  }
-
-
-  /**
-   * Check if this any function type, i.e., inherits directly or indirectly from
-   * {@code Function}.
-   *
-   * @return true if this is a type based on a feature that is or inherits from {@code Function}.
-   */
-  public boolean isFunctionType(Resolution res)
-  {
-    return isLambdaTarget(res) || isLambda();
-  }
-
-
-  /**
    * If this is a choice type, extract function type that might be one of the
    * choices.
    *
    * @param context the source code context where this Type is used
    *
    * @return if this is a choice and there is exactly one choice for which
-   * isFunctionType() holds, return that type, otherwise return this.
+   * isLambdaTarget() holds, return that type, otherwise return this.
    */
   AbstractType functionTypeFromChoice(Resolution res, Context context)
   {
-    return findInChoice(cg -> cg.isFunctionType(res), context);
+    return findInChoice(cg -> cg.isLambdaTarget(res), context);
   }
 
 
