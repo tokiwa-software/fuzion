@@ -206,7 +206,7 @@ class Html extends ANY
     if (at.isParametricType())
       {
         return "<span class='fd-type'>" + htmlEncodeNbsp(at.toString(true))
-               + (at.isOpenGeneric() ? "..." : "") + "</span>";
+               + (at.isOpenGeneric() ? "<span class='fd-keyword'>...</span>" : "") + "</span>";
       }
     return fillTemplate("<a class='fd-type' href='##url##'>##name##</a>", Map.of(
       "url", featureRelativeURL(at.feature(), relativeTo),
@@ -1341,7 +1341,7 @@ class Html extends ANY
   {
     var constraint = f.constraint();
 
-    return (f.isOpenTypeParameter() ? "..." : "")
+    return (f.isOpenTypeParameter() ? "<span class='fd-keyword'>...</span>" : "")
            + fillTemplate("<span class='fd-keyword mx-5'>:</span><a class='fd-type fd-inherited' href='##url##'>##name##</a>", Map.of(
              "url", featureRelativeURL(constraint.feature(), relativeTo),
              "name", htmlEncodeNbsp(constraint.toString(true))));
