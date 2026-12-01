@@ -118,7 +118,7 @@ main =>
   _ := io.file.delete failures
 
   # for storing the elapsed time of each test
-  test_durations := (lock_free.Map io.path time.duration).empty
+  test_durations := lock_free concur.atomic_mutate .Map io.path time.duration .empty
 
   run_single_test(test io.path) =>
     if (
@@ -248,4 +248,5 @@ main =>
 
   Exit.env.exit
 
-_ := main
+concur.atomic_mutate ! ()->
+  _ := main

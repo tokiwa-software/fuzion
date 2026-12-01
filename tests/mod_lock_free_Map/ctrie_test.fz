@@ -24,41 +24,46 @@
 # -----------------------------------------------------------------------
 
 ctrie_test is
-  ctrie := (lock_free.Map i64 String).empty
 
-  set_from(s Sequence i64) =>
-    (container.ps_set i64).new s
+  am : concur.atomic_mutate is
 
-  all := set_from 0..100
-  removed := set_from 0..100:2
-  readded := set_from 0..100:3
+  am ! ()->
 
-  no_items := ctrie.snapshot true
+    ctrie := (lock_free am .Map i64 String).empty
 
-  for k in all do
-    ctrie.put k "v$k"
+    set_from(s Sequence i64) =>
+      (container.ps_set i64).new s
 
-  all_items := ctrie.snapshot true
+    all := set_from 0..100
+    removed := set_from 0..100:2
+    readded := set_from 0..100:3
 
-  for k in removed do
-    _ := ctrie.remove k
+    no_items := ctrie.snapshot true
 
-  half_of_items := ctrie.snapshot true
+    for k in all do
+      ctrie.put k "v$k"
 
-  for k in readded do
-    ctrie.put k "v$k"
+    all_items := ctrie.snapshot true
 
-  no  := removed.difference readded
-  yes := (all.difference removed) ∪ readded
+    for k in removed do
+      _ := ctrie.remove k
 
-  say (no  ∀ (k -> ctrie[k] = nil))
+    half_of_items := ctrie.snapshot true
 
-  say (yes ∀ (k -> ctrie[k].or_panic = "v$k"))
+    for k in readded do
+      ctrie.put k "v$k"
 
-  say (ctrie.size.as_i64 = yes.size_option.or_panic)
+    no  := removed.difference readded
+    yes := (all.difference removed) ∪ readded
 
-  say no_items.items.count # 0
+    say (no  ∀ (k -> ctrie[k] = nil))
 
-  say all_items.items.count # 101
+    say (yes ∀ (k -> ctrie[k].or_panic = "v$k"))
 
-  say half_of_items.items.count # 50
+    say (ctrie.size.as_i64 = yes.size_option.or_panic)
+
+    say no_items.items.count # 0
+
+    say all_items.items.count # 101
+
+    say half_of_items.items.count # 50
