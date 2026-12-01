@@ -205,8 +205,8 @@ class Html extends ANY
     var at = af.resultType();
     if (at.isParametricType())
       {
-        return htmlEncodeNbsp(at.toString(true))
-               + (at.isOpenGeneric() ? "..." : "");
+        return "<span class='fd-type'>" + htmlEncodeNbsp(at.toString(true))
+               + (at.isOpenGeneric() ? "..." : "") + "</span>";
       }
     return fillTemplate("<a class='fd-type' href='##url##'>##name##</a>", Map.of(
       "url", featureRelativeURL(at.feature(), relativeTo),
@@ -1330,7 +1330,7 @@ class Html extends ANY
         (a.isTypeParameter()             ? typeArgAsString(a, relativeTo) :
         (a.resultType().isParametricType() &&
          a.resultType().typeParameter() instanceof AbstractFeature freeType &&
-         freeType.isFreeTypeParameter()) ? htmlEncodedBasename(freeType) +
+         freeType.isFreeTypeParameter()) ? anchorType(a, f, relativeTo) +
                                            typeArgAsString(freeType, relativeTo)
                                          : anchorType(a, f, relativeTo)))
       .collect(Collectors.toList());
