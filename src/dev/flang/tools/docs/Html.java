@@ -500,7 +500,7 @@ class Html extends ANY
 
 
   private String anchor(AbstractFeature af, AbstractFeature relativeTo) {
-    return (!hasDocumentationPage(af) ? "<span class='font-weight-600 ml-2'>"
+    return (!hasDocumentationPage(af) ? "<span class='fd-feature font-weight-600 ml-2'>"
                               : "<a class='fd-feature font-weight-600 ml-2' href='" + featureRelativeURL(af, lm, relativeTo) + "'>")
             + typePrfx(af) + htmlEncodedBasename(af)
             + (!hasDocumentationPage(af) ? "</span>" : "</a>");
@@ -1326,7 +1326,7 @@ class Html extends ANY
       .stream()
       .filter(a -> !freeTypes.contains(a))
       .filter(a -> a.isTypeParameter() || (f.visibility().eraseTypeVisibility() == Visi.PUB))
-      .map(a -> htmlEncodedBasename(a) + (a.isTypeParameter() ? "" : "&nbsp;") +
+      .map(a -> "<span class='fd-feature'>" + htmlEncodedBasename(a) + "</span>" + (a.isTypeParameter() ? "" : "&nbsp;") +
         (a.isTypeParameter()             ? typeArgAsString(a, relativeTo) :
         (a.resultType().isParametricType() &&
          a.resultType().typeParameter() instanceof AbstractFeature freeType &&
