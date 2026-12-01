@@ -169,7 +169,8 @@ class Html extends ANY
       {
         var constraintType = af.constraint();
         var constraint = constraintType.feature();
-        return fillTemplate("<span class='fd-keyword mx-5'>:</span><a class='fd-type fd-inherited' href='##url##'>##name##</a>", Map.of(
+        return fillTemplate("##dots##<span class='fd-keyword mx-5'>:</span><a class='fd-type fd-inherited' href='##url##'>##name##</a>", Map.of(
+          "dots", af.isOpenTypeParameter() ? "<span class='fd-keyword'>...</span>" : "",
           "url", featureRelativeURL(constraint, relativeTo),
           "name", htmlEncodeNbsp(constraintType.toString(true))));
       }
