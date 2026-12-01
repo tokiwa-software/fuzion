@@ -178,8 +178,8 @@ class Html extends ANY
               "name", htmlEncodedBasename(f)
                       + (c.actualTypeParameters().size() > 0 ? "&nbsp;" : "")
                       +  c.actualTypeParameters().stream()
-                          .map(at -> htmlEncodeNbsp(at.toString(true)))
-                          .collect(Collectors.joining(", "))));
+                          .map(at -> htmlEncodeNbsp(at.toStringWrapped(true)))
+                          .collect(Collectors.joining(" "))));
           })
           .collect(Collectors.joining("<span class='mr-2'>,</span>"));
         return parents.isEmpty() ? "" : "<span class='fd-keyword mx-5'>:</span>" + parents;
