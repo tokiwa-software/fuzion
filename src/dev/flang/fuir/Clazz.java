@@ -552,7 +552,7 @@ class Clazz extends ANY implements Comparable<Clazz>
    * @param t a type
    * @param inh
    */
-  AbstractType replaceThisType(AbstractType t)
+  private AbstractType replaceThisType(AbstractType t)
   {
     return switch (t.kind())
       {
