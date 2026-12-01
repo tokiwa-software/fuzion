@@ -1342,7 +1342,7 @@ class Html extends ANY
     var constraint = f.constraint();
 
     return (f.isOpenTypeParameter() ? "..." : "")
-           + fillTemplate("<span class='mx-5'>:</span><a class='fd-type fd-inherited' href='##url##'>##name##</a>", Map.of(
+           + fillTemplate("<span class='fd-keyword mx-5'>:</span><a class='fd-type fd-inherited' href='##url##'>##name##</a>", Map.of(
              "url", featureRelativeURL(constraint.feature(), relativeTo),
              "name", htmlEncodeNbsp(constraint.toString(true))));
   }
