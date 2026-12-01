@@ -588,7 +588,7 @@ public abstract class AbstractCall extends Expr
 
 
   /**
-   * This call as a human readable string
+   * This call as a string for debugging
    */
   @Override
   public String toString()
@@ -597,8 +597,10 @@ public abstract class AbstractCall extends Expr
             (target() instanceof This t && t.toString().equals(FuzionConstants.UNIVERSE_NAME + ".this"))
             ? ""
             : StringHelpers.wrapInParentheses(target().toString()) + ".")
-      + (this instanceof Call c && !c.calledFeatureKnown() ? c._name : calledFeature().baseNameHuman())
-      + actualTypeParameters().toString(" ", " ", "", t -> (t == null ? "--null--" : t.toStringWrapped(true)))
+      + (this instanceof Call c && !c.calledFeatureKnown() ? c._name :
+         calledFeature() instanceof AbstractFeature cf     ? cf.baseName()
+                                                           : "**calledFeature is null**")
+      + actualTypeParameters().toString(" ", " ", "", t -> (t == null ? "--null--" : t.toStringWrapped()))
       + actuals()             .toString(" ", " ", "", e -> (e == null ? "--null--" : e.toStringWrapped()))
       + (select() < 0        ? "" : " ." + select());
   }
