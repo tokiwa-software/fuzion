@@ -24,7 +24,6 @@
 reg_issue8292 is
 
   b(E : Any) is
-    say (a i32 _ b.this)   # should flag an error: Incompatible type parameter
     say (a E _ b.this)     # should work
     say (a i32 _ b.this)   # should flag an error: Incompatible type parameter
 
