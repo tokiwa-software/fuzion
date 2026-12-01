@@ -189,7 +189,7 @@ class Html extends ANY
                           .map(at -> htmlEncodeNbsp(at.toString(true)))
                           .collect(Collectors.joining(", "))));
           })
-          .collect(Collectors.joining("<span class='mr-2 fd-keyword'>,</span>"));
+          .collect(Collectors.joining("<span class='mr-2'>,</span>"));
         return parents.isEmpty() ? "" : "<span class='fd-keyword mx-5'>:</span>" + parents;
       }
   }
