@@ -569,7 +569,7 @@ class Clazz extends ANY implements Comparable<Clazz>
   private AbstractType thisTypeTarget()
   {
     var tt = _type;
-    while (!(tt == null || tt.feature().isCotype()))
+    while (tt != null && !tt.feature().isCotype())
       {
         tt = tt.outer();
       }
