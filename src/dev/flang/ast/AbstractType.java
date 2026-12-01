@@ -1623,7 +1623,7 @@ there is no common super type of the two types (Types.t_ERROR)
    * Compare this to other ignoring the outer type. This is used for created in
    * clazzes when the outer clazz is known.
    */
-  public int compareToIgnoreOuter(AbstractType other)
+  int compareToIgnoreOuter(AbstractType other)
   {
     return compareToIgnoreOuter(other, false);
   }
