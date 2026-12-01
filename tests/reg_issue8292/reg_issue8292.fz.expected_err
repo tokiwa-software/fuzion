@@ -1,6 +1,6 @@
 
 reg_issue8292.fz:27:18: error 1: Incompatible type parameter 'reg_issue8292.b.this' for 'T : reg_issue8292.b A'
-    say (a i32 _ b.this)
+    say (a i32 _ b.this)   # should flag an error: Incompatible type parameter
 -----------------^^^^^^
 formal type parameter 'T : reg_issue8292.b A' with constraint 'reg_issue8292.b i32'
 actual type parameter 'reg_issue8292.b.this'
@@ -10,7 +10,7 @@ assignable to constraint: 'Any',
 
 
 reg_issue8292.fz:29:18: error 2: Incompatible type parameter 'reg_issue8292.b.this' for 'T : reg_issue8292.b A'
-    say (a i32 _ b.this)   # should fail
+    say (a i32 _ b.this)   # should flag an error: Incompatible type parameter
 -----------------^^^^^^
 formal type parameter 'T : reg_issue8292.b A' with constraint 'reg_issue8292.b i32'
 actual type parameter 'reg_issue8292.b.this'
@@ -20,7 +20,7 @@ assignable to constraint: 'Any',
 
 
 reg_issue8292.fz:41:18: error 3: Incompatible type parameter 'reg_issue8292.c2.this' for 'T : reg_issue8292.b A'
-    say (a i32 _ c2.this)   # should fail
+    say (a i32 _ c2.this)   # should flag an error: Incompatible type parameter
 -----------------^^^^^^^
 formal type parameter 'T : reg_issue8292.b A' with constraint 'reg_issue8292.b i32'
 actual type parameter 'reg_issue8292.c2.this'
