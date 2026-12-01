@@ -564,7 +564,7 @@ class Clazz extends ANY implements Comparable<Clazz>
 
 
   /**
-   *  NYI: CLEANUP: this should be integrated into actualtype/replace_this_type_by_actual_outer IMHO?
+   *  NYI: BUG: this logic is only a workaround, also this should be integrated into actualtype/replace_this_type_by_actual_outer IMHO?
    */
   private AbstractType thisTypeTarget()
   {
