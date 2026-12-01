@@ -157,23 +157,14 @@ class Html extends ANY
   }
 
 
-  /*
-   * html containing the inherited features of af or constraint in case of a type parameter
+  /**
+   * Render the inheritance clause of a feature signature.
    */
   private String inherited(AbstractFeature af, AbstractFeature relativeTo)
   {
     if (signatureWithArrow(af)) // inheritance does not make sense for function features since no instance can be obtained
       {
         return "";
-      }
-    else if (af.isTypeParameter())
-      {
-        var constraintType = af.constraint();
-        var constraint = constraintType.feature();
-        return fillTemplate("##dots##<span class='fd-keyword mx-5'>:</span><a class='fd-type fd-inherited' href='##url##'>##name##</a>", Map.of(
-          "dots", openTypeMarker(af.isOpenTypeParameter()),
-          "url", featureRelativeURL(constraint, relativeTo),
-          "name", htmlEncodeNbsp(constraintType.toString(true))));
       }
     else
       {
@@ -308,7 +299,7 @@ class Html extends ANY
     var args = arguments(af, relativeTo);
     var tail =
       (af.isRef() ? "<span class='fd-keyword'>&nbsp;ref</span>" : "")
-      + inherited(af, relativeTo)
+      + (af.isTypeParameter() ? typeParameterConstraint(af, relativeTo) : inherited(af, relativeTo))
       + (signatureWithArrow(af) ? "<span class='fd-keyword'>" + htmlEncodeNbsp(" => ") + "</span>"
                                   + signatureType(af.resultType(), relativeTo)
          : af.isConstructor()   ? "<span class='fd-keyword'>" + htmlEncodeNbsp(" is") + "</span>"
@@ -1340,7 +1331,7 @@ class Html extends ANY
         var renderedArgument = signatureMarkup("fd-feature", htmlEncodedBasename(a), null);
         if (a.isTypeParameter())
           {
-            renderedArgument += typeArgAsString(a, relativeTo);
+            renderedArgument += typeParameterConstraint(a, relativeTo);
           }
         else
           {
@@ -1348,7 +1339,7 @@ class Html extends ANY
             renderedArgument += "&nbsp;" + signatureType(type, relativeTo);
             if (type.isParametricType() && type.typeParameter().isFreeTypeParameter())
               {
-                renderedArgument += typeArgAsString(type.typeParameter(), relativeTo);
+                renderedArgument += typeParameterConstraint(type.typeParameter(), relativeTo);
               }
           }
         return renderedArgument;
@@ -1357,14 +1348,11 @@ class Html extends ANY
   }
 
 
-  private String typeArgAsString(AbstractFeature f, AbstractFeature relativeTo)
+  private String typeParameterConstraint(AbstractFeature f, AbstractFeature relativeTo)
   {
-    var constraint = f.constraint();
-
     return openTypeMarker(f.isOpenTypeParameter())
-           + fillTemplate("<span class='fd-keyword mx-5'>:</span><a class='fd-type fd-inherited' href='##url##'>##name##</a>", Map.of(
-             "url", featureRelativeURL(constraint.feature(), relativeTo),
-             "name", htmlEncodeNbsp(constraint.toString(true))));
+      + "<span class='fd-keyword mx-5'>:</span>"
+      + "<span class='fd-constraint'>" + signatureType(f.constraint(), relativeTo) + "</span>";
   }
 
 

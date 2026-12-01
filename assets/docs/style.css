@@ -114,6 +114,11 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
   align-self: flex-end;
 }
 
+.fd-constraint{
+  align-self: center;
+  font-size: 80%;
+}
+
 .ml-10{
   margin-left: 1em;
 }
