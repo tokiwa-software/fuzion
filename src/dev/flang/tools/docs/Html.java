@@ -180,7 +180,7 @@ class Html extends ANY
           .filter(c -> canReference(c.calledFeature()))
           .<String>map(c -> {
             var f = c.calledFeature();
-            return fillTemplate("<a class='fd-feature fd-inherited' href='##url##'>##name##</a>", Map.of(
+            return fillTemplate("<a class='fd-type fd-inherited' href='##url##'>##name##</a>", Map.of(
               "url", featureRelativeURL(f, relativeTo),
               "name", htmlEncodedBasename(f)
                       + (c.actualTypeParameters().size() > 0 ? "&nbsp;" : "")
