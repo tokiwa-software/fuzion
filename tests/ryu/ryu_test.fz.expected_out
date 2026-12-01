@@ -9,15 +9,15 @@ scientific, rounding mode even: -0.0
 full, rounding mode conservative: -0.0
 full, rounding mode even: -0.0
 --
-scientific, rounding mode conservative: Infinity
-scientific, rounding mode even: Infinity
-full, rounding mode conservative: Infinity
-full, rounding mode even: Infinity
+scientific, rounding mode conservative: ∞
+scientific, rounding mode even: ∞
+full, rounding mode conservative: ∞
+full, rounding mode even: ∞
 --
-scientific, rounding mode conservative: -Infinity
-scientific, rounding mode even: -Infinity
-full, rounding mode conservative: -Infinity
-full, rounding mode even: -Infinity
+scientific, rounding mode conservative: -∞
+scientific, rounding mode even: -∞
+full, rounding mode conservative: -∞
+full, rounding mode even: -∞
 --
 scientific, rounding mode conservative: NaN
 scientific, rounding mode even: NaN
@@ -140,15 +140,15 @@ scientific, rounding mode even: -0.0
 full, rounding mode conservative: -0.0
 full, rounding mode even: -0.0
 --
-scientific, rounding mode conservative: Infinity
-scientific, rounding mode even: Infinity
-full, rounding mode conservative: Infinity
-full, rounding mode even: Infinity
+scientific, rounding mode conservative: ∞
+scientific, rounding mode even: ∞
+full, rounding mode conservative: ∞
+full, rounding mode even: ∞
 --
-scientific, rounding mode conservative: -Infinity
-scientific, rounding mode even: -Infinity
-full, rounding mode conservative: -Infinity
-full, rounding mode even: -Infinity
+scientific, rounding mode conservative: -∞
+scientific, rounding mode even: -∞
+full, rounding mode conservative: -∞
+full, rounding mode even: -∞
 --
 scientific, rounding mode conservative: NaN
 scientific, rounding mode even: NaN

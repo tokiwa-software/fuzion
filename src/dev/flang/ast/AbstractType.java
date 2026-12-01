@@ -1364,7 +1364,7 @@ NYI: UNDER DEVELOPMENT:
    *
    * @return true iff this type may be the target of a lambda expression.
    */
-  boolean isLambdaTarget(Resolution res)
+  public boolean isLambdaTarget(Resolution res)
   {
     return res._module
       .findLambdaTarget(selfOrConstraint(res, Context.NONE).feature()) != null;
@@ -1372,15 +1372,28 @@ NYI: UNDER DEVELOPMENT:
 
 
   /**
-   * @return true if this is a type that is based on a feature that is or inherits from {@code Function}.
+   * Check if this a type created for a lambda expression.
+   *
+   * @return true if this is a type created for a lambda expression.
    */
-  public boolean isFunctionLikeType()
+  public boolean isLambda()
   {
-    return switch (kind())
-      {
-        case RefType, ValueType, ThisType -> feature().inheritsFrom(Types.resolved.f_Function);
-        case ParametricType -> typeParameter().constraint().isFunctionLikeType();
-      };
+    return
+      isPlainType() &&
+      // NYI: UNDER DEVELOPMENT: Replace String comparison by a flag or similar
+      feature().baseName().startsWith(FuzionConstants.LAMBDA_PREFIX);
+  }
+
+
+  /**
+   * Check if this any function type, i.e., inherits directly or indirectly from
+   * {@code Function}.
+   *
+   * @return true if this is a type based on a feature that is or inherits from {@code Function}.
+   */
+  public boolean isFunctionType(Resolution res)
+  {
+    return isLambdaTarget(res) || isLambda();
   }
 
 
@@ -1395,7 +1408,7 @@ NYI: UNDER DEVELOPMENT:
    */
   AbstractType functionTypeFromChoice(Resolution res, Context context)
   {
-    return findInChoice(cg -> cg.isFunctionLikeType(), context);
+    return findInChoice(cg -> cg.isFunctionType(res), context);
   }
 
 
@@ -1610,7 +1623,7 @@ there is no common super type of the two types (Types.t_ERROR)
    * Compare this to other ignoring the outer type. This is used for created in
    * clazzes when the outer clazz is known.
    */
-  public int compareToIgnoreOuter(AbstractType other)
+  int compareToIgnoreOuter(AbstractType other)
   {
     return compareToIgnoreOuter(other, false);
   }

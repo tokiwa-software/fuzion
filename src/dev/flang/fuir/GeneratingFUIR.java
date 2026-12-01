@@ -1165,8 +1165,7 @@ public class GeneratingFUIR extends FUIR
         var tclazz = clazz(c.target(), outerClazz, inh);
         if (!tclazz.isVoidType())
           {
-            var at = AbstractFeature.handDownListThroughInheritsCalls(c.actualTypeParameters(), inh);
-            var typePars = outerClazz.actualGenerics(at, inh);
+            var typePars = outerClazz.actualGenerics(c.actualTypeParameters(), inh);
             result = tclazz.lookupCall(c, typePars).resultClazz();
           }
         else
