@@ -557,9 +557,23 @@ class Clazz extends ANY implements Comparable<Clazz>
     return switch (t.kind())
       {
         case ParametricType -> t;
-        case ThisType -> replaceThisType0(t);
+        case ThisType -> thisTypeTarget().actualType(t);
         case RefType, ValueType -> t.applyToGenericsAndOuter(g -> replaceThisType(g));
       };
+  }
+
+
+  /**
+   *  NYI: CLEANUP: this should be integrated into actualtype/replace_this_type_by_actual_outer IMHO?
+   */
+  private AbstractType thisTypeTarget()
+  {
+    var tt = _type;
+    while (!(tt == null || tt.feature().isCotype()))
+      {
+        tt = tt.outer();
+      }
+    return tt == null ? _type : tt.generics().get(0);
   }
 
 
@@ -1659,39 +1673,6 @@ class Clazz extends ANY implements Comparable<Clazz>
    * cached result of typeClazz()
    */
   private Clazz _typeClazz = null;
-
-
-  /**
-   * Find outer clazz of this corresponding to this-type {@code o}.
-   *
-   * @param thisType the this-type whose clazz we are searching for.
-   *
-   * @return the outer clazz of this corresponding this-type {@code o}.
-   */
-  private AbstractType replaceThisType0(AbstractType thisType)
-  {
-    if (PRECONDITIONS) require
-      (thisType.isThisType());
-
-    // NYI: CLEANUP: this is too complicated...
-
-    /* starting with feature(), follow outer references
-     * until we find o.
-     */
-    var of = thisType.feature();
-    var res = _type;
-    while (res != null && res.feature() != of && !res.feature().isCotype())
-      {
-        res = res.outer();
-      }
-    return res == null
-      ? _type.actualType(thisType)
-      // we arrived at a cotype, we use its relay type
-      // to determine the actual type.
-      : res.feature().isCotype()
-      ? res.generics().get(0).actualType(thisType)
-      : res;
-  }
 
 
   /**
