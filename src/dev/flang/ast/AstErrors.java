@@ -2326,6 +2326,14 @@ public class AstErrors extends ANY
           "To solve this, use the " + code("mutate") + " effect instead.");
   }
 
+  public static void illegalUseOfNativeKeyword(SourcePosition pos)
+  {
+    error(pos,
+          "Illegal use of the " + code("native") + " keyword.",
+          "This keyword may not be used in restricted mode of code execution." + "\n" +
+          "To solve this, enable declaration of native features using " + code("-XenableNativeKeyword") + ".");
+  }
+
   public static void freeTypeMustNotMaskExistingType(UnresolvedType t, AbstractFeature f)
   {
     if (!any() || f != Types.f_ERROR)
@@ -2647,19 +2655,18 @@ public class AstErrors extends ANY
 
   public static void explicitTypeRequired(AbstractFeature f, AbstractType inf)
   {
-    String inferredMsg = (inf != null && inf != Types.t_ERROR) ? " Inferred type is " + s(inf)
+    String inferredMsg = (inf != null && inf != Types.t_ERROR) ? "Inferred type is " + s(inf)
                                                                : "";
 
     String reason = f.isAbstract()                                   ? skw("abstract")  :
                     f.isIntrinsic()                                  ? skw("intrinsic") :
                     f.isNative()                                     ? skw("native")    :
                     f.visibility().eraseTypeVisibility() == Visi.PUB ? skw("public")
-                                                                     : "argument of a " + skw("public") + " feature";
+                                                                     : "an argument of a " + skw("public") + " feature";
 
     error(f.pos(),
           "Explicit type required",
-          "Feature " + s(f) + " is " + reason + ", but has no type specified.\n"
-          + "To solve this, please specify a type explicitly."
+          "Feature " + s(f) + " requires an explicit type because it is " + reason + ".\n"
           + inferredMsg);
   }
 

@@ -56,8 +56,7 @@ To solve this, either decrease the type visibility of this feature or increase t
 reg_issue8243.fz:31:13: error 8: Explicit type required
   public a (U match) is
 ------------^
-Feature 'reg_issue8243.a.U' is argument of a 'public' feature, but has no type specified.
-To solve this, please specify a type explicitly.
+Feature 'reg_issue8243.a.U' requires an explicit type because it is an argument of a 'public' feature.
 
 
 reg_issue8243.fz:32:10: error 9: Visibility of outer features type is more restrictive than feature's type.
@@ -72,8 +71,7 @@ To solve this, either decrease the type visibility of this feature or increase t
 reg_issue8243.fz:32:13: error 10: Explicit type required
   public b (T type,) : a T is
 ------------^
-Feature 'reg_issue8243.b.T' is argument of a 'public' feature, but has no type specified.
-To solve this, please specify a type explicitly.
+Feature 'reg_issue8243.b.T' requires an explicit type because it is an argument of a 'public' feature.
 
 
 reg_issue8243.fz:36:10: error 11: Visibility of outer features type is more restrictive than feature's type.
@@ -88,8 +86,8 @@ To solve this, either decrease the type visibility of this feature or increase t
 reg_issue8243.fz:36:13: error 12: Explicit type required
   public c (U match) is
 ------------^
-Feature 'reg_issue8243.c.U' is argument of a 'public' feature, but has no type specified.
-To solve this, please specify a type explicitly. Inferred type is 'Any.type'
+Feature 'reg_issue8243.c.U' requires an explicit type because it is an argument of a 'public' feature.
+Inferred type is 'Any.type'
 
 
 reg_issue8243.fz:37:10: error 13: Visibility of outer features type is more restrictive than feature's type.
