@@ -46,6 +46,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import dev.flang.ast.AbstractFeature;
+import dev.flang.ast.AbstractType;
 import dev.flang.ast.Types;
 import dev.flang.ast.Visi;
 import dev.flang.fe.LibraryFeature;
@@ -170,7 +171,7 @@ class Html extends ANY
         var constraintType = af.constraint();
         var constraint = constraintType.feature();
         return fillTemplate("##dots##<span class='fd-keyword mx-5'>:</span><a class='fd-type fd-inherited' href='##url##'>##name##</a>", Map.of(
-          "dots", af.isOpenTypeParameter() ? "<span class='fd-keyword'>...</span>" : "",
+          "dots", openTypeMarker(af.isOpenTypeParameter()),
           "url", featureRelativeURL(constraint, relativeTo),
           "name", htmlEncodeNbsp(constraintType.toString(true))));
       }
@@ -196,20 +197,19 @@ class Html extends ANY
 
 
   /**
-   * anchor tag for type
-   * @param at
-   * @param context the feature to which the name should be relative to, full qualified name if null
-   * @return
+   * Render a type in a feature signature, with an ellipsis for open type parameters and a documentation link when available.
    */
-  private String anchorType(AbstractFeature af, AbstractFeature context, AbstractFeature relativeTo)
+  private String signatureType(AbstractType type, AbstractFeature relativeTo)
   {
-    var at = af.resultType();
-    if (at.isParametricType())
-      {
-        return signatureMarkup("fd-type", htmlEncodeNbsp(at.toString(true))
-          + (at.isOpenGeneric() ? "<span class='fd-keyword'>...</span>" : ""), null);
-      }
-    return signatureMarkup("fd-type", htmlEncodeNbsp(at.toString(true)), featureRelativeURL(at.feature(), relativeTo));
+    var href = type.isParametricType() ? null : featureRelativeURL(type.feature(), relativeTo);
+    return signatureMarkup("fd-type",
+      htmlEncodeNbsp(type.toString(true)) + openTypeMarker(type.isOpenGeneric()), href);
+  }
+
+
+  private static String openTypeMarker(boolean open)
+  {
+    return open ? "<span class='fd-keyword'>...</span>" : "";
   }
 
 
@@ -309,9 +309,10 @@ class Html extends ANY
     var tail =
       (af.isRef() ? "<span class='fd-keyword'>&nbsp;ref</span>" : "")
       + inherited(af, relativeTo)
-      + (signatureWithArrow(af) ? "<span class='fd-keyword'>" + htmlEncodeNbsp(" => ") + "</span>" + anchorType(af, af, relativeTo)
+      + (signatureWithArrow(af) ? "<span class='fd-keyword'>" + htmlEncodeNbsp(" => ") + "</span>"
+                                  + signatureType(af.resultType(), relativeTo)
          : af.isConstructor()   ? "<span class='fd-keyword'>" + htmlEncodeNbsp(" is") + "</span>"
-         : af.isField()         ? "&nbsp;" + anchorType(af, outer, relativeTo)
+         : af.isField()         ? "&nbsp;" + signatureType(af.resultType(), relativeTo)
                                 : "")
       + annotateUnitType(af)
       + annotateInherited(af, outer)
@@ -1335,13 +1336,23 @@ class Html extends ANY
       .stream()
       .filter(a -> !freeTypes.contains(a))
       .filter(a -> a.isTypeParameter() || (f.visibility().eraseTypeVisibility() == Visi.PUB))
-      .map(a -> signatureMarkup("fd-feature", htmlEncodedBasename(a), null) + (a.isTypeParameter() ? "" : "&nbsp;") +
-        (a.isTypeParameter()             ? typeArgAsString(a, relativeTo) :
-        (a.resultType().isParametricType() &&
-         a.resultType().typeParameter() instanceof AbstractFeature freeType &&
-         freeType.isFreeTypeParameter()) ? anchorType(a, f, relativeTo) +
-                                           typeArgAsString(freeType, relativeTo)
-                                         : anchorType(a, f, relativeTo)))
+      .map(a -> {
+        var renderedArgument = signatureMarkup("fd-feature", htmlEncodedBasename(a), null);
+        if (a.isTypeParameter())
+          {
+            renderedArgument += typeArgAsString(a, relativeTo);
+          }
+        else
+          {
+            var type = a.resultType();
+            renderedArgument += "&nbsp;" + signatureType(type, relativeTo);
+            if (type.isParametricType() && type.typeParameter().isFreeTypeParameter())
+              {
+                renderedArgument += typeArgAsString(type.typeParameter(), relativeTo);
+              }
+          }
+        return renderedArgument;
+      })
       .collect(Collectors.toList());
   }
 
@@ -1350,7 +1361,7 @@ class Html extends ANY
   {
     var constraint = f.constraint();
 
-    return (f.isOpenTypeParameter() ? "<span class='fd-keyword'>...</span>" : "")
+    return openTypeMarker(f.isOpenTypeParameter())
            + fillTemplate("<span class='fd-keyword mx-5'>:</span><a class='fd-type fd-inherited' href='##url##'>##name##</a>", Map.of(
              "url", featureRelativeURL(constraint.feature(), relativeTo),
              "name", htmlEncodeNbsp(constraint.toString(true))));
