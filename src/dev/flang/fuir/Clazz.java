@@ -1692,14 +1692,6 @@ class Clazz extends ANY implements Comparable<Clazz>
   private AbstractType handDown(AbstractType t, int select, BiConsumer<AbstractType, AbstractType> foundRef,
     List<AbstractCall> inh, boolean originClazzIsField)
   {
-    // NYI: CLEANUP: ugly special handling.
-    // outers of fields are currently normalized to be values
-    // see: GeneratingFuir.newClazz
-    // need to undo this here.
-    var tt = isValue() && feature().isRef() && originClazzIsField
-      ? _type.asRef()
-      : _type;
-
     // NYI: UNDER DEVELOPMENT: this code needs documentation / motivation
     // particularly it is unclear to me how the order in which
     // we do these things affects t
@@ -1711,7 +1703,7 @@ class Clazz extends ANY implements Comparable<Clazz>
     var t1 = AbstractFeature.handDownThroughInheritsCalls(t, select, inh);
     var t2 = t1.applyTypePars(_type.feature(), _type.generics(), select);
     // NYI: CLEANUP: unclear why this is needed?
-    var t3 = t2.replace_this_type_by_actual_outer_locally(tt, foundRef);
+    var t3 = t2.replace_this_type_by_actual_outer_locally(_type, foundRef);
     return _outer != null
       ? _outer.handDown(t3, select, foundRef, inhOuter(), originClazzIsField)
       : t3;
