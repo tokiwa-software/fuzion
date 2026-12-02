@@ -23,4 +23,8 @@
 
 reg_issue5733 =>
 
-  x := (lock_free.Map String String).empty; x.put "a" "b"; say x
+  am : concur.atomic_mutate is
+
+  am ! ()->
+
+    x := (lock_free am .Map String String).empty; x.put "a" "b"; say x

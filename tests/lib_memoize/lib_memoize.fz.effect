@@ -1,7 +1,4 @@
 AAA_builtin_atomic_mutate (concur.atomic (concur.bqstate unit))
-AAA_builtin_atomic_mutate (concur.atomic (lock_free.Main_Node i32 String))
-AAA_builtin_atomic_mutate (concur.atomic (lock_free.prev_node i32 String))
-AAA_builtin_atomic_mutate (concur.atomic (lock_free.root_node i32 String))
 AAA_builtin_atomic_mutate (concur.atomic trit)
 Ignored_Failure
 Unique_Id
@@ -21,9 +18,9 @@ fuzion.runtime.stackoverflow
 io.Err
 io.Out
 memoize_mutate
-memoized_constant_effect lib_memoize.#fun0.call.#loop0.pi1 f64
-memoized_constant_effect lib_memoize.#fun0.call.#loop0.pi3 f64
-memoized_effect lib_memoize.#fun0.call.#loop0.fib1#1 i64 i64
-memoized_effect lib_memoize.#fun0.call.#loop0.fib3#1 i64 i64
+memoized_constant_effect lib_memoize.#fun0.call.#fun1.call.#loop0.pi1 f64
+memoized_constant_effect lib_memoize.#fun0.call.#fun1.call.#loop0.pi3 f64
+memoized_effect lib_memoize.#fun0.call.#fun1.call.#loop0.fib1#1 i64 i64
+memoized_effect lib_memoize.#fun0.call.#fun1.call.#loop0.fib3#1 i64 i64
 mutate
 panic

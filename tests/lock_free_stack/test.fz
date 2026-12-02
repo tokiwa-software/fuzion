@@ -1,22 +1,26 @@
 test =>
 
-  s := lock_free.stack i64
+  am : concur.atomic_mutate is
 
-  cnt := concur.atomic i64 .new 0
-  count(n i64) =>
-    c := cnt.read
-    cnt.compare_and_set c c+n
+  am ! ()->
 
-  (1..4)
-    .map (_)->
-      concur.Threads.env.spawn ()->
-        for i in 1..100 do
-          s.push i
-          p := s.pop
-          while !(count p.or_panic)
-    .as_array
-    .for_each (.join.or_panic)
+    s := lock_free am .stack i64
 
-  # n*(n+1)/2  * 4
-  # 100*101 / 2 * 4 = 20200
-  say cnt.read
+    cnt := concur.atomic i64 .new 0
+    count(n i64) =>
+      c := cnt.read
+      cnt.compare_and_set c c+n
+
+    (1..4)
+      .map (_)->
+        concur.Threads.env.spawn ()->
+          for i in 1..100 do
+            s.push i
+            p := s.pop
+            while !(count p.or_panic)
+      .as_array
+      .for_each (.join.or_panic)
+
+    # n*(n+1)/2  * 4
+    # 100*101 / 2 * 4 = 20200
+    say cnt.read
