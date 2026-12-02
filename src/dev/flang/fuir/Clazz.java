@@ -1723,7 +1723,7 @@ class Clazz extends ANY implements Comparable<Clazz>
    */
   private List<AbstractCall> inhOuter()
   {
-    return _outer.feature().findInheritanceChain(feature().outer());
+    return _type.outer().feature().findInheritanceChain(feature().outer());
   }
 
 
@@ -1759,12 +1759,12 @@ class Clazz extends ANY implements Comparable<Clazz>
       (Errors.any() || ft.isOpenGeneric());
 
     List<AbstractType> types;
-    var inh = _outer == null ? null : _outer.feature().tryFindInheritanceChain(fouter.outer());
+    var inh = _type.outer() == null ? null : _type.outer().feature().tryFindInheritanceChain(fouter.outer());
     var declaredIn = ft.typeParameter().outer();
     if (inh != null &&
         inh.stream().anyMatch(c -> c.calledFeature() == declaredIn))
       {
-        types = fouter.outer().handDown(new List<>(ft), _outer.feature());
+        types = fouter.outer().handDown(new List<>(ft), _type.outer().feature());
       }
     else if (feature() == declaredIn)
       {
