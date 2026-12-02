@@ -24,4 +24,4 @@
 # lock_free -- unit type feature grouping lock-free
 # data structures and algorithms
 #
-public lock_free is
+public lock_free(AM : concur.atomic_mutate) is

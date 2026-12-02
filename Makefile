@@ -620,18 +620,18 @@ run_tests_fuir: $(TEST_DEPENDENCIES)
 
 .PHONY: run_tests_jar_build
 run_tests_jar_build: $(FZ_JVM) $(BUILD_DIR)/tests
-	$(FZ) -jar $(BUILD_DIR)/tests/hello/HelloWorld.fz
-	$(JAVA) -jar HelloWorld.jar > /dev/null
+	$(FZ) -jar $(BUILD_DIR)/tests/hello/hello_world.fz
+	$(JAVA) -jar hello_world.jar > /dev/null
 
 .PHONY: run_tests_jar
 run_tests_jar: run_tests_jar_build
 	output1="Hello World!"; \
-	output2=$$(./HelloWorld); \
+	output2=$$(./hello_world); \
 	if [ "$$output1" != "$$output2" ]; then \
 		echo "Outputs are different $$output1, $$output2!"; \
 		exit 1; \
 	fi
-	rm -f HelloWorld HelloWorld.jar libfuzion_rt.so libfuzion_rt.dylib fuzion_rt.dll
+	rm -f hello_world hello_world.jar libfuzion_rt.so libfuzion_rt.dylib fuzion_rt.dll
 
 .PHONY: run_tests_dump_fuir
 run_tests_dump_fuir: $(BUILD_DIR)/tests

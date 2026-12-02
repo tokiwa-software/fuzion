@@ -23,5 +23,5 @@
 #
 # -----------------------------------------------------------------------
 
-override NAME = testLists
+override NAME = test_lists
 include ../simple.mk

@@ -28,13 +28,13 @@ public stack(T : Any) : container.Stack T is
 
   Item(data T, next option Item) ref is
 
-  top := concur.atomic (option Item) .new nil
+  top := AM.env.var (option Item) nil
 
 
   # push an element to the stack
   #
   public redef push (e T) unit =>
-    for o := top.read
+    for o := top.get
         n := Item e o
     while !top.compare_and_set o n
 
@@ -46,7 +46,7 @@ public stack(T : Any) : container.Stack T is
     next (x option Item) =>
       x.bind n->n.next
 
-    for o := top.read
+    for o := top.get
         n := next o
     while o != nil && !top.compare_and_set o n
     else
@@ -56,4 +56,4 @@ public stack(T : Any) : container.Stack T is
   # peek at the top element from the stack
   #
   public redef peek option T =>
-    top.read.bind node->node.data
+    top.get.bind node->node.data

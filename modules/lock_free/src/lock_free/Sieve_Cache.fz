@@ -22,7 +22,7 @@
 # -----------------------------------------------------------------------
 
 
-private:public Node(K : Any, V : Any, pair (K,V), visited concur.atomic bool, prev concur.atomic (option (lock_free.Node K V)), next concur.atomic (option (lock_free.Node K V))) ref is
+private:public Node(K : Any, V : Any, pair (K,V), visited concur.atomic bool, prev concur.atomic (option ((lock_free AM).Node K V)), next concur.atomic (option ((lock_free AM).Node K V))) ref is
   public redef as_string String => "($(pair.0),$(pair.1))"
 
 
@@ -40,24 +40,24 @@ private:public Node(K : Any, V : Any, pair (K,V), visited concur.atomic bool, pr
 #     say <| cache0.access "D" ()->5    # => 5
 #     say <| cache0.access "C" ()->6    # => 3
 #
-public Sieve_Cache(K : property.hashable, V : Any, MM : container.Mutable_Map K (lock_free.Node K V), public capacity i64) ref is
+public Sieve_Cache(K : property.hashable, V : Any, MM : container.Mutable_Map K ((lock_free AM).Node K V), public capacity i64) ref is
 
   cache := MM .empty
 
   # Using atomic here to be able to read and write in a
   # multi threaded environment.
-  head  := concur.atomic (option (lock_free.Node K V)) .new nil
-  tail  := concur.atomic (option (lock_free.Node K V)) .new nil
-  hand  := concur.atomic (option (lock_free.Node K V)) .new nil
+  head  := concur.atomic (option ((lock_free AM).Node K V)) .new nil
+  tail  := concur.atomic (option ((lock_free AM).Node K V)) .new nil
+  hand  := concur.atomic (option ((lock_free AM).Node K V)) .new nil
 
 
   # add Node n to head
   #
-  add_to_head(n lock_free.Node K V) =>
+  add_to_head(n (lock_free AM).Node K V) =>
     n.next.write head.read
     n.prev.write nil
     match head.read
-      h lock_free.Node => h.prev.write n
+      h Node => h.prev.write n
       * =>
     head.write n
     match tail.read
@@ -67,13 +67,13 @@ public Sieve_Cache(K : property.hashable, V : Any, MM : container.Mutable_Map K 
 
   # remove Node n
   #
-  remove_node(n lock_free.Node K V) =>
+  remove_node(n (lock_free AM).Node K V) =>
     match n.prev.read
-      prev lock_free.Node => prev.next.write n.next
+      prev Node => prev.next.write n.next
       nil => head.write n.next
 
     match n.next.read
-      nxt lock_free.Node => nxt.prev.write n.prev
+      nxt Node => nxt.prev.write n.prev
       nil => tail.write n.prev
 
     n.prev.write nil
@@ -84,16 +84,16 @@ public Sieve_Cache(K : property.hashable, V : Any, MM : container.Mutable_Map K 
   #
   evict =>
     init_obj => match hand.read
-                  h lock_free.Node => h
+                  h Node => h
                   nil => tail.read
     for obj := init_obj, match obj.or_panic.prev.read
-                           p lock_free.Node => p
+                           p Node => p
                            nil => tail.read
     while obj >>? (.visited.read) do
       obj.or_panic.visited.write false
     else
       match obj
-        o lock_free.Node =>
+        o Node =>
           hand.write o.prev
           _ := cache.remove o.pair.0
           remove_node o
@@ -108,7 +108,7 @@ public Sieve_Cache(K : property.hashable, V : Any, MM : container.Mutable_Map K 
       nil =>
         nil
       # cache hit
-      n lock_free.Node =>
+      n Node =>
         n.visited.write true
         n.pair.1
 
@@ -123,13 +123,13 @@ public Sieve_Cache(K : property.hashable, V : Any, MM : container.Mutable_Map K 
         v := val()
         if cache.size >= capacity
           evict
-        new_node := lock_free.Node (key, v) (concur.atomic bool .new false) (concur.atomic (option (lock_free.Node K V)) .new nil) (concur.atomic (option (lock_free.Node K V)) .new nil)
+        new_node := (lock_free AM).Node (key, v) (concur.atomic bool .new false) (concur.atomic (option ((lock_free AM).Node K V)) .new nil) (concur.atomic (option ((lock_free AM).Node K V)) .new nil)
         add_to_head new_node
         cache.put key new_node
         new_node.visited.write false
         v
       # cache hit
-      n lock_free.Node =>
+      n Node =>
         n.visited.write true
         n.pair.1
 

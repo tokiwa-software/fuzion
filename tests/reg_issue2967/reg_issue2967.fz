@@ -25,5 +25,9 @@
 #
 reg_issue2967 =>
 
-  ctrie := (lock_free.Map i32 i32).empty
-  say ((ctrie.items.map (.values.1)).group_by id)
+  am : concur.atomic_mutate is
+
+  am ! ()->
+
+    ctrie := (lock_free am .Map i32 i32).empty
+    say ((ctrie.items.map (.values.1)).group_by id)

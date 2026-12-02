@@ -22,8 +22,6 @@
 # -----------------------------------------------------------------------
 
 
-########### Extensions ###############
-
 # envir vars as map
 #
 envir_vars := envir.Vars.env.map_of [
@@ -50,8 +48,6 @@ append_line(mtx concur.sync.mutex, dest io.path, str String) =>
   mtx.synchronized ()->
     (io.file.use dest io.file.mode.append ()->
       "$str\n".write_to io.file.file_mutate .or_panic).or_panic
-
-########### run_tests ###############
 
 
 find_tests(dir io.path) array io.path =>
@@ -118,7 +114,7 @@ main =>
   _ := io.file.delete failures
 
   # for storing the elapsed time of each test
-  test_durations := (lock_free.Map io.path time.duration).empty
+  test_durations := lock_free am .Map io.path time.duration .empty
 
   run_single_test(test io.path) =>
     if (
@@ -248,4 +244,6 @@ main =>
 
   Exit.env.exit
 
-_ := main
+am : concur.atomic_mutate is
+am ! ()->
+  _ := main
