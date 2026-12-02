@@ -866,7 +866,7 @@ public class Loop extends ANY
   private Feature createInternalIterArgFeature(Feature f, String prefix)
   {
     var f1 = new Feature(f.visibility(), f.modifiers(), f.returnType(),
-      new List<>(new ParsedName(f.pos(), prefix + f.baseName())),
+      new List<>(new ParsedName(f.pos(), prefix + (f.baseName().startsWith("#") ? f.baseName().substring(1) : f.baseName()))),
       new List<>(), new List<>(),
       Contract.EMPTY_CONTRACT, f.impl(), null);
     f1._isLoopIterator = f._isLoopIterator;
