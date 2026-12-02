@@ -1421,10 +1421,10 @@ public abstract class AbstractFeature extends Expr implements Comparable<Abstrac
                                         AbstractType heirType)
   {
     if (PRECONDITIONS) require
-      (!heirType.isArtificialType());
+      (true || !heirType.isArtificialType());
 
     var result = l;
-    if (heirType.isParametricType() || !heirType.feature().isUniverse())
+    if (!heirType.isArtificialType() && (heirType.isParametricType() || !heirType.feature().isUniverse()))
       {
         var effectiveHeirType = heirType.selfOrConstraint(Context.NONE);
         var effectiveHeir = effectiveHeirType.feature();
