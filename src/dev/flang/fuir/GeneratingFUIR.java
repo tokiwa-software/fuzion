@@ -155,7 +155,7 @@ public class GeneratingFUIR extends FUIR
   private static java.util.List<Clazz> openTypeFields(Clazz currentClazz)
   {
     // we mangled the field's base name into the name of the `ValuesAsOpenType` feature, such that we can now filter for that field
-    var baseName = FuzionConstants.extractBaseNameFromFieldsOfOpenTypeName(currentClazz._outer.feature().baseName());
+    var baseName = FuzionConstants.extractBaseNameFromFieldsOfOpenTypeName(currentClazz._type.outer().feature().baseName());
     // we use argumentFields() here since there is no way to have an open
     // generic field that is not an argument field and, more importantly,
     // argumentFields() is stable, while fields() cannot be called while
@@ -215,8 +215,8 @@ public class GeneratingFUIR extends FUIR
                {
                  @Override public SourcePosition     pos()                  { return call.pos(); }
                  @Override public Expr               target()               { return openTypeInstance; }
-                 @Override public AbstractFeature    calledFeature()        { return currentClazz._outer.feature().outerRef(); }
-                 @Override public AbstractType       type()                 { return currentClazz._outer.feature().outerRef().resultType(); }
+                 @Override public AbstractFeature    calledFeature()        { return currentClazz._type.outer().feature().outerRef(); }
+                 @Override public AbstractType       type()                 { return currentClazz._type.outer().feature().outerRef().resultType(); }
                };
              var field = new AbstractCall()                        // e.g. tuple.values.3
                {
@@ -268,8 +268,8 @@ public class GeneratingFUIR extends FUIR
                {
                  @Override public SourcePosition     pos()                  { return call.pos(); }
                  @Override public Expr               target()               { return openTypeInstance; }
-                 @Override public AbstractFeature    calledFeature()        { return currentClazz._outer.feature().outerRef(); }
-                 @Override public AbstractType       type()                 { return currentClazz._outer.feature().outerRef().resultType(); }
+                 @Override public AbstractFeature    calledFeature()        { return currentClazz._type.outer().feature().outerRef(); }
+                 @Override public AbstractType       type()                 { return currentClazz._type.outer().feature().outerRef().resultType(); }
                };
              var field = new AbstractCall()                        // e.g. tuple.values.3
                {
@@ -283,8 +283,8 @@ public class GeneratingFUIR extends FUIR
                {
                  @Override public SourcePosition     pos()                  { return call.pos(); }
                  @Override public Expr               target()               { return other; }
-                 @Override public AbstractFeature    calledFeature()        { return currentClazz._outer.feature().outerRef(); }
-                 @Override public AbstractType       type()                 { return currentClazz._outer.feature().outerRef().resultType(); }
+                 @Override public AbstractFeature    calledFeature()        { return currentClazz._type.outer().feature().outerRef(); }
+                 @Override public AbstractType       type()                 { return currentClazz._type.outer().feature().outerRef().resultType(); }
                };
              var other_field = new AbstractCall()                  // e.g. other.outer.values.3
                {
@@ -315,7 +315,7 @@ public class GeneratingFUIR extends FUIR
          if (CHECKS) check
            (currentClazz.feature() == Types.resolved.f_Open_Types_type_foldf);  // make sure no one tries to call this in a different context
 
-         var openTypesFeature          = currentClazz._outer.feature();         // the actual outer instance of (xyz T U O...).#Open_Types<n>
+         var openTypesFeature          = currentClazz._type.outer().feature();         // the actual outer instance of (xyz T U O...).#Open_Types<n>
          var featWithOpenTypeParameter = openTypesFeature.outer();              // the feature with open type parameter: `xyz(T, U : Any, O... : Any)`
          var openTypePar = featWithOpenTypeParameter.typeArguments().getLast(); // the open type parameter `xyz.O`
          var openType    = openTypePar.asParametricType();                      // the open type parameter as a type `O`
@@ -335,7 +335,7 @@ public class GeneratingFUIR extends FUIR
          var tr = currentClazz.actualTypeParameters()[0]; // result type
          var tf = currentClazz.actualTypeParameters()[1]; // function type
 
-         var cgs = currentClazz._outer._type.choiceGenerics();
+         var cgs = currentClazz._type.outer().choiceGenerics();
 
          var cazes = new List<AbstractCase>();
          var apply_this  = new Current(call.pos(), currentClazz.feature());
@@ -446,7 +446,7 @@ public class GeneratingFUIR extends FUIR
          var tr = currentClazz.actualTypeParameters()[0]; // result type
          var tf = currentClazz.actualTypeParameters()[1]; // function type
 
-         var cgs = currentClazz._outer._type.choiceGenerics();
+         var cgs = currentClazz._type.outer().choiceGenerics();
 
          var vcazes = new List<AbstractCase>();
          var combine_this  = new Current(call.pos(), currentClazz.feature());
@@ -1488,8 +1488,8 @@ public class GeneratingFUIR extends FUIR
     var cc = clazz(cl);
     var cg = cc.choiceGenerics().get(i);
     var res = cg.isRef()     ||
-              cg.isInstantiatedChoice() ? cg
-                                        : clazz(clazz(SpecialClazzes.c_void));
+              cg.isInstantiated() ? cg
+                                  : clazz(clazz(SpecialClazzes.c_void));
     return res._id;
   }
 
@@ -1520,7 +1520,7 @@ public class GeneratingFUIR extends FUIR
           var c = clazz(cl);
           for (var h : c.heirs())
             {
-              if (h.isInstantiatedChoice())
+              if (h.isInstantiated())
                 {
                   result.add(h);
                 }

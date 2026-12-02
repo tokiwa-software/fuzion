@@ -188,7 +188,7 @@ class Clazz extends ANY implements Comparable<Clazz>
   /**
    * Will instances of this class be created?
    */
-  private boolean _isInstantiatedChoice = true; // NYI: false;
+  private boolean _isInstantiated = true; // NYI: false;
 
 
   /**
@@ -1347,36 +1347,15 @@ class Clazz extends ANY implements Comparable<Clazz>
       (at != null,
        isChoice());
 
-    if (!_isInstantiatedChoice && !isVoidType())
+    if (!_isInstantiated && !isVoidType())
       {
-        _isInstantiatedChoice = true;
+        _isInstantiated = true;
       }
   }
 
 
   /**
-   * Check of _outer is instantiated.
-   *
-   * NYI: UNDER DEVELOPMENT: Check if this can be replaced by just {@code true}
-   */
-  private boolean isOuterInstantiated()
-  {
-    var o = _outer;
-    return o == null ||
-
-      // NYI: Once Clazz.normalize() is implemented better, a clazz C has
-      // to be considered instantiated if there is any clazz D that
-      // normalize() would replace by C if it occurs as an outer clazz.
-      o._specialClazzId == SpecialClazzes.c_Any    ||
-
-      o._isNormalized ||
-
-      o.isInstantiatedChoice();
-  }
-
-
-  /**
-   * Flag to detect endless recursion between isInstantiatedChoice() and
+   * Flag to detect endless recursion between isInstantiated() and
    * isRefWithInstantiatedHeirs(). This may happen in a clazz that inherits from
    * its outer clazz.
    */
@@ -1384,20 +1363,20 @@ class Clazz extends ANY implements Comparable<Clazz>
 
 
   /**
-   * Helper for isInstantiatedChoice to check if there are heir clazzes of this
+   * Helper for isInstantiated to check if there are heir clazzes of this
    * that are instantiated.
    *
    * @return true iff this is a ref and there exists an heir of this that is
    * instantiated.
    */
-  private boolean hasInstantiatedChoiceHeirs()
+  private boolean hasInstantiatedHeirs()
   {
     var result = false;
     for (var h : heirs())
       {
         h._checkingInstantiatedHeirs++;
         result = result
-          || h != this && h.isInstantiatedChoice();
+          || h != this && h.isInstantiated();
         h._checkingInstantiatedHeirs--;
       }
     return result;
@@ -1405,16 +1384,16 @@ class Clazz extends ANY implements Comparable<Clazz>
 
 
   /**
-   * Is this clazz instantiated?  This tests this._isInstantiatedChoice and,
+   * Is this clazz instantiated?  This tests this._isInstantiated and,
    * recursively, _outer.isInstantiated().
    */
-  boolean isInstantiatedChoice()
+  boolean isInstantiated()
   {
-    return _isInstantiatedChoice
+    return _isInstantiated
       && (_checkingInstantiatedHeirs > 0
-          || (isOuterInstantiated()
-              || isChoice()
-              || _outer.isRef() && _outer.hasInstantiatedChoiceHeirs()));
+          || (_outer == null
+              || _outer.isInstantiated()
+              || _outer.isRef() && _outer.hasInstantiatedHeirs()));
   }
 
 
@@ -1745,7 +1724,7 @@ class Clazz extends ANY implements Comparable<Clazz>
    */
   private List<AbstractCall> inhOuter()
   {
-    return _outer.feature().findInheritanceChain(feature().outer());
+    return _type.outer().feature().findInheritanceChain(feature().outer());
   }
 
 
@@ -1783,12 +1762,12 @@ class Clazz extends ANY implements Comparable<Clazz>
     var inh = feature().tryFindInheritanceChain(declaredIn);
 
     if (CHECKS) check
-      (Errors.any() || inh != null || _outer != null);
+      (Errors.any() || inh != null || _type._outer() != null);
 
     return
-      inh != null    ? actualGenerics(new List<>(ft), inh) :
-      _outer != null ? _outer.replaceOpen(ft)
-                     : new List<>();
+      inh != null           ? actualGenerics(new List<>(ft), inh) :
+      _type.outer() != null ? _type.outer().replaceOpen(ft)
+                            : new List<>();
   }
 
 

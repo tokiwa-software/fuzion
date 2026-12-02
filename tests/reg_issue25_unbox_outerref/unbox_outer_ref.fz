@@ -1,0 +1,50 @@
+# This file is part of the Fuzion language implementation.
+#
+# The Fuzion language implementation is free software: you can redistribute it
+# and/or modify it under the terms of the GNU General Public License as published
+# by the Free Software Foundation, version 3 of the License.
+#
+# The Fuzion language implementation is distributed in the hope that it will be
+# useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public
+# License for more details.
+#
+# You should have received a copy of the GNU General Public License along with The
+# Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
+
+
+# -----------------------------------------------------------------------
+#
+#  Tokiwa Software GmbH, Germany
+#
+#  Source code of Fuzion test unbox_outer_ref
+#
+#  Author: Fridtjof Siebert (siebert@tokiwa.software)
+#
+# -----------------------------------------------------------------------
+
+# Regression test for #25: https://github.com/tokiwa-software/fuzion/issues/25
+#
+# A simple negative test for using an outer ref to a ref instance as a value
+#
+# The test should be run and its output should be compared to the expected
+# output.
+#
+unbox_outer_ref is
+
+  ry ref is
+    f unit => abstract
+
+  y (i i32) : ry is
+    public redef as_string String => "y $i"
+    g (v y) =>
+      vs := v.as_string
+      say "in g: $vs $i"
+    fixed redef f unit =>
+      g y.this
+      g (y i)
+
+  v0 := y 42
+  v0.f
+  r ry := v0
+  r.f

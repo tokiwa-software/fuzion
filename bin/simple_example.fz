@@ -35,7 +35,7 @@ usage =>
 
     Usage  : simple_example <check|record> <any|jvm|c|int|effect> <fz+args> <test.fz>
 
-    Example: simple_example check jvm "build/bin/fz -modules=nom" tests/hello/HelloWorld.fz
+    Example: simple_example check jvm "build/bin/fz -modules=nom" tests/hello/hello_world.fz
   """
 
 ########### Extensions ###############
