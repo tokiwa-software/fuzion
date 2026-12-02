@@ -1,6 +1,6 @@
 test =>
 
-  s := lock_free.stack i64
+  s := lock_free.Stack i64
 
   cnt := concur.atomic i64 .new 0
   count(n i64) =>
