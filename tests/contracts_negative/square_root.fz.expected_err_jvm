@@ -1,0 +1,12 @@
+
+error 1: FATAL FAULT `precondition`: a ≥ 0
+Call stack:
+fuzion.sys.fatal_fault#2 at {base.fum}/fuzion/sys.fz:55
+[..]
+fuzion.runtime.precondition_fault#1 at {base.fum}/fuzion/runtime/pre_fault.fz:56
+square_root.pre sqrt at square_root.fz:30
+square_root.precall sqrt at square_root.fz:29
+square_root at square_root.fz:44
+
+*** fatal errors encountered, stopping.
+one error.
