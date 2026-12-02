@@ -1480,8 +1480,8 @@ public class GeneratingFUIR extends FUIR
     var cc = clazz(cl);
     var cg = cc.choiceGenerics().get(i);
     var res = cg.isRef()     ||
-              cg.isInstantiatedChoice() ? cg
-                                        : clazz(clazz(SpecialClazzes.c_void));
+              cg.isInstantiated() ? cg
+                                  : clazz(clazz(SpecialClazzes.c_void));
     return res._id;
   }
 
@@ -1512,7 +1512,7 @@ public class GeneratingFUIR extends FUIR
           var c = clazz(cl);
           for (var h : c.heirs())
             {
-              if (h.isInstantiatedChoice())
+              if (h.isInstantiated())
                 {
                   result.add(h);
                 }
