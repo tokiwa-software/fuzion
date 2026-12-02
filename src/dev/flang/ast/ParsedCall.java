@@ -713,14 +713,16 @@ types passed to `T`.  The actual types of `T` will always be inferred from the a
           }
         else
           {
-            if (vs.stream().map(v->v.resultTypeIfPresent(res))
-                                    .filter(t->t!=null)
-                                    .anyMatch(t->t.isOpenGeneric()))
-              {
-                vn = resolvedFormalArgumentTypes(res, context).length;
-              }
             if (cf.hasOpenTypeArgList())
               {
+                if (vs.stream().map(v -> v               instanceof Feature            vf  &&
+                                         vf.returnType() instanceof FunctionReturnType frt    ? frt.functionReturnType()
+                                                                                              : v.resultTypeIfPresent(res))
+                               .filter(t->t!=null)
+                               .anyMatch(t->t.isOpenGeneric()))
+                  {
+                    vn = resolvedFormalArgumentTypes(res, context).length;
+                  }
                 /*
     // tag::fuzion_rule_CALL_OPEN_TYPE_ARGS[]
 A xref:fuzion_call[call] to a xref:fuzion_feature[feature] that expects an xref:fuzion_opentypeparameter[open type parameter] must provide
