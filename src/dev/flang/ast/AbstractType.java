@@ -981,10 +981,10 @@ NYI: UNDER DEVELOPMENT:
         result = switch(effectiveTargetType.kind())
           {
             case ParametricType -> throw new Error("unexpected case in applyTypePars");
-            case ThisType -> applyTypePars(effectiveTargetType.feature(), effectiveTargetType.feature().genericsAsActuals());
+            case ThisType -> applyTypePars(effectiveTargetType);
             case ValueType, RefType ->
               {
-                var res = applyTypePars(effectiveTargetType.feature(), effectiveTargetType.generics());
+                var res = applyTypePars(effectiveTargetType);
                 yield effectiveTargetType.outer() != null
                   ? res.applyTypePars(effectiveTargetType.outer())
                   : res;
