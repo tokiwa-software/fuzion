@@ -1420,17 +1420,24 @@ public abstract class AbstractFeature extends Expr implements Comparable<Abstrac
   List<AbstractType> handDownListToType(List<AbstractType> l,
                                         AbstractType heirType)
   {
+    if (PRECONDITIONS) require
+      (!heirType.isArtificialType(),
+       !heirType.isParametricType());
+
     var result = l;
-    var effectiveHeirType = heirType.selfOrConstraint(Context.NONE);
-    var effectiveHeir = effectiveHeirType.feature();
-    if (effectiveHeir.inheritsFrom(this))
+    if (!heirType.feature().isUniverse())
       {
-        result = handDown(result, effectiveHeir);
-      }
-    var effectiveHeirTypeOuter = effectiveHeirType.isThisType() ? null : effectiveHeirType.outer();
-    if (effectiveHeirTypeOuter != null && outer() != null)
-      {
-        result = outer().handDownListToType(result, effectiveHeirTypeOuter);
+        var effectiveHeirType = heirType.selfOrConstraint(Context.NONE);
+        var effectiveHeir = effectiveHeirType.feature();
+        if (effectiveHeir.inheritsFrom(this))
+          {
+            result = handDown(result, effectiveHeir);
+          }
+        var effectiveHeirTypeOuter = effectiveHeirType.isThisType() ? null : effectiveHeirType.outer();
+        if (effectiveHeirTypeOuter != null && effectiveHeirTypeOuter.outer() != null && outer() != null)
+          {
+            result = outer().handDownListToType(result, effectiveHeirTypeOuter);
+          }
       }
     return result;
   }
@@ -1462,7 +1469,9 @@ public abstract class AbstractFeature extends Expr implements Comparable<Abstrac
                                      AbstractType heirType)
   {
     if (PRECONDITIONS) require
-      (Errors.any() || !t.isOpenGeneric());
+      (Errors.any() || !t.isOpenGeneric(),
+       !heirType.isArtificialType(),
+       !heirType.isParametricType());
 
     return handDownListToType(new List<>(t), heirType)
       .getFirstOrElse(Types.t_ERROR); // Tricky: Since HAND_DOWN_FAILED is
