@@ -14,7 +14,7 @@ without providing an implementation
 
 Callchain that lead to this point:
 
-call 'test t' at reg_issue3147.fz:29:1
+call 'test#1 t' at reg_issue3147.fz:29:1
 test t
 ^^^^^^
 call 'universe'

@@ -7,7 +7,7 @@ Callchain that lead to this point:
 call '(λa,b->x).call#2' at {base.fum}/list.fz:292:41
               | c Cons => c.tail.foldf (f e c.head) f
 ----------------------------------------^
-call '(list i64).foldf#2 i64' at {base.fum}/list.fz:283:27
+call '(list i64).foldf#3 i64' at {base.fum}/list.fz:283:27
               | c Cons => c.tail.foldf c.head f
 --------------------------^^^^^^^^^^^^^^^^^^^^^
 call '(list i64).fold1#1' at {base.fum}/list.fz:281:16
