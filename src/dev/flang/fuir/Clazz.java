@@ -557,23 +557,27 @@ class Clazz extends ANY implements Comparable<Clazz>
     return switch (t.kind())
       {
         case ParametricType -> t;
-        case ThisType -> thisTypeTarget().actualType(t);
+        case ThisType -> {
+          var result = _type.actualType(t);
+          /**
+           *  NYI: BUG: this logic is only a workaround, also this should be integrated into actualtype/replace_this_type_by_actual_outer IMHO?
+           */
+          yield switch (result.kind())
+            {
+              case ThisType ->
+                {
+                  var tt = _type;
+                  while (tt != null && !tt.feature().isCotype())
+                    {
+                      tt = tt.outer();
+                    }
+                  yield tt.generics().get(0).actualType(t);
+                }
+              default -> result;
+          };
+        }
         case RefType, ValueType -> t.applyToGenericsAndOuter(g -> replaceThisType(g));
       };
-  }
-
-
-  /**
-   *  NYI: BUG: this logic is only a workaround, also this should be integrated into actualtype/replace_this_type_by_actual_outer IMHO?
-   */
-  private AbstractType thisTypeTarget()
-  {
-    var tt = _type;
-    while (tt != null && !tt.feature().isCotype())
-      {
-        tt = tt.outer();
-      }
-    return tt == null ? _type : tt.generics().get(0);
   }
 
 
