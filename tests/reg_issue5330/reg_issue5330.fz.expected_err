@@ -14,10 +14,10 @@ without providing an implementation
 
 Callchain that lead to this point:
 
-call 'lteq#3 test.x' at {base.fum}/operators_order.fz:55:67
+call 'lteq#2 test.x' at {base.fum}/operators_order.fz:55:67
 public infix <=(T : property.partially_orderable, a, b T) bool => lteq a b
 ------------------------------------------------------------------^^^^^^^^
-call 'infix <=#3 test.x' at reg_issue5330.fz:27:25
+call 'infix <=#2 test.x' at reg_issue5330.fz:27:25
     type.q(b a.this) => b.h <= b.h
 ------------------------^^^^^^^^^^
 call 'test.type.a.type.q#1' at reg_issue5330.fz:29:8

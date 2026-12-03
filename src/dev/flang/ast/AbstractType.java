@@ -2327,7 +2327,10 @@ there is no common super type of the two types (Types.t_ERROR)
             var res = outerToString(humanReadable)
                   + (isRef() != feature().isRef() ? (isRef() ? "ref " : "value ") : "")
                   + featureName(humanReadable)
-                  + (feature().isCotype() ? ".type" : "");
+                  + (feature().isCotype() ? ".type" : "")
+                  + (feature().definesType() || feature().arguments().isEmpty() || feature().featureName().isInternal() || !humanReadable
+                       ? ""
+                       : FuzionConstants.INTERNAL_NAME_SYMBOL + feature().arguments().size());
             // skip first generic 'RELAY#TYPE' for types of type features.
             for (var g : generics().drop(feature().isCotype() ? 1 : 0))
               {
@@ -2336,9 +2339,6 @@ there is no common super type of the two types (Types.t_ERROR)
             yield res;
           }
       };
-
-    if (POSTCONDITIONS) ensure
-      (!humanReadable || !result.contains("#"));
 
     return result;
   }

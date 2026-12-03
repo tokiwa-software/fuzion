@@ -20,16 +20,16 @@ install effect 'test_effect_neg.g', old environment was 'test_effect_neg.f' for 
 effect environment 'test_effect_neg.f' for call to 'instate_helper unit test_effect_neg.g' at {base.fum}/effect.fz:170:10
     x := instate_helper R effect.this e code def
 ---------^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-effect environment 'test_effect_neg.f' for call to 'test_effect_neg.type.g.type.instate#4 unit' at {base.fum}/effect.fz:190:5
+effect environment 'test_effect_neg.f' for call to 'test_effect_neg.type.g.type.instate#3 unit' at {base.fum}/effect.fz:190:5
     instate R e code (_ -> compile_time_panic)
 ----^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-effect environment 'test_effect_neg.f' for call to 'test_effect_neg.type.g.type.instate#3 unit' at {base.fum}/effect.fz:211:5
+effect environment 'test_effect_neg.f' for call to 'test_effect_neg.type.g.type.instate#2 unit' at {base.fum}/effect.fz:211:5
     effect.this.instate R effect.this code
 ----^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-effect environment 'test_effect_neg.f' for call to 'test_effect_neg.g.instate_self#2 unit' at {base.fum}/effect.fz:228:5
+effect environment 'test_effect_neg.f' for call to 'test_effect_neg.g.instate_self#1 unit' at {base.fum}/effect.fz:228:5
     instate_self code
 ----^^^^^^^^^^^^^^^^^
-effect environment 'test_effect_neg.f' for call to 'test_effect_neg.g.infix !#2 unit' at test_effect_neg.fz:95:7
+effect environment 'test_effect_neg.f' for call to 'test_effect_neg.g.infix !#1 unit' at test_effect_neg.fz:95:7
       g ! ()->
 ------^^^^^^^^
         use_e      # 7. should flag an error: effect not installed
@@ -44,16 +44,16 @@ install effect 'test_effect_neg.f', old environment was '--empty--' for call to 
 effect environment '--empty--' for call to 'instate_helper unit test_effect_neg.f' at {base.fum}/effect.fz:170:10
     x := instate_helper R effect.this e code def
 ---------^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-effect environment '--empty--' for call to 'test_effect_neg.type.f.type.instate#4 unit' at {base.fum}/effect.fz:190:5
+effect environment '--empty--' for call to 'test_effect_neg.type.f.type.instate#3 unit' at {base.fum}/effect.fz:190:5
     instate R e code (_ -> compile_time_panic)
 ----^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-effect environment '--empty--' for call to 'test_effect_neg.type.f.type.instate#3 unit' at {base.fum}/effect.fz:211:5
+effect environment '--empty--' for call to 'test_effect_neg.type.f.type.instate#2 unit' at {base.fum}/effect.fz:211:5
     effect.this.instate R effect.this code
 ----^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-effect environment '--empty--' for call to 'test_effect_neg.f.instate_self#2 unit' at {base.fum}/effect.fz:228:5
+effect environment '--empty--' for call to 'test_effect_neg.f.instate_self#1 unit' at {base.fum}/effect.fz:228:5
     instate_self code
 ----^^^^^^^^^^^^^^^^^
-effect environment '--empty--' for call to 'test_effect_neg.f.infix !#2 unit' at test_effect_neg.fz:63:3
+effect environment '--empty--' for call to 'test_effect_neg.f.infix !#1 unit' at test_effect_neg.fz:63:3
   f ! ()->use_f
 --^^^^^^^^^^^^^
 effect environment '--empty--' for call to 'test_effect_neg'
@@ -83,16 +83,16 @@ install effect 'test_effect_neg.g', old environment was 'test_effect_neg.e' for 
 effect environment 'test_effect_neg.e' for call to 'instate_helper unit test_effect_neg.g' at {base.fum}/effect.fz:170:10
     x := instate_helper R effect.this e code def
 ---------^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-effect environment 'test_effect_neg.e' for call to 'test_effect_neg.type.g.type.instate#4 unit' at {base.fum}/effect.fz:190:5
+effect environment 'test_effect_neg.e' for call to 'test_effect_neg.type.g.type.instate#3 unit' at {base.fum}/effect.fz:190:5
     instate R e code (_ -> compile_time_panic)
 ----^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-effect environment 'test_effect_neg.e' for call to 'test_effect_neg.type.g.type.instate#3 unit' at {base.fum}/effect.fz:211:5
+effect environment 'test_effect_neg.e' for call to 'test_effect_neg.type.g.type.instate#2 unit' at {base.fum}/effect.fz:211:5
     effect.this.instate R effect.this code
 ----^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-effect environment 'test_effect_neg.e' for call to 'test_effect_neg.g.instate_self#2 unit' at {base.fum}/effect.fz:228:5
+effect environment 'test_effect_neg.e' for call to 'test_effect_neg.g.instate_self#1 unit' at {base.fum}/effect.fz:228:5
     instate_self code
 ----^^^^^^^^^^^^^^^^^
-effect environment 'test_effect_neg.e' for call to 'test_effect_neg.g.infix !#2 unit' at test_effect_neg.fz:91:7
+effect environment 'test_effect_neg.e' for call to 'test_effect_neg.g.infix !#1 unit' at test_effect_neg.fz:91:7
       g ! ()->
 ------^^^^^^^^
         use_f      # 6. should flag an error: effect not installed
@@ -107,16 +107,16 @@ install effect 'test_effect_neg.e', old environment was '--empty--' for call to 
 effect environment '--empty--' for call to 'instate_helper unit test_effect_neg.e' at {base.fum}/effect.fz:170:10
     x := instate_helper R effect.this e code def
 ---------^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-effect environment '--empty--' for call to 'test_effect_neg.type.e.type.instate#4 unit' at {base.fum}/effect.fz:190:5
+effect environment '--empty--' for call to 'test_effect_neg.type.e.type.instate#3 unit' at {base.fum}/effect.fz:190:5
     instate R e code (_ -> compile_time_panic)
 ----^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-effect environment '--empty--' for call to 'test_effect_neg.type.e.type.instate#3 unit' at {base.fum}/effect.fz:211:5
+effect environment '--empty--' for call to 'test_effect_neg.type.e.type.instate#2 unit' at {base.fum}/effect.fz:211:5
     effect.this.instate R effect.this code
 ----^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-effect environment '--empty--' for call to 'test_effect_neg.e.instate_self#2 unit' at {base.fum}/effect.fz:228:5
+effect environment '--empty--' for call to 'test_effect_neg.e.instate_self#1 unit' at {base.fum}/effect.fz:228:5
     instate_self code
 ----^^^^^^^^^^^^^^^^^
-effect environment '--empty--' for call to 'test_effect_neg.e.infix !#2 unit' at test_effect_neg.fz:62:3
+effect environment '--empty--' for call to 'test_effect_neg.e.infix !#1 unit' at test_effect_neg.fz:62:3
   e ! ()->use_e
 --^^^^^^^^^^^^^
 effect environment '--empty--' for call to 'test_effect_neg'
@@ -146,16 +146,16 @@ install effect 'test_effect_neg.f', old environment was 'test_effect_neg.e' for 
 effect environment 'test_effect_neg.e' for call to 'instate_helper unit test_effect_neg.f' at {base.fum}/effect.fz:170:10
     x := instate_helper R effect.this e code def
 ---------^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-effect environment 'test_effect_neg.e' for call to 'test_effect_neg.type.f.type.instate#4 unit' at {base.fum}/effect.fz:190:5
+effect environment 'test_effect_neg.e' for call to 'test_effect_neg.type.f.type.instate#3 unit' at {base.fum}/effect.fz:190:5
     instate R e code (_ -> compile_time_panic)
 ----^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-effect environment 'test_effect_neg.e' for call to 'test_effect_neg.type.f.type.instate#3 unit' at {base.fum}/effect.fz:211:5
+effect environment 'test_effect_neg.e' for call to 'test_effect_neg.type.f.type.instate#2 unit' at {base.fum}/effect.fz:211:5
     effect.this.instate R effect.this code
 ----^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-effect environment 'test_effect_neg.e' for call to 'test_effect_neg.f.instate_self#2 unit' at {base.fum}/effect.fz:228:5
+effect environment 'test_effect_neg.e' for call to 'test_effect_neg.f.instate_self#1 unit' at {base.fum}/effect.fz:228:5
     instate_self code
 ----^^^^^^^^^^^^^^^^^
-effect environment 'test_effect_neg.e' for call to 'test_effect_neg.f.infix !#2 unit' at test_effect_neg.fz:87:7
+effect environment 'test_effect_neg.e' for call to 'test_effect_neg.f.infix !#1 unit' at test_effect_neg.fz:87:7
       f ! ()->
 ------^^^^^^^^
         use_g      # 5. should flag an error: effect not installed
@@ -170,16 +170,16 @@ install effect 'test_effect_neg.e', old environment was '--empty--' for call to 
 effect environment '--empty--' for call to 'instate_helper unit test_effect_neg.e' at {base.fum}/effect.fz:170:10
     x := instate_helper R effect.this e code def
 ---------^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-effect environment '--empty--' for call to 'test_effect_neg.type.e.type.instate#4 unit' at {base.fum}/effect.fz:190:5
+effect environment '--empty--' for call to 'test_effect_neg.type.e.type.instate#3 unit' at {base.fum}/effect.fz:190:5
     instate R e code (_ -> compile_time_panic)
 ----^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-effect environment '--empty--' for call to 'test_effect_neg.type.e.type.instate#3 unit' at {base.fum}/effect.fz:211:5
+effect environment '--empty--' for call to 'test_effect_neg.type.e.type.instate#2 unit' at {base.fum}/effect.fz:211:5
     effect.this.instate R effect.this code
 ----^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-effect environment '--empty--' for call to 'test_effect_neg.e.instate_self#2 unit' at {base.fum}/effect.fz:228:5
+effect environment '--empty--' for call to 'test_effect_neg.e.instate_self#1 unit' at {base.fum}/effect.fz:228:5
     instate_self code
 ----^^^^^^^^^^^^^^^^^
-effect environment '--empty--' for call to 'test_effect_neg.e.infix !#2 unit' at test_effect_neg.fz:62:3
+effect environment '--empty--' for call to 'test_effect_neg.e.infix !#1 unit' at test_effect_neg.fz:62:3
   e ! ()->use_e
 --^^^^^^^^^^^^^
 effect environment '--empty--' for call to 'test_effect_neg'
@@ -209,13 +209,13 @@ install effect 'test_effect_neg.a', old environment was '--empty--' for call to 
 effect environment '--empty--' for call to 'instate_helper unit test_effect_neg.a' at {base.fum}/effect.fz:170:10
     x := instate_helper R effect.this e code def
 ---------^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-effect environment '--empty--' for call to 'test_effect_neg.type.a.type.instate#4 unit' at {base.fum}/effect.fz:190:5
+effect environment '--empty--' for call to 'test_effect_neg.type.a.type.instate#3 unit' at {base.fum}/effect.fz:190:5
     instate R e code (_ -> compile_time_panic)
 ----^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-effect environment '--empty--' for call to 'test_effect_neg.type.a.type.instate#3 unit' at {base.fum}/effect.fz:211:5
+effect environment '--empty--' for call to 'test_effect_neg.type.a.type.instate#2 unit' at {base.fum}/effect.fz:211:5
     effect.this.instate R effect.this code
 ----^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-effect environment '--empty--' for call to 'test_effect_neg.a.instate_self#2 unit' at test_effect_neg.fz:56:3
+effect environment '--empty--' for call to 'test_effect_neg.a.instate_self#1 unit' at test_effect_neg.fz:56:3
   a.instate_self unit fa
 --^^^^^^^^^^^^^^^^^^^^^^
 effect environment '--empty--' for call to 'test_effect_neg'
@@ -245,13 +245,13 @@ install effect 'test_effect_neg.b', old environment was '--empty--' for call to 
 effect environment '--empty--' for call to 'instate_helper unit test_effect_neg.b' at {base.fum}/effect.fz:170:10
     x := instate_helper R effect.this e code def
 ---------^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-effect environment '--empty--' for call to 'test_effect_neg.type.b.type.instate#4 unit' at {base.fum}/effect.fz:190:5
+effect environment '--empty--' for call to 'test_effect_neg.type.b.type.instate#3 unit' at {base.fum}/effect.fz:190:5
     instate R e code (_ -> compile_time_panic)
 ----^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-effect environment '--empty--' for call to 'test_effect_neg.type.b.type.instate#3 unit' at {base.fum}/effect.fz:211:5
+effect environment '--empty--' for call to 'test_effect_neg.type.b.type.instate#2 unit' at {base.fum}/effect.fz:211:5
     effect.this.instate R effect.this code
 ----^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-effect environment '--empty--' for call to 'test_effect_neg.b.instate_self#2 unit' at test_effect_neg.fz:57:3
+effect environment '--empty--' for call to 'test_effect_neg.b.instate_self#1 unit' at test_effect_neg.fz:57:3
   b.instate_self unit fb
 --^^^^^^^^^^^^^^^^^^^^^^
 effect environment '--empty--' for call to 'test_effect_neg'
@@ -281,13 +281,13 @@ install effect 'test_effect_neg.c', old environment was '--empty--' for call to 
 effect environment '--empty--' for call to 'instate_helper unit test_effect_neg.c' at {base.fum}/effect.fz:170:10
     x := instate_helper R effect.this e code def
 ---------^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-effect environment '--empty--' for call to 'test_effect_neg.type.c.type.instate#4 unit' at {base.fum}/effect.fz:190:5
+effect environment '--empty--' for call to 'test_effect_neg.type.c.type.instate#3 unit' at {base.fum}/effect.fz:190:5
     instate R e code (_ -> compile_time_panic)
 ----^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-effect environment '--empty--' for call to 'test_effect_neg.type.c.type.instate#3 unit' at {base.fum}/effect.fz:211:5
+effect environment '--empty--' for call to 'test_effect_neg.type.c.type.instate#2 unit' at {base.fum}/effect.fz:211:5
     effect.this.instate R effect.this code
 ----^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-effect environment '--empty--' for call to 'test_effect_neg.c.instate_self#2 unit' at test_effect_neg.fz:58:3
+effect environment '--empty--' for call to 'test_effect_neg.c.instate_self#1 unit' at test_effect_neg.fz:58:3
   c.instate_self unit fc
 --^^^^^^^^^^^^^^^^^^^^^^
 effect environment '--empty--' for call to 'test_effect_neg'
@@ -317,16 +317,16 @@ install effect 'test_effect_neg.c', old environment was 'test_effect_neg.a, test
 effect environment 'test_effect_neg.a, test_effect_neg.b' for call to 'instate_helper unit test_effect_neg.c' at {base.fum}/effect.fz:170:10
     x := instate_helper R effect.this e code def
 ---------^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-effect environment 'test_effect_neg.a, test_effect_neg.b' for call to 'test_effect_neg.type.c.type.instate#4 unit' at {base.fum}/effect.fz:190:5
+effect environment 'test_effect_neg.a, test_effect_neg.b' for call to 'test_effect_neg.type.c.type.instate#3 unit' at {base.fum}/effect.fz:190:5
     instate R e code (_ -> compile_time_panic)
 ----^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-effect environment 'test_effect_neg.a, test_effect_neg.b' for call to 'test_effect_neg.type.c.type.instate#3 unit' at {base.fum}/effect.fz:211:5
+effect environment 'test_effect_neg.a, test_effect_neg.b' for call to 'test_effect_neg.type.c.type.instate#2 unit' at {base.fum}/effect.fz:211:5
     effect.this.instate R effect.this code
 ----^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-effect environment 'test_effect_neg.a, test_effect_neg.b' for call to 'test_effect_neg.c.instate_self#2 unit' at {base.fum}/effect.fz:228:5
+effect environment 'test_effect_neg.a, test_effect_neg.b' for call to 'test_effect_neg.c.instate_self#1 unit' at {base.fum}/effect.fz:228:5
     instate_self code
 ----^^^^^^^^^^^^^^^^^
-effect environment 'test_effect_neg.a, test_effect_neg.b' for call to 'test_effect_neg.c.infix !#2 unit' at test_effect_neg.fz:67:7
+effect environment 'test_effect_neg.a, test_effect_neg.b' for call to 'test_effect_neg.c.infix !#1 unit' at test_effect_neg.fz:67:7
       c ! ()->
 ------^^^^^^^^
         use_a
@@ -345,16 +345,16 @@ install effect 'test_effect_neg.b', old environment was 'test_effect_neg.a' for 
 effect environment 'test_effect_neg.a' for call to 'instate_helper unit test_effect_neg.b' at {base.fum}/effect.fz:170:10
     x := instate_helper R effect.this e code def
 ---------^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-effect environment 'test_effect_neg.a' for call to 'test_effect_neg.type.b.type.instate#4 unit' at {base.fum}/effect.fz:190:5
+effect environment 'test_effect_neg.a' for call to 'test_effect_neg.type.b.type.instate#3 unit' at {base.fum}/effect.fz:190:5
     instate R e code (_ -> compile_time_panic)
 ----^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-effect environment 'test_effect_neg.a' for call to 'test_effect_neg.type.b.type.instate#3 unit' at {base.fum}/effect.fz:211:5
+effect environment 'test_effect_neg.a' for call to 'test_effect_neg.type.b.type.instate#2 unit' at {base.fum}/effect.fz:211:5
     effect.this.instate R effect.this code
 ----^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-effect environment 'test_effect_neg.a' for call to 'test_effect_neg.b.instate_self#2 unit' at {base.fum}/effect.fz:228:5
+effect environment 'test_effect_neg.a' for call to 'test_effect_neg.b.instate_self#1 unit' at {base.fum}/effect.fz:228:5
     instate_self code
 ----^^^^^^^^^^^^^^^^^
-effect environment 'test_effect_neg.a' for call to 'test_effect_neg.b.infix !#2 unit' at test_effect_neg.fz:66:5
+effect environment 'test_effect_neg.a' for call to 'test_effect_neg.b.infix !#1 unit' at test_effect_neg.fz:66:5
     b ! ()->
 ----^^^^^^^^
       c ! ()->
@@ -375,13 +375,13 @@ install effect 'test_effect_neg.a', old environment was '--empty--' for call to 
 effect environment '--empty--' for call to 'instate_helper unit test_effect_neg.a' at {base.fum}/effect.fz:170:10
     x := instate_helper R effect.this e code def
 ---------^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-effect environment '--empty--' for call to 'test_effect_neg.type.a.type.instate#4 unit' at {base.fum}/effect.fz:190:5
+effect environment '--empty--' for call to 'test_effect_neg.type.a.type.instate#3 unit' at {base.fum}/effect.fz:190:5
     instate R e code (_ -> compile_time_panic)
 ----^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-effect environment '--empty--' for call to 'test_effect_neg.type.a.type.instate#3 unit' at {base.fum}/effect.fz:211:5
+effect environment '--empty--' for call to 'test_effect_neg.type.a.type.instate#2 unit' at {base.fum}/effect.fz:211:5
     effect.this.instate R effect.this code
 ----^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-effect environment '--empty--' for call to 'test_effect_neg.a.instate_self#2 unit' at test_effect_neg.fz:56:3
+effect environment '--empty--' for call to 'test_effect_neg.a.instate_self#1 unit' at test_effect_neg.fz:56:3
   a.instate_self unit fa
 --^^^^^^^^^^^^^^^^^^^^^^
 effect environment '--empty--' for call to 'test_effect_neg'

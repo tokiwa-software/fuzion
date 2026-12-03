@@ -12,7 +12,7 @@ without providing an implementation
 
 Callchain that lead to this point:
 
-call '(reg_issue2231.type.ef.type.instate#3 void).(λ(_ -> compile_time_panic)).call#1' at {base.fum}/effect.fz:409:18
+call '(reg_issue2231.type.ef.type.instate#2 void).(λ(_ -> compile_time_panic)).call#1' at {base.fum}/effect.fz:409:18
       set res := def cur_e
 -----------------^^^
 call '(instate_helper void reg_issue2231.ef).call_def.call#1'
@@ -22,16 +22,16 @@ call 'reg_issue2231.type.ef.type.instate0#3 (instate_helper void reg_issue2231.e
 call 'instate_helper void reg_issue2231.ef' at {base.fum}/effect.fz:170:10
     x := instate_helper R effect.this e code def
 ---------^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-call 'reg_issue2231.type.ef.type.instate#4 void' at {base.fum}/effect.fz:190:5
+call 'reg_issue2231.type.ef.type.instate#3 void' at {base.fum}/effect.fz:190:5
     instate R e code (_ -> compile_time_panic)
 ----^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-call 'reg_issue2231.type.ef.type.instate#3 void' at {base.fum}/effect.fz:211:5
+call 'reg_issue2231.type.ef.type.instate#2 void' at {base.fum}/effect.fz:211:5
     effect.this.instate R effect.this code
 ----^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-call 'reg_issue2231.ef.instate_self#2 void' at {base.fum}/effect.fz:228:5
+call 'reg_issue2231.ef.instate_self#1 void' at {base.fum}/effect.fz:228:5
     instate_self code
 ----^^^^^^^^^^^^^^^^^
-call 'reg_issue2231.ef.infix !#2 void' at reg_issue2231.fz:33:3
+call 'reg_issue2231.ef.infix !#1 void' at reg_issue2231.fz:33:3
   ef ! ()->
 --^^^^^^^^^
     reg_issue2231.ef.env.something
