@@ -557,7 +557,25 @@ class Clazz extends ANY implements Comparable<Clazz>
     return switch (t.kind())
       {
         case ParametricType -> t;
-        case ThisType -> replaceThisType0(t);
+        case ThisType -> {
+          var result = _type.actualType(t);
+          /**
+           *  NYI: BUG: this logic is only a workaround, also this should be integrated into actualtype/replace_this_type_by_actual_outer IMHO?
+           */
+          yield switch (result.kind())
+            {
+              case ThisType ->
+                {
+                  var tt = _type;
+                  while (tt != null && !tt.feature().isCotype())
+                    {
+                      tt = tt.outer();
+                    }
+                  yield tt.generics().get(0).actualType(t);
+                }
+              default -> result;
+          };
+        }
         case RefType, ValueType -> t.applyToGenericsAndOuter(g -> replaceThisType(g));
       };
   }
@@ -1578,55 +1596,6 @@ class Clazz extends ANY implements Comparable<Clazz>
    * cached result of typeClazz()
    */
   private Clazz _typeClazz = null;
-
-
-  /**
-   * Find outer clazz of this corresponding to this-type {@code o}.
-   *
-   * @param thisType the this-type whose clazz we are searching for.
-   *
-   * @return the outer clazz of this corresponding this-type {@code o}.
-   */
-  private AbstractType replaceThisType0(AbstractType thisType)
-  {
-    if (PRECONDITIONS) require
-      (thisType.isThisType());
-
-    /* starting with feature(), follow outer references
-     * until we find o.
-     */
-    var of = thisType.feature();
-    var res = _type;
-    while (res != null && res.feature() != of && !res.feature().isCotype())
-      {
-        res = res.outer();
-      }
-    if (res != null )
-      {
-        // we arrived at a cotype, we use its relay type
-        // to determine the actual type.
-        return res.feature().isCotype()
-          ? res.generics().get(0).actualType(thisType)
-          : res;
-      }
-
-    // NYI: BUG: inh that is passed to handDown is incorrectly empty
-    // for some cases in test/covariance
-    else
-      {
-        var res2 = this;
-        AbstractFeature i = feature();
-        while (i != null && i != of)
-          {
-            res2 = i.hasOuterRef()
-              ? res2.lookup((FuirFeature) i.outerRef()).resultClazz()
-              : res2._outer;
-            i = i.outer();
-          }
-        return res2._type;
-      }
-
-  }
 
 
   /**
