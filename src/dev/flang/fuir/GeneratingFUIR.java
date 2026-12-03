@@ -314,7 +314,7 @@ public class GeneratingFUIR extends FUIR
 
          return codeForTypeFold(call,
                                 currentClazz,
-                                currentClazz.replaceOpen(openType, openTypePar));   // for all actual types assigned to the open type parameter
+                                currentClazz._type.replaceOpen(openType, openTypePar));   // for all actual types assigned to the open type parameter
        });
 
     _removedIntrinsics_.put
@@ -1165,7 +1165,7 @@ public class GeneratingFUIR extends FUIR
         var tclazz = clazz(c.target(), outerClazz, inh);
         if (!tclazz.isVoidType())
           {
-            var typePars = outerClazz.actualGenerics(c.actualTypeParameters(), inh);
+            var typePars = outerClazz._type.actualGenerics(c.actualTypeParameters(), inh);
             result = tclazz.lookupCall(c, typePars).resultClazz();
           }
         else
@@ -2614,7 +2614,7 @@ public class GeneratingFUIR extends FUIR
         var cf      = c.calledFeature();
         var dynamic = c.isDynamic() && tclazz.isRef();
         var needsCode = (!dynamic || explicitTarget != null) && !c.calledFeature().isTypeParameter();
-        var typePars = outerClazz.actualGenerics(c.actualTypeParameters(), inh);
+        var typePars = outerClazz._type.actualGenerics(c.actualTypeParameters(), inh);
         innerClazz = tclazz.lookup(new FeatureAndActuals((FuirFeature) cf, typePars), c.select(), c.isInheritanceCall());
         if (innerClazz._type.isSelfRecursive())
           {
