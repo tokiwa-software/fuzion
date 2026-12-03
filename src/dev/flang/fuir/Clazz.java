@@ -373,6 +373,8 @@ class Clazz extends ANY implements Comparable<Clazz>
   {
     _id = id;
     _choiceGenerics = determineChoiceGenerics();
+    // NYI: CLEANUP: currently need to do this before lookup done
+    actualTypeParameters();
     var vas = feature().valueArguments();
     if (vas.size() == 0 || isBoxed())
       {
