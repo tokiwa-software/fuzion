@@ -541,6 +541,22 @@ public mutate : effect is
     public redef unwrap T ! mutate.this => get
 
 
+    # atomic increment
+    #
+    public incr T
+      pre T : integer
+    =>
+      (update o->o+1).1
+
+
+    # atomic decrement
+    #
+    public decr T
+      pre T : integer
+    =>
+      (update o->o-1).1
+
+
     # returns `as_string` of the current value
     #
     public redef as_string String => $get

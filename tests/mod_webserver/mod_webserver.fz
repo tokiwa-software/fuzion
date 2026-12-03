@@ -27,7 +27,7 @@ mod_webserver =>
   am ! ()->
     started := am.env.var false
 
-    cnt := am.env.new 0
+    cnt := am.env.var 0
 
     ows :=
       webserver_create
