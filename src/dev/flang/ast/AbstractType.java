@@ -1881,7 +1881,7 @@ there is no common super type of the two types (Types.t_ERROR)
    * @param foundRef a consumer that will be called for all the this-types found
    * together with the ref type they are replaced with.  May be null.
    */
-  public AbstractType replace_this_type_by_actual_outer_locally(AbstractType tt,
+  private AbstractType replace_this_type_by_actual_outer_locally(AbstractType tt,
                                                         BiConsumer<AbstractType, AbstractType> foundRef)
   {
     if (PRECONDITIONS) require
