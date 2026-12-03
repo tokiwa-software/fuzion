@@ -23,5 +23,5 @@
 #
 # -----------------------------------------------------------------------
 
-override NAME = unboxOuterRef
+override NAME = unbox_outer_ref
 include ../simple.mk

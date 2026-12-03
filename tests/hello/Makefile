@@ -23,5 +23,5 @@
 #
 # -----------------------------------------------------------------------
 
-override NAME = HelloWorld
+override NAME = hello_world
 include ../simple.mk

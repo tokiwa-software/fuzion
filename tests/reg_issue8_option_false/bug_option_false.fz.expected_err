@@ -1,0 +1,12 @@
+
+bug_option_false.fz:36:9: error 1: Incompatible types in assignment
+        false  # SHOULD FLAG AN ERROR!
+--------^^^^^
+assignment to field : 'bug_option_false.x.b.result'
+expected formal type: 'option V'
+actual type found   : 'bool'
+assignable to       : 'bool'
+for value assigned  : 'false'
+To solve this, you could change the type of the target 'bug_option_false.x.b.result' to 'bool' or convert the type of the assigned value to 'option V'.
+
+one error.
