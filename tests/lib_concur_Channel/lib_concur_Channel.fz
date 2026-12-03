@@ -21,12 +21,18 @@
 #
 # -----------------------------------------------------------------------
 
+
+# define atomic mutate
+am : concur.atomic_mutate is
+# instate it and run our test
+_ := am ! ()->lib_concur_Channel
+
 lib_concur_Channel =>
 
   chan := concur.Channel u8
 
-  sent_items := concur.atomic bool .new false
-  received_item := concur.atomic bool .new false
+  sent_items    := am.env.var false
+  received_item := am.env.var false
 
   concur.thread_pool _ 8 ()->
 
@@ -34,19 +40,19 @@ lib_concur_Channel =>
       chan <- 1
       chan <- 2
       chan <- 3
-      sent_items.write true
+      sent_items.put true
 
 
-    while !sent_items.read
+    while !sent_items.get
 
 
     check concur.thread_pool.env.submit ()->
       while (chan.next.bind n->
                say "received $(n)"
-               received_item.write true)??
+               received_item.put true)??
 
 
-    while !received_item.read
+    while !received_item.get
 
 
     check concur.thread_pool.env.submit ()->
