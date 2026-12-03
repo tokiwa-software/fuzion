@@ -1,0 +1,10 @@
+
+check_generic_constraint.fz:41:11: error 1: Incompatible type parameter 'check_generic_constraint.this.m32' for 'T : check_generic_constraint.this.H'
+  _ := hm m32 m32     # should produce error, m32 is not compatible to H
+----------^^^
+formal type parameter 'T : check_generic_constraint.this.H'
+actual type parameter 'check_generic_constraint.this.m32'
+assignable to constraint: 'Any',
+                          'check_generic_constraint.this.m32'
+
+one error.

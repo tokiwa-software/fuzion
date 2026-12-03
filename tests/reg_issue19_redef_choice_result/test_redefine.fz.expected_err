@@ -1,0 +1,27 @@
+
+test_redefine.fz:43:11: error 1: Wrong result type in redefined feature
+    redef get i32 => 42
+----------^^^
+In 'test_redefine.bad1.get' that redefines 'test_redefine.getter.get'
+result type is       : 'i32'
+result type should be: 'choice String i32 nil' (from 'test_redefine.getter.A')
+
+Original feature declared at test_redefine.fz:37:5
+    get A => abstract
+----^^^
+To solve this, change type of result to 'choice String i32 nil'
+
+
+test_redefine.fz:46:11: error 2: Wrong result type in redefined feature
+    redef get => 42
+----------^^^
+In 'test_redefine.bad2.get' that redefines 'test_redefine.getter.get'
+result type is       : 'i64'
+result type should be: 'choice String i32 nil' (from 'test_redefine.getter.A')
+
+Original feature declared at test_redefine.fz:37:5
+    get A => abstract
+----^^^
+To solve this, change type of result to 'choice String i32 nil'
+
+2 errors.

@@ -133,8 +133,8 @@ prev_node(CTK : property.hashable, CTV : Any) : choice (failed_node CTK CTV) (Ma
 
   public redef as_string String =>
     match prev_node.this
-      f lock_free.failed_node => $f
-      m lock_free.Main_Node => $m
+      f failed_node => $f
+      m Main_Node => $m
       nil => $nil
 
   is_nil =>
@@ -151,7 +151,7 @@ Main_Node(CTK : property.hashable, CTV : Any, data choice (container_node CTK CT
   id := unique_id
 
   # a previous node that gets set during a generational aware compare and set
-  prev := concur.atomic (prev_node CTK CTV) .new p
+  prev := AM.env.var p
 
   public fixed redef type.equality(a, b Main_Node.this) bool =>
     a.id = b.id
@@ -165,11 +165,11 @@ Main_Node(CTK : property.hashable, CTV : Any, data choice (container_node CTK CT
       container_node container_node => "$container_node"
       tomb_node tomb_node => "$tomb_node"
       list_node list_node => "$list_node"
-    "Main_Node[prev=$(prev.read)]($s)"
+    "Main_Node[prev=$(prev.get)]($s)"
 
   as_list(f Indirection_Node CTK CTV -> Main_Node CTK CTV)
     pre
-      debug: match prev.read
+      debug: match prev.get
                nil => true
                * => false
   =>
@@ -188,11 +188,11 @@ failed_node(CTK : property.hashable, CTV : Any, prev Main_Node CTK CTV) is
 
 # shorthand for creating a new indirection node from Main_Node and gen
 indirection_node(CTK : property.hashable, CTV : Any, data Main_Node CTK CTV, gen uid) =>
-  Indirection_Node (concur.atomic (Main_Node CTK CTV) .new data) gen
+  Indirection_Node (AM.env.var data) gen
 
 
 # an indirection node
-Indirection_Node(CTK : property.hashable, CTV : Any, data concur.atomic (Main_Node CTK CTV), gen uid) ref : property.equatable is
+Indirection_Node(CTK : property.hashable, CTV : Any, data AM.var (Main_Node CTK CTV), gen uid) ref : property.equatable is
 
   id := unique_id
 
@@ -203,7 +203,7 @@ Indirection_Node(CTK : property.hashable, CTV : Any, data concur.atomic (Main_No
   cas(old_n, new_n Main_Node CTK CTV) =>
     data.compare_and_set old_n new_n
 
-  public redef as_string String => "Indirection_Node[gen=$gen]($(data.read))"
+  public redef as_string String => "Indirection_Node[gen=$gen]($(data.get))"
 
   as_list(f Indirection_Node CTK CTV -> Main_Node CTK CTV) =>
     (f Indirection_Node.this).as_list f
@@ -249,12 +249,12 @@ not_found is
 
 # descriptor for double-compare-single-swap operation
 Rdcss_Descriptor(CTK : property.hashable, CTV : Any, ov Indirection_Node CTK CTV, exp Main_Node CTK CTV, nv Indirection_Node CTK CTV) ref
-  pre debug: exp.prev.read.is_nil
+  pre debug: exp.prev.get.is_nil
 is
 
   # this field does not have to be atomic
   # but it probably does not hurt either.
-  committed := concur.atomic bool .new false
+  committed := AM.env.var false
 
   public redef as_string String =>
     "Rdcss_Descriptor($ov, $exp, $nv)"
@@ -266,15 +266,15 @@ root_node(CTK : property.hashable, CTV : Any) : choice (Indirection_Node CTK CTV
 
   public redef as_string String =>
     s => match root_node.this
-      i lock_free.Indirection_Node => $i
-      r lock_free.Rdcss_Descriptor => $r
+      i Indirection_Node => $i
+      r Rdcss_Descriptor => $r
     "root_node($s)"
 
 
 # the ctrie
 private:public Map(CTK : property.hashable,
                    CTV : Any,
-                   root concur.atomic (root_node CTK CTV),
+                   root AM.var (root_node CTK CTV),
                    public read_only bool) ref : container.Mutable_Map CTK CTV
 is
 
@@ -291,7 +291,7 @@ is
   #
   copy_to_gen(i Indirection_Node CTK CTV, new_gen uid)
     post
-      debug: result.data.read.prev.read.is_nil
+      debug: result.data.get.prev.get.is_nil
   =>
     indirection_node (gcas_read i) new_gen
 
@@ -313,7 +313,7 @@ is
   # of the root node
   rdcss_complete(abortable bool) Indirection_Node CTK CTV
   =>
-    match root.read
+    match root.get
       # there is nothing to do
       n Indirection_Node => n
 
@@ -327,7 +327,7 @@ is
           old_main := gcas_read desc.ov
           if old_main = desc.exp
             if cas_root desc desc.nv
-              desc.committed.write true
+              desc.committed <- true
               desc.nv
             else
               rdcss_complete abortable
@@ -344,7 +344,7 @@ is
   # Then (try) committing the descriptor first
   read_root(abortable bool) Indirection_Node CTK CTV
   =>
-    match root.read
+    match root.get
       n Indirection_Node => n
       Rdcss_Descriptor   => rdcss_complete abortable
 
@@ -359,20 +359,20 @@ is
   rdcss_root(desc Rdcss_Descriptor CTK CTV) =>
     if cas_root desc.ov desc
       _ := rdcss_complete false
-      desc.committed.read
+      desc.committed.get
     else
       false
 
   # completes the generation sensitive compare and set
   gcas_commit(i Indirection_Node CTK CTV, m Main_Node CTK CTV) Main_Node CTK CTV =>
-    prev := m.prev.read
+    prev := m.prev.get
     match prev
       nil => m
       fn failed_node =>
         if i.cas m fn.prev
           fn.prev
         else
-          gcas_commit i i.data.read
+          gcas_commit i i.data.get
       n Main_Node =>
         root_gen := (read_root true).gen
         if root_gen = i.gen && !read_only
@@ -382,12 +382,12 @@ is
             gcas_commit i m
         else
           _ := m.cas_prev prev (failed_node n)
-          gcas_commit i i.data.read
+          gcas_commit i i.data.get
 
   # read `data`, if prev is set commit first
   gcas_read(i Indirection_Node CTK CTV) Main_Node CTK CTV =>
-    m := i.data.read
-    match m.prev.read
+    m := i.data.get
+    match m.prev.get
       nil => m
       * => gcas_commit i m
 
@@ -400,14 +400,14 @@ is
   gcas(i Indirection_Node CTK CTV, o Main_Node CTK CTV, n choice (container_node CTK CTV) (tomb_node CTK CTV) (list_node CTK CTV)) choice restart ctrie_ok
     pre
       debug:
-        match o.prev.read
+        match o.prev.get
           nil => true
           *   => false
   =>
     nn := Main_Node n o
     if i.cas o nn
       _ := gcas_commit i nn
-      match nn.prev.read
+      match nn.prev.get
         nil => ctrie_ok
         * => restart
     else
@@ -670,7 +670,7 @@ is
     if rdcss_root descriptor
       # new ctrie by changing generation of r
       nr := if snapshot.this.read_only then r else copy_to_gen r new_gen
-      Map (concur.atomic (root_node CTK CTV) .new nr) snapshot.this.read_only
+      Map (AM.env.var (root_node CTK CTV) nr) snapshot.this.read_only
     else
       snapshot snapshot.this.read_only
 
@@ -711,11 +711,11 @@ is
 
 
   # initialize a new ctrie
-  public fixed redef type.empty lock_free.Map CTK CTV =>
+  public fixed redef type.empty (lock_free AM).Map CTK CTV =>
 
     initial_gen => unique_id
 
-    initial_root_node lock_free.root_node CTK CTV :=
-      lock_free.indirection_node (lock_free.Main_Node (lock_free.container_node CTK CTV 0 [] initial_gen) nil) initial_gen
+    initial_root_node (lock_free AM).root_node CTK CTV :=
+      (lock_free AM).indirection_node ((lock_free AM).Main_Node ((lock_free AM).container_node CTK CTV 0 [] initial_gen) nil) initial_gen
 
-    lock_free.Map (concur.atomic (lock_free.root_node CTK CTV) .new initial_root_node) false
+    (lock_free AM).Map (AM.env.var initial_root_node) false

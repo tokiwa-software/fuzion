@@ -1,4 +1,4 @@
-case1: Any is  lock_free.Sieve_Cache String i32 (lock_free.Map String (lock_free.Node String i32))
+case1: Any is  (lock_free reg_issue8137.case1.am).Sieve_Cache String i32 ((lock_free reg_issue8137.case1.am).Map String ((lock_free reg_issue8137.case1.am).Node String i32))
 case2: Any is 42 i64
 case3: Any is 42 i64
 case4: String is bla const_string

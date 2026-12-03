@@ -21,7 +21,11 @@
 #
 # -----------------------------------------------------------------------
 
-fib := memoize (lock_free.Map i64 i64) i64 i64 n->
-  if n <= 1 then 1 else fib n-1 + fib n-2
+am : concur.atomic_mutate is
 
-(1..45) .map fib .for_each say
+am ! ()->
+
+  fib := memoize (lock_free am .Map i64 i64) i64 i64 n->
+    if n <= 1 then 1 else fib n-1 + fib n-2
+
+  (1..45) .map fib .for_each say
