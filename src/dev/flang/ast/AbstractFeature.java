@@ -505,7 +505,9 @@ public abstract class AbstractFeature extends Expr implements Comparable<Abstrac
   {
     if (_baseNameHuman == null)
       {
-        _baseNameHuman = featureName().baseNameHuman();
+        _baseNameHuman = isTypeFeature()
+          ? "type." + featureName().baseNameHuman()
+          : featureName().baseNameHuman();
         if (_baseNameHuman == FuzionConstants.HUMAN_READABLE_LAMBDA_NAME)
           {
             var code = _baseNameHuman + pos().sourceText().split("#")[0].trim();
