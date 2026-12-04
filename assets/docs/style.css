@@ -114,6 +114,7 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
   align-self: flex-end;
 }
 
+.fd-inherited,
 .fd-constraint{
   align-self: center;
   font-size: 80%;
@@ -285,12 +286,6 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
   clip-path: none;
   white-space: normal;
   border: none;
-}
-
-.fd-inherited{
-  font-size: 80%;
-  display: flex;
-  align-items: center;
 }
 
 .fd .sidenav{

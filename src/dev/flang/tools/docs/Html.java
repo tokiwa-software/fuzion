@@ -166,24 +166,20 @@ class Html extends ANY
       {
         return "";
       }
-    else
-      {
-        var parents = af.inherits()
-          .stream()
-          .filter(c -> canReference(c.calledFeature()))
-          .<String>map(c -> {
-            var f = c.calledFeature();
-            return fillTemplate("<a class='fd-type fd-inherited' href='##url##'>##name##</a>", Map.of(
-              "url", featureRelativeURL(f, relativeTo),
-              "name", htmlEncodedBasename(f)
-                      + (c.actualTypeParameters().size() > 0 ? "&nbsp;" : "")
-                      +  c.actualTypeParameters().stream()
-                          .map(at -> htmlEncodeNbsp(at.toString(true)))
-                          .collect(Collectors.joining(", "))));
-          })
-          .collect(Collectors.joining("<span class='mr-2'>,</span>"));
-        return parents.isEmpty() ? "" : "<span class='fd-keyword mx-5'>:</span>" + parents;
-      }
+
+    var parents = af.inherits()
+      .stream()
+      .filter(c -> canReference(c.calledFeature()))
+      .map(c -> {
+        var f = c.calledFeature();
+        var typeArguments = c.actualTypeParameters().stream()
+          .map(t -> htmlEncodeNbsp(t.toStringWrapped(true)))
+          .collect(Collectors.joining(" "));
+        var call = htmlEncodedBasename(f) + (typeArguments.isEmpty() ? "" : "&nbsp;" + typeArguments);
+        return signatureMarkup("fd-type fd-inherited", call, featureRelativeURL(f, relativeTo));
+      })
+      .collect(Collectors.joining("<span class='mr-2'>,</span>"));
+    return parents.isEmpty() ? "" : "<span class='fd-keyword mx-5'>:</span>" + parents;
   }
 
 
