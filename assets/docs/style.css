@@ -228,10 +228,6 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
   padding: 1em;
 }
 
-.fd-comment:empty{
-  display: none;
-}
-
 .fd details{
   /* Extra left space accommodates the disclosure marker. */
   margin: 1em 0 1em 2em;

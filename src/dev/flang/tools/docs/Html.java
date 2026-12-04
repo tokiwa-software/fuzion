@@ -678,7 +678,7 @@ class Html extends ANY
       fillTemplate("""
         <details id='##id##' ##attributes##>
           <summary>##summary##</summary>
-          <div class='fd-comment'>##comment##</div>
+          ##comment##
           ##redefines##
         </details>
         """, Map.of(
@@ -686,7 +686,7 @@ class Html extends ANY
         // NYI: UNDER DEVELOPMENT: rename fd-private?
         "attributes", (config.ignoreVisibility() && !Util.isVisible(af)) ? "class='fd-private cursor-pointer' hidden" : "class='cursor-pointer'",
         "summary", summary(af, outer),
-        "comment", commentHtml(af, outer, false),
+        "comment", wrapIfPresent("fd-comment", commentHtml(af, outer, false)),
         "redefines", redefines(af, (outer != null ? outer : af))))
     )
     .collect(Collectors.joining(System.lineSeparator()));
@@ -705,9 +705,9 @@ class Html extends ANY
     return fillTemplate("""
       <h1 hidden>##title##</h1>
       <h1>##heading##</h1>
-      <div class='heading-summary'>##summary##</div>
-      <div class='fd-comment'>##comment##</div>
-      <div class='fd-contract'>##contract##</div>
+      ##summary##
+      ##comment##
+      ##contract##
       ##redefines##
       """, Map.of(
       "title",     f.isUniverse() ? lm.name() : htmlEncodedBasename(f), // short version of title for nav-title
@@ -715,10 +715,20 @@ class Html extends ANY
         API-Documentation: module \
         <code class="fd-module-name">""" + lm.name() + "</code>"
         : anchorTags(f),
-      "summary",   f.isUniverse() ? "" : summary(f),
-      "comment",   commentHtml(f, f, false),
-      "contract",  contractOf(f),
+      "summary",   f.isUniverse() ? "" : wrapIfPresent("heading-summary", summary(f)),
+      "comment",   wrapIfPresent("fd-comment", commentHtml(f, f, false)),
+      "contract",  wrapIfPresent("fd-contract", contractOf(f)),
       "redefines", redefines(f, f)));
+  }
+
+
+  /**
+   * Wrap the HTML in a div with the given CSS class, or return an empty
+   * string if the content is blank.
+   */
+  private static String wrapIfPresent(String cssClass, String content)
+  {
+    return content.isBlank() ? "" : "<div class='" + cssClass + "'>" + content + "</div>";
   }
 
 
@@ -1559,9 +1569,7 @@ class Html extends ANY
         <nav hidden>##navigation##</nav>
       </div>
       <div class="container">
-        <section><h1 hidden>Library Modules</h1><h1>Fuzion Library Modules</h1>
-          <div class='fd-comment'></div>
-        </section>
+        <section><h1 hidden>Library Modules</h1><h1>Fuzion Library Modules</h1></section>
         <section>
       """, Map.of("navigation", navigationModules(null))));
 
