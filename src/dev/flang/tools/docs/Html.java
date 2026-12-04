@@ -756,7 +756,7 @@ class Html extends ANY
       // Keep applicable contracts even when their origins cannot be referenced.
       .map(t->(t.fst != null && canReference(t.fst)
                 ? "<br>Inherited from <span class=fd-fname>" + relativeAnchor(t.fst, af) + "</span><br>" : "")
-                + "<div class=fz-code><pre>" + contractSrc(t.snd)
+                + "<div class=fz-code><pre>" + escapePreformattedText(contractSrc(t.snd))
                 + "</pre></div>")
       .collect(Collectors.joining());
 
@@ -1043,10 +1043,16 @@ class Html extends ANY
         resultLines.add(fillTemplate(RUNCODE_BOX_HTML, Map.of(
           "id", id,
           "rows", Integer.toString(Math.max(3, codeLines.size())),
-          "code", code.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))));
+          "code", escapePreformattedText(code))));
         codeLines.clear();
         codeNo[0]++;
       }
+  }
+
+
+  private static String escapePreformattedText(String text)
+  {
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
   }
 
 
