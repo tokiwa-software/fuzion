@@ -317,13 +317,12 @@ public class Docs extends ANY
   /**
    * Generate a list of all fuzion modules available in build/modules
    */
-  private static List<String> allModules()
+  private static List<String> allModules() throws IOException
   {
-    List<String> modules = null;
-    try
+    var directory = FuzionHome._fuzionHome.resolve("modules");
+    try (var files = Files.list(directory))
       {
-        modules = Files
-          .list(FuzionHome._fuzionHome.resolve("modules"))
+        var modules = files
           .filter(Files::isRegularFile)
           .map(Path::getFileName)
           .map(Path::toString)
@@ -336,16 +335,12 @@ public class Docs extends ANY
           // NYI: BUG: this pulls in java.base
           .filter(name -> !name.equals("fz_cmd"))
           .collect(List.collector());
+        if (modules.isEmpty())
+          {
+            throw new IOException("No documentation modules found in " + directory);
+          }
+        return modules;
       }
-    catch (Exception e)
-      {
-        e.printStackTrace();
-      }
-
-    if (POSTCONDITIONS) ensure
-      (!modules.isEmpty());
-
-    return modules;
   }
 
 
