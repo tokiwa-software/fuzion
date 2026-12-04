@@ -523,14 +523,12 @@ class Html extends ANY
   {
     var entries = redefines0(af, relativeTo);
     return entries.isEmpty() ? ""
-      : "<div class='fd-redefines'><br />redefines: <br /><ul>" + entries + "</ul><br /></div>";
+      : "<p class='fd-redefines'>redefines:</p><ul>" + entries + "</ul>";
   }
 
 
   /**
-   * helper for redefines. returns the list of features that are redefined by feature
-   * af. unlike redefine, which wraps the result of this in a {@code <div></div>} container, this
-   * just wraps the redefined features in {@code <li><a></a></li>} tags.
+   * Render list items for the features redefined by af.
    *
    * @param af
    * @return list of redefined features, wrapped in {@code <li>} and {@code <a>} HTML tags

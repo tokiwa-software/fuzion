@@ -248,11 +248,13 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
   margin-top: 1em;
 }
 
-.fd .fd-contract-origin{
+.fd .fd-contract-origin,
+.fd .fd-redefines{
   margin-bottom: 0;
 }
 
-.fd-contract-origin + pre{
+.fd-contract-origin + pre,
+.fd-redefines + ul{
   margin-top: .5em;
 }
 
