@@ -32,7 +32,7 @@ reg_issue3527 =>
     sieve_cache(T : property.hashable, capacity u64) is
 
       Node(val T) ref is
-        _ concur.atomic (option Node) := concur.atomic (option Node) .new nil
+        _ := am.env.var (option Node) nil
 
       _ := lock_free am .Map T Node .empty
-      _ := concur.atomic (option Node) .new nil
+      _ := am.env.var (option Node) nil

@@ -21,6 +21,12 @@
 #
 # -----------------------------------------------------------------------
 
+
+# define atomic mutate
+am : concur.atomic_mutate is
+# instate it and run our test
+am ! ()->lib_time_stopwatch
+
 # tests for time.stopwatch using a deterministic clock as effect handler
 #
 lib_time_stopwatch =>
@@ -32,11 +38,11 @@ lib_time_stopwatch =>
   #
   fake_nano(start time.instant, step time.duration) ref : time.Nano is
 
-    reads := concur.atomic u64 .new 0
+    reads := am.env.var u64 0
 
     public redef read time.instant =>
-      n := reads.read
-      reads.write n+1
+      n := reads.get
+      reads.put n+1
       start + step * n
 
     public redef sleep(d time.duration) unit =>

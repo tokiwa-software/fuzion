@@ -27,7 +27,7 @@ mod_webserver =>
   am ! ()->
     started := am.env.var false
 
-    cnt := concur.atomic i32 .new 0
+    cnt := am.env.var 0
 
     ows :=
       webserver_create
@@ -39,7 +39,7 @@ mod_webserver =>
           _ := cnt.incr
 
           # inject fault in 4th request, causes 500 response
-          if cnt.read = 4
+          if cnt.get = 4
             fuzion.runtime.contract_fault.env.cause ("some fault", "___")
 
           resp := "Pong"
