@@ -1234,7 +1234,7 @@ class Html extends ANY
     // Website pages can be served with or without a trailing slash or index.html.
     return config.bare() || relativeTo == null
       ? target
-      : relativePath(target, featureAbsoluteURL(relativeTo, targetModule == null ? libModule(relativeTo) : targetModule));
+      : relativePath(target, featureAbsoluteURL(relativeTo, lm));
   }
 
   /**
@@ -1251,8 +1251,8 @@ class Html extends ANY
     if (CHECKS) check
       (!config.bare());
 
-    var u = new LinkedList<>(Arrays.asList(absoluteURL.split("/")));
-    var r = new LinkedList<>(Arrays.asList(relativeTo.split("/")));
+    var u = new LinkedList<>(Arrays.asList(absoluteURL.split("/+")));
+    var r = new LinkedList<>(Arrays.asList(relativeTo.split("/+")));
     while (!u.isEmpty() && !r.isEmpty() && u.get(0).equals(r.get(0)))
       {
         u.remove(0);
@@ -1283,7 +1283,8 @@ class Html extends ANY
   private String featureAbsoluteURL(AbstractFeature f, LibraryModule module)
   {
     var path = Util.pageDirectory(f, module, Html::urlEncode);
-    return config.docsRoot() + "/" + path + "/";
+    // A slash in an operator name is a real directory separator on disk.
+    return config.docsRoot() + "/" + (config.bare() ? path : path.replace("%2F", "/")) + "/";
   }
 
   /**
@@ -1425,7 +1426,7 @@ class Html extends ANY
    */
   private String navigationModules(AbstractFeature relativeTo)
   {
-    String relativeToStr = relativeTo == null ? "" : featureAbsoluteURL(relativeTo, libModule(relativeTo));
+    String relativeToStr = relativeTo == null ? "" : featureAbsoluteURL(relativeTo, lm);
 
     return fillTemplate("""
       <ul class="white-space-no-wrap">
