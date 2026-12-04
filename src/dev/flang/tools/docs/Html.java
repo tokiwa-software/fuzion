@@ -1297,7 +1297,7 @@ class Html extends ANY
     else
       {
         String prefix = f.outer().isCotype() ? "type.": "";
-        return featureAbsoluteURL0(f.outer()) + "/" + prefix + urlEncode(f.featureName().toString());
+        return featureAbsoluteURL0(f.outer()) + "/" + prefix + urlEncode(Docs.featurePathSegment(f));
       }
   }
 

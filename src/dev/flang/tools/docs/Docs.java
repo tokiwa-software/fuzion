@@ -261,6 +261,15 @@ public class Docs extends ANY
 
 
   /**
+   * Keep slashes from feature names within a single path component.
+   */
+  static String featurePathSegment(AbstractFeature f)
+  {
+    return f.featureName().toString().replace("/", "U+002F");
+  }
+
+
+  /**
    * Get a path for a feature.
    * This is where the docs of this feature are
    * @param f the feature for which to get the path for
@@ -279,7 +288,7 @@ public class Docs extends ANY
       String path = (modulePrefix && f.outer().isUniverse()) ? module.name() + "/" : "";
 
       path += f.isCotype() ? (featurePath(f.cotypeOrigin(), module, false) + "/" + "type.")
-                                : (featurePath(f.outer(), module) + f.featureName().toString()) + "/";
+                                 : (featurePath(f.outer(), module) + featurePathSegment(f)) + "/";
 
     return path
       .replace(" ", "+");
