@@ -27,10 +27,8 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
 package dev.flang.tools.docs;
 
 import java.io.BufferedReader;
-import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.FileReader;
-import java.io.FileWriter;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -344,6 +342,13 @@ public class Docs extends ANY
   }
 
 
+  private static void writePage(Path directory, String html) throws IOException
+  {
+    Files.createDirectories(directory);
+    Files.writeString(directory.resolve("index.html"), html);
+  }
+
+
   /**
    * main of fzdocs
    */
@@ -403,44 +408,19 @@ public class Docs extends ANY
       {
         var htmlTool = new Html(config, documentedFeatures, universe, module, all_modules);
 
-        documentedFeatures
-          .keySet()
-          .stream()
-          .filter(af -> af.isUniverse() || lf(af).showInMod(module))
-          .forEach(af -> {
-            var path = af.isUniverse()
-                                        ? config.destination().resolve(module.name())
-                                        : config.destination().resolve(featurePath(af, module, true));
-            path.toFile().mkdirs();
-
-            var file = new File(path.toFile(), "index.html");
-            try (FileWriter writer = new FileWriter(file))
+        for (var af : documentedFeatures.keySet())
+          {
+            if (af.isUniverse() || lf(af).showInMod(module))
               {
-                var directoryDepth = config.destination().relativize(path).getNameCount();
-                var output = htmlTool.content(af, directoryDepth);
-                writer.write(output);
+                var directory = Path.of(af.isUniverse() ? module.name() : featurePath(af, module, true));
+                writePage(config.destination().resolve(directory), htmlTool.content(af, directory.getNameCount()));
               }
-            catch (IOException e)
-              {
-                throw new Error("file not writable: " + file.getPath());
-              }
-          });
+          }
       }
 
     // generate overview page of modules
-    var path = config.destination();
-    path.toFile().mkdirs();
     var htmlTool = new Html(config, documentedFeatures, universe, all_modules.getFirst(), all_modules);
-
-    var file = new File(path.toFile(), "index.html");
-    try (FileWriter writer = new FileWriter(file))
-      {
-        writer.write(htmlTool.modulePage());
-      }
-    catch (IOException e)
-      {
-        throw new Error("file not writable: " + file.getPath());
-      }
+    writePage(config.destination(), htmlTool.modulePage());
 
   }
 
