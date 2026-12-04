@@ -228,10 +228,6 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
   padding: 1em;
 }
 
-.fd-comment:empty{
-  display: none;
-}
-
 .fd details{
   /* Extra left space accommodates the disclosure marker. */
   margin: 1em 0 1em 2em;
@@ -250,6 +246,16 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
 
 .fd details p{
   margin-top: 1em;
+}
+
+.fd .fd-contract-origin,
+.fd .fd-redefines{
+  margin-bottom: 0;
+}
+
+.fd-contract-origin + pre,
+.fd-redefines + ul{
+  margin-top: .5em;
 }
 
 .fd summary{
