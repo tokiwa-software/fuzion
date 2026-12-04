@@ -765,14 +765,15 @@ class Html extends ANY
       .filter(t->t.snd != null && startsWithKeyword(keyword, t.snd.sourceText()))
       // Keep applicable contracts even when their origins cannot be referenced.
       .map(t->(t.fst != null && canReference(t.fst)
-                ? "<br>Inherited from <span class=fd-fname>" + relativeAnchor(t.fst, af) + "</span><br>" : "")
-                + "<div class=fz-code><pre>" + escapePreformattedText(contractSrc(t.snd))
-                + "</pre></div>")
+                 ? "<p class='fd-contract-origin'>Inherited from <span class='fd-fname'>"
+                   + relativeAnchor(t.fst, af) + "</span></p>" : "")
+                 + "<pre class='fz-code'><code>" + escapePreformattedText(contractSrc(t.snd))
+                 + "</code></pre>")
       .collect(Collectors.joining());
 
     return res.isBlank() ? "" : fillTemplate("""
       <details class="cursor-pointer" open>
-        <summary><span class=fd-contract-title>##title##</span></summary>
+        <summary class="fd-contract-title">##title##</summary>
         ##content##
       </details>
       """, Map.of(

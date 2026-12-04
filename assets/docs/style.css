@@ -248,6 +248,14 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
   margin-top: 1em;
 }
 
+.fd .fd-contract-origin{
+  margin-bottom: 0;
+}
+
+.fd-contract-origin + pre{
+  margin-top: .5em;
+}
+
 .fd summary{
   list-style-position: outside;
   background-color: rgb(0 0 0 / 2%);
