@@ -1384,14 +1384,15 @@ class Html extends ANY
   private static String sidebar(String navigation)
   {
     return fillTemplate("""
-      <div class="sidenav" id="sidenav">
+      <div class="sidenav">
         <button
+          type="button"
           class="toggle-nav"
           aria-expanded="false"
           aria-controls="sidenav"
           aria-label="Toggle navigation"
           onclick="
-            const nav = document.querySelector('.fd .sidenav nav');
+            const nav = document.getElementById(this.getAttribute('aria-controls'));
             const hidden = nav.hidden;
             nav.hidden = !hidden;
             this.textContent = hidden ? '«' : '»';
@@ -1400,7 +1401,7 @@ class Html extends ANY
         >
           »
         </button>
-        <nav hidden>##navigation##</nav>
+        <nav id="sidenav" hidden>##navigation##</nav>
       </div>""".indent(4), Map.of("navigation", navigation));
   }
 
