@@ -845,7 +845,7 @@ class Html extends ANY
         //   {
         //     say_err("Warning: No comment found for " + af.qualifiedNameHuman());
         //   }
-        
+
         return af.redefines().stream()
           .map(origin -> commentHtml(origin, relativeTo, true))
           .collect(Collectors.joining());
@@ -979,6 +979,11 @@ class Html extends ANY
    */
   static String processComment(String name, String s)
   {
+    if (s.isBlank())
+      {
+        return "";
+      }
+
     var codeNo = new Integer[]{0};
     var codeLines = new ArrayList<String>();
     var resultLines = new ArrayList<String>();
