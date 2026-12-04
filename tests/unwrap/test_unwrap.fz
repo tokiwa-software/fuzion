@@ -34,8 +34,8 @@ test_unwrap =>
 
   say2(v i64) => say v
 
-  outer_exception : flow.exception_tag is
-  inner_exception : flow.exception_tag is
+  outer_exception is
+  inner_exception is
 
   (flow.exception outer_exception)
     .try ()->
