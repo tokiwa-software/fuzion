@@ -1157,7 +1157,7 @@ public class GeneratingFUIR extends FUIR
 
     else if (e instanceof Box b)
       {
-        result = outerClazz.handDown(b.type(), inh);
+        result = clazz(outerClazz.handDown(b.type(), inh));
       }
 
     else if (e instanceof AbstractCall c)
@@ -1181,7 +1181,7 @@ public class GeneratingFUIR extends FUIR
 
     else if (e instanceof AbstractMatch m)
       {
-        result = outerClazz.handDown(m.type(), inh);
+        result = clazz(outerClazz.handDown(m.type(), inh));
       }
 
     else if (e instanceof Universe)
@@ -1191,17 +1191,17 @@ public class GeneratingFUIR extends FUIR
 
     else if (e instanceof Constant c)
       {
-        result = outerClazz.handDown(c.type(), inh);
+        result = clazz(outerClazz.handDown(c.type(), inh));
       }
 
     else if (e instanceof Tag tg)
       {
-        result = outerClazz.handDown(tg._taggedType, inh);
+        result = clazz(outerClazz.handDown(tg._taggedType, inh));
       }
 
     else if (e instanceof InlineArray ia)
       {
-        result = outerClazz.handDown(ia.type(), inh);
+        result = clazz(outerClazz.handDown(ia.type(), inh));
       }
 
     else
@@ -2178,7 +2178,7 @@ public class GeneratingFUIR extends FUIR
                     @Override public SourcePosition     pos()                  { return call.pos(); }
                     @Override public Expr               target()               { return ft; }
                     @Override public AbstractFeature    calledFeature()        { return op; }
-                    @Override public AbstractType       type()                 { return fcur.handDown(op.resultType(), new List<>())._type; }
+                    @Override public AbstractType       type()                 { return fcur.handDown(op.resultType(), new List<>()); }
                   };
                 stack.push(() -> toStack(stack, l, replacement, dumpResult));
                 stack.push(() -> toStack(stack, l, t, true));   // we must evaluate `t` since strange code structure like #5816 could have side-effects
@@ -2405,7 +2405,7 @@ public class GeneratingFUIR extends FUIR
         var outerClazz = clazz(cl);
         var t = (Tag) getExpr(s);
         Clazz vc = clazz(t._value, outerClazz, _inh.get(s - SITE_BASE));
-        var tc = outerClazz.handDown(t._taggedType, _inh.get(s - SITE_BASE));
+        var tc = clazz(outerClazz.handDown(t._taggedType, _inh.get(s - SITE_BASE)));
         tc.instantiatedChoice(t);
         res = new Pair<>(vc, tc);
         _siteClazzCache.put(s, res);
@@ -2956,7 +2956,7 @@ public class GeneratingFUIR extends FUIR
           {
           case Constant     c -> clazz(c, outerClazz, _inh.get(s - SITE_BASE));
           case AbstractCall c -> calledInner(c, outerClazz, null, _inh.get(s - SITE_BASE));
-          case InlineArray  ia -> outerClazz.handDown(ia.type(),  _inh.get(s - SITE_BASE));
+          case InlineArray  ia -> clazz(outerClazz.handDown(ia.type(),  _inh.get(s - SITE_BASE)));
           default -> throw new Error("constClazz origin of unknown class " + ac.origin().getClass());
           };
         _siteClazzCache.put(s, res);
