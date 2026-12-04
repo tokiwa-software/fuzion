@@ -1181,7 +1181,7 @@ class Html extends ANY
    */
   private static String htmlID(AbstractFeature f)
   {
-    return urlEncode(Docs.escapeNonAscii(f.qualifiedNameHuman() + "_" + f.arguments().size()));
+    return urlEncode(Util.asciiName(f.qualifiedNameHuman() + "_" + f.arguments().size()));
   }
 
 
@@ -1223,38 +1223,18 @@ class Html extends ANY
    * The URL of the feature
    * for full HTML URLs are relative, for bare HTML they are absolute
    * @param f the feature for which to create the relative URL
-   * @param module the module to which the link should point, e.g. for base module feature String there are different
+   * @param targetModule the module to which the link should point, e.g. for base module feature String there are different
    *               pages in base (docs/base/String+(no+arguments)/) and terminal (docs/terminal/String+(no+arguments)/)
    * @param relativeTo the feature to which the URL should be relative to, ignored when bare HTML is generated
    * @return URL of feature f
    */
-  private String featureRelativeURL(AbstractFeature f, LibraryModule lm, AbstractFeature relativeTo)
+  private String featureRelativeURL(AbstractFeature f, LibraryModule targetModule, AbstractFeature relativeTo)
   {
-    String result;
-
-    if (config.bare())
-      {
-        // use absolute URLs on the website to avoid links breaking
-        // e.g. these two URLs show the exact same page, but a link starting with ../ behaves differently
-        // https://fuzion-lang.dev/docs/base/Any+(no+arguments)
-        // https://fuzion-lang.dev/docs/base/Any+(no+arguments)/index.html
-        result = lm == null ? featureAbsoluteURL(f) : featureAbsoluteURL(f, lm);
-      }
-    else
-      {
-        if (relativeTo == null)
-          {
-            result = lm == null ? featureAbsoluteURL(f) : featureAbsoluteURL(f, lm);
-          }
-        else
-          {
-            String absURL = lm == null ? featureAbsoluteURL(f) : featureAbsoluteURL(f, lm);
-            String absRef = lm == null ? featureAbsoluteURL(relativeTo) : featureAbsoluteURL(relativeTo, lm);
-
-            result = relativePath(absURL, absRef);
-          }
-      }
-    return result;
+    var target = featureAbsoluteURL(f, targetModule == null ? libModule(f) : targetModule);
+    // Website pages can be served with or without a trailing slash or index.html.
+    return config.bare() || relativeTo == null
+      ? target
+      : relativePath(target, featureAbsoluteURL(relativeTo, targetModule == null ? libModule(relativeTo) : targetModule));
   }
 
   /**
@@ -1296,41 +1276,14 @@ class Html extends ANY
   }
 
   /**
-   * the absolute URL of this feature
-   */
-  private String featureAbsoluteURL(AbstractFeature f)
-  {
-    return config.docsRoot() + "/" + libModule(f).name() + featureAbsoluteURL0(f) + "/";
-  }
-
-  /**
    * the absolute URL of this feature in the given module
    * @param module the module to which the link should point, e.g. for base module feature String there are different
    *               pages in base (docs/base/String+(no+arguments)/) and terminal (docs/terminal/String+(no+arguments)/)
    */
   private String featureAbsoluteURL(AbstractFeature f, LibraryModule module)
   {
-    return config.docsRoot() + "/" + module.name() + featureAbsoluteURL0(f) + "/";
-  }
-
-  /**
-   * Build the URL path after the module name, encoding each feature segment.
-   */
-  private static String featureAbsoluteURL0(AbstractFeature f)
-  {
-    if (f.isUniverse())
-      {
-        return "";
-      }
-    if (f.isCotype())
-      {
-        return featureAbsoluteURL0(f.cotypeOrigin());
-      }
-    else
-      {
-        String prefix = f.outer().isCotype() ? "type.": "";
-        return featureAbsoluteURL0(f.outer()) + "/" + prefix + urlEncode(Docs.featurePathSegment(f));
-      }
+    var path = Util.pageDirectory(f, module, Html::urlEncode);
+    return config.docsRoot() + "/" + path + "/";
   }
 
   /**
@@ -1472,7 +1425,7 @@ class Html extends ANY
    */
   private String navigationModules(AbstractFeature relativeTo)
   {
-    String relativeToStr = relativeTo == null ? "" : featureAbsoluteURL(relativeTo);
+    String relativeToStr = relativeTo == null ? "" : featureAbsoluteURL(relativeTo, libModule(relativeTo));
 
     return fillTemplate("""
       <ul class="white-space-no-wrap">
@@ -1485,10 +1438,12 @@ class Html extends ANY
       </ul>
       """, Map.of(
       "modules", libModules.stream()
-                               .map(m->m.name())
-                               .map(s->fillTemplate("<li><a href=##url##>##name##</a></li>", Map.of(
-                                 "url", config.bare() ? config.docsRoot() + "/" + s + "/" : relativePath("/" + s, relativeToStr),
-                                 "name", s)))
+                                .map(m -> {
+                                  var url = featureAbsoluteURL(m.universe(), m);
+                                  return fillTemplate("<li><a href=##url##>##name##</a></li>", Map.of(
+                                    "url", config.bare() ? url : relativePath(url, relativeToStr),
+                                    "name", m.name()));
+                                })
                                .collect(Collectors.joining("\n")),
       "root", config.bare() ? config.docsRoot() + "/" : relativePath("", relativeToStr)));
   }

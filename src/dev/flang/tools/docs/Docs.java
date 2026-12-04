@@ -37,7 +37,6 @@ import java.util.Map;
 import java.util.Queue;
 import java.util.TreeSet;
 import java.util.function.Consumer;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -55,15 +54,6 @@ import dev.flang.util.List;
 
 public class Docs extends ANY
 {
-
-
-  /** Matches non-ASCII code points in module names and anchor IDs. */
-  private static final Pattern nonAsciiPattern = Pattern
-    .compile("[^\\x00-\\x7F]");
-
-  /** Matches non-ASCII code points and slashes within a feature name. */
-  private static final Pattern featurePathEscapePattern = Pattern
-    .compile("[^\\x00-\\x7F]|/");
 
 
   /*--------------------------  constructors  ---------------------------*/
@@ -230,59 +220,6 @@ public class Docs extends ANY
 
 
   /**
-   * Replace non-ASCII code points with their {@code U+} hexadecimal notation.
-   */
-  static String escapeNonAscii(String text)
-  {
-    return escapeCodePoints(text, nonAsciiPattern);
-  }
-
-
-  /**
-   * Convert non-ASCII code points and slashes in a feature name to {@code U+}
-   * notation for use in both filesystem paths and links.
-   */
-  static String featurePathSegment(AbstractFeature f)
-  {
-    return escapeCodePoints(f.featureName().toString(), featurePathEscapePattern);
-  }
-
-
-  /**
-   * Replace each code point matched by the pattern with its {@code U+} notation.
-   */
-  private static String escapeCodePoints(String text, Pattern pattern)
-  {
-    return pattern.matcher(text)
-      .replaceAll(match -> String.format("U+%04X", match.group().codePointAt(0)));
-  }
-
-
-  /**
-   * Build the feature's output directory path relative to the docs root.
-   * @param f the feature for which to get the path for
-   * @param module the module for which the docs are created
-   * @param modulePrefix whether the module prefix should be included in the path
-   */
-  private static String featurePath(AbstractFeature f, LibraryModule module, boolean modulePrefix)
-  {
-    if (f.isUniverse())
-      {
-        return "";
-      }
-
-      // docs are generated per module, for features in universe add the module's folder
-      String path = (modulePrefix && f.outer().isUniverse()) ? escapeNonAscii(module.name()) + "/" : "";
-
-      path += f.isCotype() ? (featurePath(f.cotypeOrigin(), module, false) + "/" + "type.")
-                           : (featurePath(f.outer(), module, true) + featurePathSegment(f)) + "/";
-
-    return path
-      .replace(" ", "+");
-  }
-
-
-  /**
    * Cast an AbstractFeature to LibraryFeature, requires that this is possible
    * @param af an AbstractFeature that can be casted to LibraryFeature
    * @return
@@ -392,7 +329,7 @@ public class Docs extends ANY
           {
             if (af.isUniverse() || lf(af).showInMod(module))
               {
-                var directory = Path.of(af.isUniverse() ? module.name() : featurePath(af, module, true));
+                var directory = Path.of(Util.pageDirectory(af, module, name -> name.replace(' ', '+')));
                 writePage(config.destination().resolve(directory), htmlTool.content(af, directory.getNameCount()));
               }
           }
