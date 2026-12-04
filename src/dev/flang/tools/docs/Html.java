@@ -1194,7 +1194,7 @@ class Html extends ANY
   {
     return f.pos()._sourceFile._fileName
       .toString()
-      .replaceFirst("\\{(.*?)\\.fum\\}", config.apiSrcDir() + "/$1")
+      .replaceFirst("\\{(.*?)\\.fum\\}", Matcher.quoteReplacement(config.apiSrcDir()) + "/$1")
       + "#l" + f.pos().line();
   }
 
