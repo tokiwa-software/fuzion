@@ -2319,8 +2319,7 @@ there is no common super type of the two types (Types.t_ERROR)
           }
         case ThisType:
           {
-            yield (feature().outer().isUniverse() ? "" : feature().outer().qualifiedName(humanReadable) + ".")
-              + featureName(humanReadable) + ".this" + (feature().isCotype() ? ".type" : "");
+            yield feature().qualifiedName(humanReadable) + ".this" + (feature().isCotype() ? ".type" : "");
           }
         case RefType, ValueType:
           {
