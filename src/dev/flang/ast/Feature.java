@@ -1597,6 +1597,13 @@ public class Feature extends AbstractFeature
           }
 
         _state = State.RESOLVED_TYPES;
+        if (Types.resolved != null)
+          {
+            if (returnType() instanceof FunctionReturnType frt && frt.functionReturnType()!=null && frt.functionReturnType().isOpenGeneric())
+              {
+                addValuesAsOpenTypeFeature(res);
+              }
+          }
         while (!whenResolvedTypes.isEmpty())
           {
             whenResolvedTypes.removeFirst().run();
@@ -1650,6 +1657,10 @@ public class Feature extends AbstractFeature
     if (_state == State.RESOLVED_TYPES)
       {
         _state = State.RESOLVING_SUGAR1;
+        if (resultType().isOpenGeneric())
+          {
+            addValuesAsOpenTypeFeature(res);
+          }
 
         Contract.addContractFeatures(res, this, context());
         if (needsCotypeInFumFile(res))
@@ -2510,7 +2521,7 @@ A pre-condition of a feature that does not redefine an inherited feature must st
             // We then want to return t_ERROR.
             _resultType = result == Types.t_FORWARD_CYCLIC ? Types.t_ERROR : result;
 
-            if (result.isOpenGeneric())
+            if (false) if (result.isOpenGeneric())
               {
                 addValuesAsOpenTypeFeature(res);
               }
