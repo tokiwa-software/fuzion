@@ -464,7 +464,7 @@ class Clazz extends ANY implements Comparable<Clazz>
         for (var inh_call : feature().inherits())
           {
             var pt = inh_call.type();
-            var t0 = _type.handDownAndReplaceThisType(pt, NO_SELECT, null, new List<>());
+            var t0 = handDown(pt, AbstractCall.NO_CALLS);
             var pc = _fuir.clazz(t0);
 
             if (!result.contains(pc))
@@ -1409,7 +1409,13 @@ class Clazz extends ANY implements Comparable<Clazz>
               {
                 f = f.openTypesFeature();
               }
-            result = _fuir.clazz(handDown(f.resultType(), _select, new List<>() /* NYI: UNDER DEVELOPMENT: correct? */));
+            result = _fuir.clazz(handDown(f.resultType(), _select, AbstractCall.NO_CALLS));
+            // NYI: CLEANUP: this workaround seems to only be necessary for
+            // fields defining types as in
+            // t := num0.this.type
+            result = _type.feature().isField() && result.feature().isCotype()
+              ? _fuir.clazz(handDown(result._type.generics().get(0), _select, AbstractCall.NO_CALLS).cotypeType())
+              : result;
           }
         _resultClazz = result;
       }
@@ -1489,16 +1495,13 @@ class Clazz extends ANY implements Comparable<Clazz>
 
     var t1 = _type.handDownAndReplaceThisType(t, select, foundRef, inh);
 
-    var t2 = t1.feature().isCotype()
-      ? _type.handDownAndReplaceThisType(t1.generics().get(0), NO_SELECT, foundRef, inh).cotypeType()
-      : t1;
+    var res = _fuir.clazz(t1);
 
-    var res = _fuir.clazz(t2);
     if (err.size() > 0)
       {
         res._showErrorIfCallResult_ = err.get(0);
       }
-    return t2;
+    return t1;
   }
 
 
