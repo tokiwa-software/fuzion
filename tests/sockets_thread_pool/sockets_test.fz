@@ -21,16 +21,22 @@
 #
 # -----------------------------------------------------------------------
 
+
+# define atomic mutate
+am : concur.atomic_mutate is
+# instate it and run our test
+_ := am ! ()->sockets_thread_pool_test
+
 sockets_thread_pool_test is
 
   servers :=
-    concur.atomic (array u16) .new [(u16 0),
-                                    (u16 0),
-                                    (u16 0),
-                                    (u16 0)]
+    am.env.var (array u16) [(u16 0),
+                            (u16 0),
+                            (u16 0),
+                            (u16 0)]
 
   set_server_port(i i64, new u16) =>
-    for r := servers.read
+    for r := servers.get
     while !(servers.compare_and_set r (r.put i new))
 
 
@@ -165,8 +171,8 @@ sockets_thread_pool_test is
 
 
   port(f net.family.val, p net.protocol.val) =>
-    while servers.read[server_ident f p] = 0
-    servers.read[server_ident f p]
+    while servers.get[server_ident f p] = 0
+    servers.get[server_ident f p]
 
 ########### Tests ################
 

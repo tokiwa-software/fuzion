@@ -166,24 +166,20 @@ class Html extends ANY
       {
         return "";
       }
-    else
-      {
-        var parents = af.inherits()
-          .stream()
-          .filter(c -> canReference(c.calledFeature()))
-          .<String>map(c -> {
-            var f = c.calledFeature();
-            return fillTemplate("<a class='fd-type fd-inherited' href='##url##'>##name##</a>", Map.of(
-              "url", featureRelativeURL(f, relativeTo),
-              "name", htmlEncodedBasename(f)
-                      + (c.actualTypeParameters().size() > 0 ? "&nbsp;" : "")
-                      +  c.actualTypeParameters().stream()
-                          .map(at -> htmlEncodeNbsp(at.toString(true)))
-                          .collect(Collectors.joining(", "))));
-          })
-          .collect(Collectors.joining("<span class='mr-2'>,</span>"));
-        return parents.isEmpty() ? "" : "<span class='fd-keyword mx-5'>:</span>" + parents;
-      }
+
+    var parents = af.inherits()
+      .stream()
+      .filter(c -> canReference(c.calledFeature()))
+      .map(c -> {
+        var f = c.calledFeature();
+        var typeArguments = c.actualTypeParameters().stream()
+          .map(t -> htmlEncodeNbsp(t.toStringWrapped(true)))
+          .collect(Collectors.joining(" "));
+        var call = htmlEncodedBasename(f) + (typeArguments.isEmpty() ? "" : "&nbsp;" + typeArguments);
+        return signatureMarkup("fd-type fd-inherited", call, featureRelativeURL(f, relativeTo));
+      })
+      .collect(Collectors.joining("<span class='mr-2'>,</span>"));
+    return parents.isEmpty() ? "" : "<span class='fd-keyword mx-5'>:</span>" + parents;
   }
 
 
@@ -690,7 +686,7 @@ class Html extends ANY
         // NYI: UNDER DEVELOPMENT: rename fd-private?
         "attributes", (config.ignoreVisibility() && !Util.isVisible(af)) ? "class='fd-private cursor-pointer' hidden" : "class='cursor-pointer'",
         "summary", summary(af, outer),
-        "comment", commentHtml(af),
+        "comment", commentHtml(af, outer, false),
         "redefines", redefines(af, (outer != null ? outer : af))))
     )
     .collect(Collectors.joining(System.lineSeparator()));
@@ -720,7 +716,7 @@ class Html extends ANY
         <code class="fd-module-name">""" + lm.name() + "</code>"
         : anchorTags(f),
       "summary",   f.isUniverse() ? "" : summary(f),
-      "comment",   commentHtml(f),
+      "comment",   commentHtml(f, f, false),
       "contract",  contractOf(f),
       "redefines", redefines(f, f)));
   }
@@ -819,9 +815,11 @@ class Html extends ANY
    * comment, use available documentation from the features it redefines.
    *
    * @param af the feature being documented
+   * @param relativeTo the feature whose page contains this comment
+   * @param inherited whether to attribute this feature's local comment
    * @return the documentation as HTML, or an empty string if there is none to display
    */
-  String commentHtml(AbstractFeature af)
+  private String commentHtml(AbstractFeature af, AbstractFeature relativeTo, boolean inherited)
   {
     // Redefinition targets come from the frontend and may include internal
     // implementations, even though those were excluded from page collection.
@@ -840,29 +838,17 @@ class Html extends ANY
       }
     var commentLines = sourceCommentLines(af);
 
-    if (commentLines.stream().allMatch(l -> l.isBlank()))
+    if (commentLines.stream().allMatch(String::isBlank))
       {
-        if (!af.redefines().isEmpty())
-          {
-            return af.redefines().stream().flatMap(r ->
-              {
-                // Keep inherited content without naming an ineligible origin.
-                var c = commentHtml(r);
-                return c.isBlank()
-                  ? Stream.empty()
-                  : !canReference(r) || c.startsWith("<details open>")
-                  ? Stream.of(c)
-                  : Stream.of(
-                    "<details class=\"cursor-pointer\" open><summary>Comment of <span class=fd-fname>" +
-                    relativeAnchor(r, af.outer())
-                    + "</span></summary>" + c + "</details>"
-                  );
-              }
-            )
-            .collect(Collectors.joining());
-          }
         // NYI: UNDER DEVELOPMENT: need to find a way that does not spam the terminal with 2500 lines when just building the docs
-        // say_err("Warning: No comment found for " + af.qualifiedNameHuman());
+        // if (af.redefines().isEmpty())
+        //   {
+        //     say_err("Warning: No comment found for " + af.qualifiedNameHuman());
+        //   }
+        
+        return af.redefines().stream()
+          .map(origin -> commentHtml(origin, relativeTo, true))
+          .collect(Collectors.joining());
       }
 
     var result = Html.processComment(af.qualifiedNameHuman() + af.featureName().argCount() + "_", commentLines
@@ -872,7 +858,12 @@ class Html extends ANY
         .replaceAll("^#", "")
         .replaceAll("^ ", ""))
       .collect(Collectors.joining(System.lineSeparator())));
-    return result;
+
+    // Attribute only the feature that supplied the comment, when it can be linked.
+    return inherited && !result.isBlank() && canReference(af)
+      ? "<details class=\"cursor-pointer\" open><summary>Comment of <span class=fd-fname>"
+        + relativeAnchor(af, relativeTo) + "</span></summary>" + result + "</details>"
+      : result;
   }
 
 

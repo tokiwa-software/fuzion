@@ -6,9 +6,9 @@ test =>
 
     s := lock_free am .stack i64
 
-    cnt := concur.atomic i64 .new 0
+    cnt := am.env.var 0
     count(n i64) =>
-      c := cnt.read
+      c := cnt.get
       cnt.compare_and_set c c+n
 
     (1..4)
@@ -23,4 +23,4 @@ test =>
 
     # n*(n+1)/2  * 4
     # 100*101 / 2 * 4 = 20200
-    say cnt.read
+    say cnt.get

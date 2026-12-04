@@ -1886,21 +1886,26 @@ there is no common super type of the two types (Types.t_ERROR)
   {
     if (PRECONDITIONS) require
       (tt.isPlainType());
-    var result = this;
-    // we have abc.this with tt == abc, so use tt
-    if (isThisType() && tt.feature() == feature())
+
+    return switch (kind())
       {
-        if (foundRef != null && tt.isRef())
-          {
-            foundRef.accept(this, tt);
-          }
-        result = tt;
-      }
-    else
-      {
-        result = applyToGenericsAndOuter(g -> g.replace_this_type_by_actual_outer_locally(tt, foundRef));
-      }
-    return result;
+      case ParametricType -> this;
+      case RefType, ValueType -> applyToGenericsAndOuter(g -> g.replace_this_type_by_actual_outer_locally(tt, foundRef));
+      case ThisType ->
+        {
+          var result = this;
+          // we have abc.this with tt == abc, so use tt
+          if (tt.feature() == feature())
+            {
+              if (foundRef != null && tt.isRef())
+                {
+                  foundRef.accept(this, tt);
+                }
+              result = tt;
+            }
+          yield result;
+        }
+      };
   }
 
 
@@ -2319,8 +2324,7 @@ there is no common super type of the two types (Types.t_ERROR)
           }
         case ThisType:
           {
-            yield (feature().outer().isUniverse() ? "" : feature().outer().qualifiedName(humanReadable) + ".")
-              + featureName(humanReadable) + ".this" + (feature().isCotype() ? ".type" : "");
+            yield feature().qualifiedName(humanReadable) + ".this" + (feature().isCotype() ? ".type" : "");
           }
         case RefType, ValueType:
           {
