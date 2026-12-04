@@ -91,11 +91,6 @@ public mutate : effect is
     depleted.chck
 
 
-  # shorthand to access effect type
-  #
-  module M := mutate.this.type
-
-
   # an id used for runtime checks to verify that mutation made with the same effect
   # the mutable value was created with
   #
@@ -141,7 +136,7 @@ public mutate : effect is
   #
   public is_exclusive bool
   =>
-    M.get_if_instated >>? (x -> id = x.id && x.exclusive_thread=concur.Threads.env.current)
+    mutate.this.get_if_instated >>? (x -> id = x.id && x.exclusive_thread=concur.Threads.env.current)
 
 
   # check if the current mutate is a child of 'concur.atomic_mutate'
@@ -168,7 +163,7 @@ public mutate : effect is
     module check_and_replace
     =>
       if !is_atomic && !is_exclusive
-        mpanic "*** invalid mutate for '$(M.name)'"
+        mpanic "*** invalid mutate for '$(mutate.this.type.name)'"
       else
         mutate.this.env.replace
 

@@ -1410,12 +1410,6 @@ class Clazz extends ANY implements Comparable<Clazz>
                 f = f.openTypesFeature();
               }
             result = _fuir.clazz(handDown(f.resultType(), _select, AbstractCall.NO_CALLS));
-            // NYI: CLEANUP: this workaround seems to only be necessary for
-            // fields defining types as in
-            // t := num0.this.type
-            result = _type.feature().isField() && result.feature().isCotype()
-              ? _fuir.clazz(handDown(result._type.generics().get(0), _select, AbstractCall.NO_CALLS).cotypeType())
-              : result;
           }
         _resultClazz = result;
       }
@@ -1493,7 +1487,16 @@ class Clazz extends ANY implements Comparable<Clazz>
     BiConsumer<AbstractType, AbstractType> foundRef = (from,to) ->
       { err.add((c)->AstErrors.illegalOuterRefTypeInCall(c, false, feature(), t, from, to)); };
 
-    var t1 = _type.handDownAndReplaceThisType(t, select, foundRef, inh);
+
+    // NYI: CLEANUP: ugly special handling.
+    // outers of fields are currently normalized to be values
+    // see: GeneratingFuir.newClazz
+    // need to undo this here.
+    var tt = _type.isValue() && _type.feature().isRef() && _type.feature().isField()
+      ? _type.asRef()
+      : _type;
+
+    var t1 = tt.handDownAndReplaceThisType(t, select, foundRef, inh);
 
     var res = _fuir.clazz(t1);
 
