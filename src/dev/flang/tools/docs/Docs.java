@@ -26,9 +26,7 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
 
 package dev.flang.tools.docs;
 
-import java.io.BufferedReader;
 import java.io.FileNotFoundException;
-import java.io.FileReader;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -194,25 +192,6 @@ public class Docs extends ANY
 
 
   /**
-   * print file to stdout
-   * @param file
-   * @throws FileNotFoundException
-   * @throws IOException
-   */
-  private static void echoFile(String file) throws FileNotFoundException, IOException
-  {
-    try (BufferedReader br = new BufferedReader(new FileReader(file)))
-      {
-        String line;
-        while ((line = br.readLine()) != null)
-          {
-            say(line);
-          }
-      }
-  }
-
-
-  /**
    * get usage info
    * @return
    */
@@ -357,8 +336,7 @@ public class Docs extends ANY
     var config = parseArgs(args);
     if (config.printCSSStyles())
       {
-        echoFile("./assets/docs/style.css");
-        System.exit(0);
+        Files.copy(Path.of("assets/docs/style.css"), System.out);
         return;
       }
 
