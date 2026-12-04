@@ -1447,25 +1447,7 @@ class Clazz extends ANY implements Comparable<Clazz>
     if (PRECONDITIONS) require
       (feature().isTypeParameter());
 
-    var f = feature();
-    var o = _outer;
-    var inh = o.feature().tryFindInheritanceChain(f.outer());
-    if (inh != null && inh.size() > 0)
-      { // type parameter was inherited, so get value from parameter of inherits call:
-        var call = inh.get(0);
-        if (CHECKS) check
-          (call.calledFeature() == f.outer());
-
-        var oc = _outer;
-        var tclazz  = _fuir.clazz(call.target(), oc, inh);
-        var typePars = _type.actualGenerics(call.actualTypeParameters(), new List<>() /* NYI: UNDER DEVELOPMENT: correct? */);
-        check(call.isInheritanceCall());
-        o = tclazz.lookupCall(call, typePars);
-      }
-    var ix = f.typeParameterIndex();
-    var oag = o.actualTypeParameters();
-    return inh == null || ix < 0 || ix >= oag.length ? _fuir.error()
-                                                     : oag[ix];
+    return handDown(feature().asParametricType(), new List<>());
   }
 
 
