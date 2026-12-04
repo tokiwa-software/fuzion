@@ -304,9 +304,8 @@ scenario8 is
     # convert this to corresponding values as an 'u32'
     #
     to_u32 u32 =>
-      t := num0.this.type
-      if t.zero.lessThan num0.this
-        (minus t.one).to_u32 + 1
+      if num0.this.zero.lessThan num0.this
+        (minus num0.this.one).to_u32 + 1
       else
         0
 

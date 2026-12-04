@@ -685,13 +685,7 @@ public class Impl extends ANY
            result != Types.t_FORWARD_CYCLIC &&
            result != Types.t_ERROR          &&
            result.isCotypeType()            &&
-           _expr != null                    &&
-           /**
-            * this allows code like:
-            * p := codepoint.type
-            * p.some_type_feature
-            */
-           !_expr.isTypeAsValueCall()
+           _expr != null
       ? Types.resolved.f_Type.selfType()
       : result;
   }
