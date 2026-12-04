@@ -26,8 +26,8 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
 
 package dev.flang.tools.docs;
 
-import java.io.FileNotFoundException;
 import java.io.IOException;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collection;
@@ -128,66 +128,69 @@ public class Docs extends ANY
    * parse arguments passed to fzdocs
    * @param args
    * @return
-   * @throws FileNotFoundException
-   * @throws IOException
    */
-  private static DocsOptions parseArgs(String[] args) throws FileNotFoundException, IOException
+  private static DocsOptions parseArgs(String[] args)
   {
-    if (args.length < 1)
-      {
-        Errors.fatal(usage());
-      }
-
-    if (Stream.of(args).anyMatch(arg -> arg.equals("-styles")))
+    if (args.length == 1 && args[0].equals("-styles"))
       {
         return new DocsOptions(null, null, null, false, true, false);
       }
 
-    String apiSrcDir = null;
-    var apiSrcDirArg = Stream.of(args).filter(s->s.startsWith("-api-src=")).collect(Collectors.toList());
-    if (apiSrcDirArg.size() >= 1)
+    var options = new HashMap<String, String>();
+    Path destination = null;
+    for (var arg : args)
       {
-        if (apiSrcDirArg.size() == 1)
+        if (!arg.startsWith("-"))
           {
-            apiSrcDir = apiSrcDirArg.getFirst().replace("-api-src=", "");
+            if (destination != null || arg.isBlank())
+              {
+                Errors.fatal("Specify exactly one output destination.", usage());
+              }
+            try
+              {
+                destination = Path.of(arg);
+              }
+            catch (InvalidPathException e)
+              {
+                Errors.fatal("Invalid output destination: " + e.getMessage(), usage());
+              }
+            continue;
           }
-        else
+
+        var option = arg.split("=", 2);
+        var name = option[0];
+        switch (name)
           {
-            Errors.fatal("option '-api-src' specified multiple times");
+          case "-api-src", "-docs-root" ->
+            {
+              if (option.length != 2 || option[1].isBlank())
+                {
+                  Errors.fatal("Specify a value as " + name + "=<path>.", usage());
+                }
+            }
+          case "-bare", "-ignoreVisibility" ->
+            {
+              if (option.length != 1)
+                {
+                  Errors.fatal("Option '" + name + "' does not take a value.", usage());
+                }
+            }
+          case "-styles" -> Errors.fatal("Use '-styles' on its own.", usage());
+          default -> Errors.fatal("Unknown option '" + name + "'.", usage());
+          }
+
+        if (options.putIfAbsent(name, option.length == 2 ? option[1] : "") != null)
+          {
+            Errors.fatal("Option '" + name + "' specified multiple times.", usage());
           }
       }
 
-    String docsRoot = null;
-    var docsRootArg = Stream.of(args).filter(s->s.startsWith("-docs-root=")).collect(Collectors.toList());
-    if (docsRootArg.size() >= 1)
+    if (destination == null)
       {
-        if (docsRootArg.size() == 1)
-          {
-            docsRoot = docsRootArg.getFirst().replace("-docs-root=", "");
-          }
-        else
-          {
-            Errors.fatal("option '-docs-root' specified multiple times");
-          }
+        Errors.fatal("Missing output destination.", usage());
       }
-
-    var destination = parseDestination(args);
-
-    var bare = Stream.of(args).anyMatch(arg -> arg.equals("-bare"));
-    var ignoreVisibility = Stream.of(args).anyMatch(arg -> arg.equals("-ignoreVisibility"));
-    return new DocsOptions(destination, docsRoot, apiSrcDir, bare, false, ignoreVisibility);
-  }
-
-
-  /**
-   * parse destination for fzdocs
-   * @param args
-   * @return
-   */
-  private static Path parseDestination(String[] args)
-  {
-    var outputPath = Stream.of(args).reduce((first, second) -> second).get();
-    return Path.of(".").resolve(outputPath);
+    return new DocsOptions(destination, options.get("-docs-root"), options.get("-api-src"),
+                           options.containsKey("-bare"), false, options.containsKey("-ignoreVisibility"));
   }
 
 
@@ -195,11 +198,10 @@ public class Docs extends ANY
    * get usage info
    * @return
    */
-  @Deprecated
   private static String usage()
   {
     return """
-      Usage: fzdoc [-bare] [-api-src=<path>] <destination>
+      Usage: fzdoc [-bare] [-api-src=<path>] [-docs-root=<path>] [-ignoreVisibility] <destination>
       or     fzdoc -styles
       """;
   }
