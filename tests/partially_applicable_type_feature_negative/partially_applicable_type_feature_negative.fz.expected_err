@@ -134,19 +134,7 @@ and in 't9.type' found 't9.type.a' defined at partially_applicable_type_feature_
 To solve this, you may qualify the feature using 't9.this.a' or 't9.type.a'.
 
 
-partially_applicable_type_feature_negative.fz:103:26: error 12: This call is ambiguous.
-_ := [1, 2, 3].filter t9.a      # 11. should flag an error: inner or type?
--------------------------^
-Called feature could be: 't9.a' defined at partially_applicable_type_feature_negative.fz:100:10
-  public a(v i64) bool => v > 1
----------^
-or                     : 't9.type.a' defined at partially_applicable_type_feature_negative.fz:101:15
-  public type.a(v i64) bool => v > 2
---------------^
-To solve this, rename one of the called features.
-
-
-partially_applicable_type_feature_negative.fz:48:9: error 13: Different count of arguments needed when calling feature
+partially_applicable_type_feature_negative.fz:48:9: error 12: Different count of arguments needed when calling feature
 _ := t3.of          # 3. should flag an error: missing argument
 --------^^
 Feature not found: 'of' (no arguments)
@@ -157,5 +145,17 @@ To solve this, you might change the actual number of arguments to match the feat
 --------------^^
 To call 'of', you must provide one argument 's'.
 
+
+
+partially_applicable_type_feature_negative.fz:103:26: error 13: This call is ambiguous.
+_ := [1, 2, 3].filter t9.a      # 11. should flag an error: inner or type?
+-------------------------^
+Called feature could be: 't9.a' defined at partially_applicable_type_feature_negative.fz:100:10
+  public a(v i64) bool => v > 1
+---------^
+or                     : 't9.type.a' defined at partially_applicable_type_feature_negative.fz:101:15
+  public type.a(v i64) bool => v > 2
+--------------^
+To solve this, rename one of the called features.
 
 13 errors.
