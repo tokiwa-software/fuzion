@@ -1487,7 +1487,15 @@ class Clazz extends ANY implements Comparable<Clazz>
     BiConsumer<AbstractType, AbstractType> foundRef = (from,to) ->
       { err.add((c)->AstErrors.illegalOuterRefTypeInCall(c, false, feature(), t, from, to)); };
 
-    var t1 = _type.handDownAndReplaceThisType(t, select, foundRef, inh);
+    // NYI: CLEANUP: ugly special handling.
+    // outers of fields are currently normalized to be values
+    // see: GeneratingFuir.newClazz
+    // need to undo this here.
+    var tt =  feature().isField() && _type.outer().isValue() && _type.outer().feature().isRef()
+      ? _type.replaceGenericsAndOuter(_type.generics(), _type.outer().asRef())
+      : _type;
+
+    var t1 = tt.handDownAndReplaceThisType(t, select, foundRef, inh);
 
     var res = _fuir.clazz(t1);
 
