@@ -464,7 +464,7 @@ class Clazz extends ANY implements Comparable<Clazz>
         for (var inh_call : feature().inherits())
           {
             var pt = inh_call.type();
-            var t0 = _type.handDownAndReplaceThisType(pt, NO_SELECT, (_,_)->{}, new List<>());
+            var t0 = handDown(pt, AbstractCall.NO_CALLS);
             var pc = _fuir.clazz(t0);
 
             if (!result.contains(pc))
@@ -1409,7 +1409,13 @@ class Clazz extends ANY implements Comparable<Clazz>
               {
                 f = f.openTypesFeature();
               }
-            result = handDown(f.resultType(), _select, new List<>() /* NYI: UNDER DEVELOPMENT: correct? */);
+            result = _fuir.clazz(handDown(f.resultType(), _select, AbstractCall.NO_CALLS));
+            // NYI: CLEANUP: this workaround seems to only be necessary for
+            // fields defining types as in
+            // t := num0.this.type
+            result = _type.feature().isField() && result.feature().isCotype()
+              ? _fuir.clazz(handDown(result._type.generics().get(0), _select, AbstractCall.NO_CALLS).cotypeType())
+              : result;
           }
         _resultClazz = result;
       }
@@ -1456,27 +1462,28 @@ class Clazz extends ANY implements Comparable<Clazz>
    * that is to be chosen. NO_SELECT otherwise.
    *
    */
-  private Clazz handDown(AbstractType t, int select, List<AbstractCall> inh)
+  private AbstractType handDown(AbstractType t, int select, List<AbstractCall> inh)
   {
+    if (PRECONDITIONS) require
+      (t != null,
+       Errors.any() || t != Types.t_ERROR,
+       !t.isOpenGeneric() || select != NO_SELECT,
+       inh != null);
+
     // error handling for replacing {@code .this} types of {@code ref} types in a call result, see #4273
     var err = new List<Consumer<AbstractCall>>();
-    var ft = t; // final variant of t to be used in lambda
     BiConsumer<AbstractType, AbstractType> foundRef = (from,to) ->
-      { err.add((c)->AstErrors.illegalOuterRefTypeInCall(c, false, feature(), ft, from, to)); };
+      { err.add((c)->AstErrors.illegalOuterRefTypeInCall(c, false, feature(), t, from, to)); };
 
-    t = _type.handDownAndReplaceThisType(t, select, foundRef, inh);
+    var t1 = _type.handDownAndReplaceThisType(t, select, foundRef, inh);
 
-    var res = _fuir.clazz(t);
-    if (res.feature().isCotype())
-      {
-        var ac = handDown(res._type.generics().get(0), inh);
-        res = _fuir.clazz(ac._type.cotypeType());
-      }
+    var res = _fuir.clazz(t1);
+
     if (err.size() > 0)
       {
         res._showErrorIfCallResult_ = err.get(0);
       }
-    return res;
+    return t1;
   }
 
 
@@ -1486,16 +1493,9 @@ class Clazz extends ANY implements Comparable<Clazz>
    * Convenience version of {@code handDown} with {@code select} set to {@code NO_SELECT}. Used for
    * inlined code in inheritance for code inherited via the given inh chain.
    */
-  Clazz handDown(AbstractType t, List<AbstractCall> inh)
+  AbstractType handDown(AbstractType t, List<AbstractCall> inh)
   {
-    if (PRECONDITIONS) require
-      (t != null,
-       Errors.any() || t != Types.t_ERROR,
-       !t.isOpenGeneric(),
-       inh != null);
-
-    var t1 = AbstractFeature.handDownThroughInheritsCalls(t, FuzionConstants.NO_SELECT, inh);
-    return handDown(t1, FuzionConstants.NO_SELECT, inh);
+    return handDown(t, FuzionConstants.NO_SELECT, inh);
   }
 
 

@@ -96,7 +96,7 @@ resource_cleanup =>
   # now, open two resources P, Q and then throw `exc`
 
   # our flow.exception
-  exc : flow.exception_tag is
+  exc is
 
   test3 =>
     e.env.open "P"
