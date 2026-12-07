@@ -1160,13 +1160,12 @@ class Html extends ANY
 
 
   /**
-   * the unique id used in html for feature af
-   * @param f
-   * @return
+   * Build the feature's HTML anchor ID from its qualified name and argument
+   * count, converting non-ASCII code points to {@code U+} notation before encoding.
    */
   private static String htmlID(AbstractFeature f)
   {
-    return urlEncode(f.qualifiedNameHuman() + "_" + f.arguments().size());
+    return urlEncode(Docs.escapeNonAscii(f.qualifiedNameHuman() + "_" + f.arguments().size()));
   }
 
 
@@ -1185,17 +1184,11 @@ class Html extends ANY
 
 
   /**
-   * url encode this string
-   * @param s
-   * @return
+   * URL-encode a prepared path segment or anchor string using UTF-8.
    */
   private static String urlEncode(String s)
   {
-    var tmp = Docs.nonAsciiPattern
-      .matcher(s)
-      .replaceAll(match ->String.format("U+%04X", match.group().codePointAt(0)));
-    return URLEncoder
-      .encode(tmp, StandardCharsets.UTF_8);
+    return URLEncoder.encode(s, StandardCharsets.UTF_8);
   }
 
   /**
@@ -1304,6 +1297,9 @@ class Html extends ANY
     return config.docsRoot() + "/" + module.name() + featureAbsoluteURL0(f) + "/";
   }
 
+  /**
+   * Build the URL path after the module name, encoding each feature segment.
+   */
   private static String featureAbsoluteURL0(AbstractFeature f)
   {
     if (f.isUniverse())
@@ -1317,7 +1313,7 @@ class Html extends ANY
     else
       {
         String prefix = f.outer().isCotype() ? "type.": "";
-        return featureAbsoluteURL0(f.outer()) + "/" + prefix + urlEncode(f.featureName().toString());
+        return featureAbsoluteURL0(f.outer()) + "/" + prefix + urlEncode(Docs.featurePathSegment(f));
       }
   }
 
