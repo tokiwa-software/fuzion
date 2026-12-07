@@ -296,7 +296,7 @@ public class Docs extends ANY
       String path = (modulePrefix && f.outer().isUniverse()) ? escapeNonAscii(module.name()) + "/" : "";
 
       path += f.isCotype() ? (featurePath(f.cotypeOrigin(), module, false) + "/" + "type.")
-                                 : (featurePath(f.outer(), module, true) + featurePathSegment(f)) + "/";
+                           : (featurePath(f.outer(), module, true) + featurePathSegment(f)) + "/";
 
     return path
       .replace(" ", "+");
