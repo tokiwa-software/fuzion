@@ -92,4 +92,4 @@ public Any ref is
                        f F
                        ) R
   =>
-    f.call Any.this Any.this
+    f.call Any.this
