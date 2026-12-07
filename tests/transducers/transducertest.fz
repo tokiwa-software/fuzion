@@ -33,7 +33,7 @@ transducertest is
       say "FAILED: $msg"
       _ := Exit.env.set_exit_code 1
 
-  xf_filter := td1.filter (x -> x > 3)
+  xf_filter := (transducer (Sequence i64) i64 human).filter (x -> x > 3)
   r0 := (1..5).into xf_filter
   chck (r0 = [4, 5])                            "filter transducer"
 
