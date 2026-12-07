@@ -585,7 +585,7 @@ Module File
 
 [options="header",cols="1,1,2,5"]
 |====
-   |cond.     | repeat | type          | what
+|cond.        | repeat | type          | what
 
 .8+|true      | 1      | byte[4]       | MIR_FILE_MAGIC
 
@@ -729,7 +729,7 @@ ModuleRef
 
 [options="header",cols="1,1,2,5"]
 |====
-   |cond.     | repeat | type          | what
+|cond.        | repeat | type          | what
 
 .2+| true     | 1      | Name          | module name
 
@@ -788,7 +788,7 @@ DeclFeatures
 
 [options="header",cols="1,1,2,5"]
 |====
-   |cond.     | repeat | type          | what
+|cond.        | repeat | type          | what
 
 .2+|true      | 1      | int           | outer feature index, 0 for outer==universe
 
@@ -834,7 +834,7 @@ InnerFeatures
 
 [options="header",cols="1,1,2,5"]
 |====
-   |cond.     | repeat | type          | what
+|cond.        | repeat | type          | what
 
 .2+| true     | 1      | int           | sizeof(inner Features)
 
@@ -846,7 +846,7 @@ Features
 
 [options="header",cols="1,1,2,5"]
 |====
-   |cond.     | repeat | type          | what
+|cond.        | repeat | type          | what
 
    | true     | n      | Feature       | (inner) Features
 |====
@@ -899,7 +899,7 @@ Feature
 
 [options="header",cols="1,1,2,5"]
 |====
-   |cond.     | repeat | type          | what
+|cond.        | repeat | type          | what
 .6+| true  .6+| 1      | short         | 000OREvvvFCYkkkk  k = kind, Y = has cotype (i.e., 'f.type'), C = is cotype, F = has 'fixed' modifier, v = visibility, R/E = has pre-/post-condition feature, O = hasValuesAsOpenTypeFeature
                        | Name          | name
                        | int           | arg count
@@ -1310,7 +1310,7 @@ Name
 
 [options="header",cols="1,1,2,5"]
 |====
-   |cond.     | repeat | type          | what
+|cond.        | repeat | type          | what
 
 .2+| true     | 1      | int           | name length l
               | l      | byte          | name as utf8 bytes
@@ -1356,7 +1356,7 @@ Type
 
 [options="header",cols="1,1,2,5"]
 |====
-   |cond.     | repeat | type          | what
+|cond.        | repeat | type          | what
 
    | true     | 1      | int           | the kind of this type tk
    | tk==-3   | 1      | unit          | type of universe
@@ -1511,7 +1511,7 @@ Code
 
 [options="header",cols="1,1,2,5"]
 |====
-   |cond.     | repeat | type          | what
+|cond.        | repeat | type          | what
 
 .2+| true     | 1      | int           | sizeof(Expressions)
               | 1      | Expressions   | the actual code
@@ -1523,7 +1523,7 @@ Expressions
 
 [options="header",cols="1,1,2,5"]
 |====
-   |cond.     | repeat | type          | what
+|cond.        | repeat | type          | what
 
    | true     | n      | Expression    | the single expressions
 |====
@@ -1573,7 +1573,7 @@ Expression
 
 [options="header",cols="1,1,2,5"]
 |====
-   |cond.     | repeat | type          | what
+|cond.        | repeat | type          | what
 
    | true     | 1      | byte          | ExprKind k in bits 0..6,  hasPos in bit 7
    | hasPos   | 1      | int           | source position: index in this file's SourceFiles section, 0 for builtIn pos
@@ -1676,7 +1676,7 @@ Assign
 
 [options="header",cols="1,1,2,5"]
 |====
-   |cond.     | repeat | type          | what
+|cond.        | repeat | type          | what
 
    | true     | 1      | int           | assigned field index
 |====
@@ -1723,7 +1723,7 @@ Constant
 
 [options="header",cols="1,1,2,5"]
 |====
-   |cond.     | repeat | type          | what
+|cond.        | repeat | type          | what
 
 .3+| true  .2+| 1      | Type          | type of the constant
                        | length        | data length of the constant
@@ -1812,7 +1812,7 @@ Call
 
 [options="header",cols="1,1,2,5"]
 |====
-   |cond.     | repeat | type          | what
+|cond.        | repeat | type          | what
 
 .2+| true     | 1      | int           | called feature f index
               | 1      | Type          | result type (NYI: remove, redundant!)s
@@ -1998,7 +1998,7 @@ Match
 
 [options="header",cols="1,1,2,5"]
 |====
-   |cond.     | repeat | type          | what
+|cond.        | repeat | type          | what
 
 .2+| true     | 1      | int           | number of cases
               | n      | Case          | cases
@@ -2063,7 +2063,7 @@ Case
 
 [options="header",cols="1,1,2,5"]
 |====
-   |cond.     | repeat | type          | what
+|cond.        | repeat | type          | what
 
    | true     | 1      | int           | num types n
    | n = -1   | 1      | int           | case field index
@@ -2145,7 +2145,7 @@ InlineArray
 
 [options="header",cols="1,1,2,5"]
 |====
-   |cond.     | repeat | type          | what
+|cond.        | repeat | type          | what
 
    | true     | 1      | int           | size in fum
 
@@ -2203,7 +2203,7 @@ SourceFiles
 
 [options="header",cols="1,1,2,5"]
 |====
-   |cond.     | repeat | type          | what
+|cond.        | repeat | type          | what
 
 .2+| true     | 1      | int           | count n
               | n      | SourceFile    | source file
@@ -2247,7 +2247,7 @@ SourceFile
 
 [options="header",cols="1,1,2,5"]
 |====
-   |cond.     | repeat | type          | what
+|cond.        | repeat | type          | what
 
 .3+| true     | 1      | Name          | file name
               | 1      | int           | size s
