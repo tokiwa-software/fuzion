@@ -35,6 +35,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.Map;
@@ -59,6 +60,41 @@ import dev.flang.util.List;
 
 public class Docs extends ANY
 {
+
+  /** Escape a string for the generated UTF-8 search catalogue. */
+  private static String jsonString(String text)
+  {
+    var result = new StringBuilder("\"");
+    for (int i = 0; i < text.length(); i++)
+      {
+        var c = text.charAt(i);
+        if (c == '"' || c == '\\')
+          {
+            result.append('\\').append(c);
+          }
+        else if (c < 0x20)
+          {
+            result.append(String.format("\\u%04x", (int) c));
+          }
+        else
+          {
+            result.append(c);
+          }
+      }
+    return result.append('"').toString();
+  }
+
+  private record SearchEntry(String name, String qualifiedName, String module, int arguments, String url)
+  {
+    String json()
+    {
+      return "{\"name\":" + jsonString(name)
+        + ",\"qualifiedName\":" + jsonString(qualifiedName)
+        + ",\"module\":" + jsonString(module)
+        + ",\"arguments\":" + arguments
+        + ",\"url\":" + jsonString(url) + "}";
+    }
+  }
 
 
   /** Matches non-ASCII code points in module names and anchor IDs. */
@@ -250,6 +286,21 @@ public class Docs extends ANY
   }
 
 
+  /** Do not expose implementation helpers nested in hidden features in search. */
+  private static boolean searchableFeature(AbstractFeature af, boolean ignoreVisibility)
+  {
+    for (var f = af; !f.isUniverse(); f = f.outer())
+      {
+        var visible = f.isCotype() ? f.cotypeOrigin() : f;
+        if (ignoreFeature(visible, ignoreVisibility))
+          {
+            return false;
+          }
+      }
+    return !af.isUniverse();
+  }
+
+
   /**
    * Replace non-ASCII code points with their {@code U+} hexadecimal notation.
    */
@@ -403,6 +454,8 @@ public class Docs extends ANY
     }, universe);
 
 
+    var searchEntries = new HashMap<AbstractFeature, SearchEntry>();
+
     // generate documentation per module
     for (var module : all_modules)
       {
@@ -424,6 +477,12 @@ public class Docs extends ANY
                 var directoryDepth = config.destination().relativize(path).getNameCount();
                 var output = htmlTool.content(af, directoryDepth);
                 writer.write(output);
+                if (searchableFeature(af, config.ignoreVisibility()) &&
+                    (!searchEntries.containsKey(af) || lf(af)._libModule == module))
+                  {
+                    searchEntries.put(af, new SearchEntry(af.baseNameHuman(), af.qualifiedNameHuman(),
+                      module.name(), af.valueArguments().size(), htmlTool.searchURL(af)));
+                  }
               }
             catch (IOException e)
               {
@@ -431,6 +490,12 @@ public class Docs extends ANY
               }
           });
       }
+
+    Files.writeString(config.destination().resolve("search-index.json"),
+      searchEntries.values().stream()
+        .sorted(Comparator.comparing(SearchEntry::url))
+        .map(SearchEntry::json)
+        .collect(Collectors.joining(",\n", "[\n", "\n]\n")));
 
     // generate overview page of modules
     var path = config.destination();

@@ -428,3 +428,27 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
 .f-category {
   font-size: 1em;
 }
+
+.fd-search {
+  margin-bottom: 1rem;
+}
+
+.fd-search label {
+  display: block;
+}
+
+.fd-search input {
+  width: 100%;
+  box-sizing: border-box;
+  max-width: 36rem;
+}
+
+.fd-search-results {
+  max-height: 24rem;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+
+.fd-search-status:empty, .fd-search-results:empty {
+  display: none;
+}

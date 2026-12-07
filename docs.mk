@@ -139,15 +139,24 @@ $(BUILD_DIR)/generated/doc/stringEscapes.adoc: $(CLASS_FILES_PARSER)
 	$(JAVA) --class-path $(CLASSES_DIR) dev.flang.parser.Lexer -stringLiteralEscapes >$@
 
 # NYI: UNDER DEVELOPMENT: integrate into fz: fz -docs
-$(BUILD_DIR)/apidocs_web/index.html: $(FUZION_BASE) $(CLASS_FILES_TOOLS_DOCS) $(FUZION_FILES) $(MOD_FZ_CMD)
+DOC_SEARCH_FILES = search.js search-core.js fuzzysort.js fuzzysort.LICENSE
+DOC_SEARCH_ASSETS = $(addprefix $(FZ_SRC)/assets/docs/,$(DOC_SEARCH_FILES))
+
+$(BUILD_DIR)/apidocs_web/search/%: $(FZ_SRC)/assets/docs/%
+	mkdir -p $(@D)
+	cp $< $@
+
+$(BUILD_DIR)/apidocs_web/index.html $(BUILD_DIR)/apidocs_web/search-index.json &: $(FUZION_BASE) $(CLASS_FILES_TOOLS_DOCS) $(FUZION_FILES) $(MOD_FZ_CMD) $(addprefix $(BUILD_DIR)/apidocs_web/search/,$(DOC_SEARCH_FILES))
 	$(JAVA) --class-path $(CLASSES_DIR) -Xss64m -Dfuzion.home=$(BUILD_DIR) dev.flang.tools.docs.Docs -bare -api-src=/api $(@D)
 
 # NYI: UNDER DEVELOPMENT: integrate into fz: fz -docs
 .PHONY: standalone_api_docs
-standalone_api_docs: $(FUZION_BASE) $(CLASS_FILES_TOOLS_DOCS) $(CLASS_FILES_TOOLS) $(BUILD_DIR)/generated/doc/ace.js
+standalone_api_docs: $(FUZION_BASE) $(CLASS_FILES_TOOLS_DOCS) $(CLASS_FILES_TOOLS) $(BUILD_DIR)/generated/doc/ace.js $(DOC_SEARCH_ASSETS)
 	mkdir -p $(BUILD_DIR)/apidocs_standalone
 	cp assets/docs/style.css assets/docs/standalone.css assets/docs/32.png assets/docs/standalone.js $(BUILD_DIR)/apidocs_standalone/
 	cp $(BUILD_DIR)/generated/doc/ace.js $(BUILD_DIR)/apidocs_standalone/
+	mkdir -p $(BUILD_DIR)/apidocs_standalone/search
+	cp $(DOC_SEARCH_ASSETS) $(BUILD_DIR)/apidocs_standalone/search/
 	$(FZ) -acemode > $(BUILD_DIR)/apidocs_standalone/ace-mode-fuzion.js
 	$(JAVA) --class-path $(CLASSES_DIR) -Xss64m -Dfuzion.home=$(BUILD_DIR) dev.flang.tools.docs.Docs $(BUILD_DIR)/apidocs_standalone
 	@echo "Open file://$(abspath $(BUILD_DIR))/apidocs_standalone/index.html to start browsing standalone docs."

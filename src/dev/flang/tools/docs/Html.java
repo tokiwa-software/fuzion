@@ -1313,6 +1313,36 @@ class Html extends ANY
     return config.docsRoot() + "/" + module.name() + featureAbsoluteURL0(f) + "/";
   }
 
+
+  /** A search destination relative to the documentation root. */
+  String searchURL(AbstractFeature f)
+  {
+    return lm.name() + featureAbsoluteURL0(f) + "/index.html";
+  }
+
+
+  /** Shared search control for feature pages and the module overview. */
+  private String searchControl(AbstractFeature relativeTo)
+  {
+    var root = config.bare() ? config.docsRoot() + "/"
+      : relativeTo == null ? "./"
+      : relativePath("", featureAbsoluteURL(relativeTo, lm)).replace("index.html", "");
+    var assets = config.bare() ? config.docsRoot() + "-search/" : root + "search/";
+    var index = config.bare() ? assets + "search-index.json" : root + "search-index.json";
+    return """
+      <div class="fd-search" data-docs-root="$root" data-search-index="$index">
+        <label for="fd-search-input">Search API features</label>
+        <input id="fd-search-input" type="search" autocomplete="off" spellcheck="false"
+               aria-controls="fd-search-results" placeholder="Feature name or abbreviation">
+        <p class="fd-search-status" role="status"></p>
+        <ul id="fd-search-results" class="fd-search-results"></ul>
+      </div>
+      <script src="$assets/search.js"></script>
+      """.replace("$root", htmlEncodeNbsp(root))
+         .replace("$index", htmlEncodeNbsp(index))
+         .replace("$assets/", htmlEncodeNbsp(assets));
+  }
+
   /**
    * Build the URL path after the module name, encoding each feature segment.
    */
@@ -1530,6 +1560,7 @@ class Html extends ANY
           <div class='fd'>
         ##sidebar##
             <div class="container">
+              ##search##
               <section>##heading##</section>
               <section>
                 ##main##
@@ -1551,7 +1582,8 @@ class Html extends ANY
                             ">Toggle hidden features</button>
                             """
                           : "",
-          "version", Tool.fullVersion()));
+          "version", Tool.fullVersion(),
+          "search", searchControl(af)));
 
     return config.bare()
       ? bareHtml
@@ -1571,9 +1603,10 @@ class Html extends ANY
       <div class="fd">
       ##sidebar##
       <div class="container">
+        ##search##
         <section><h1 hidden>Library Modules</h1><h1>Fuzion Library Modules</h1></section>
         <section>
-      """, Map.of("sidebar", sidebar(navigationModules(null)))));
+      """, Map.of("sidebar", sidebar(navigationModules(null)), "search", searchControl(null))));
 
     for (LibraryModule mod : libModules)
       {
