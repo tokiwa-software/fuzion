@@ -116,7 +116,7 @@ public abstract class AbstractType extends ANY implements Comparable<AbstractTyp
    * @return the generics of this type.
    * In case this is a this-type return the features generics.
    */
-  public List<AbstractType> actualGenerics()
+  List<AbstractType> actualGenerics()
   {
     return isThisType()
       ? feature().genericsAsActuals()
@@ -169,36 +169,13 @@ public abstract class AbstractType extends ANY implements Comparable<AbstractTyp
         ? ResolvedNormalType.create(
             feature().genericsAsActuals(),
             HasSourcePosition.NONE,
-            feature().outer().selfType().asThis(),
+            feature().outer().thisType(),
             feature(),
             TypeKind.RefType)
         : Types.t_ERROR;
       case RefType -> this;
       case ValueType ->
         ResolvedNormalType.create(generics(), originalGenericsPos(), outer(), feature(), TypeKind.RefType);
-    };
-  }
-
-
-  /**
-   * Return this type as a this-type, a type denoting the
-   * instance of this type in the current context.
-   *
-   * Requires that this is resolved and !isParametricType().
-   */
-  public AbstractType asThis()
-  {
-    if (PRECONDITIONS) require
-      (!(this instanceof UnresolvedType),
-       !isParametricType());
-
-    return switch (kind()) {
-      case ParametricType -> throw new Error("asThis not legal for ParametricType");
-      case ThisType -> this;
-      case RefType, ValueType ->
-        feature().isUniverse()
-          ? this
-          : new ThisType(feature());
     };
   }
 
@@ -341,7 +318,7 @@ public abstract class AbstractType extends ANY implements Comparable<AbstractTyp
   public boolean isPlainType()
   {
     return
-      this != Types.t_ERROR &&
+      !isArtificialType() &&
       switch (kind())
       {
         case RefType, ValueType        -> true;
@@ -367,7 +344,7 @@ public abstract class AbstractType extends ANY implements Comparable<AbstractTyp
       ? AbstractCall.NO_GENERICS
       : isThisType()
       ? g
-      : replaceGenerics(g).map(t -> t.replace_this_type_by_actual_outer(outer(), context));
+      : replaceGenerics(g).map(t -> t.isParametricType() ? t : outer().actualType(t, context));
   }
 
 
@@ -593,7 +570,7 @@ public abstract class AbstractType extends ANY implements Comparable<AbstractTyp
 
 
   /**
-   * This method contains the logic of the assignabilty rules for the Fuzion language.
+   * This method contains the logic of the assignability rules for the Fuzion language.
    *
    * @param actual the actual type.
    *
@@ -637,7 +614,19 @@ NYI: UNDER DEVELOPMENT:
     // case 4: tagging is allowed and actual is one of the - potentially nested - choices
     if (!result)
       {
-        result = allowTagging && isChoice() && isChoiceMatch(actual, context);
+        /* Check if tagging would make this assignment possible as in
+         *
+         *     x option i64 := nil
+         *
+         * or, using a type feature with relay type as result
+         *
+         *     trit : choice true_ false_ nil is
+         *
+         *       type.yes trit.this => true_
+         *
+         */
+        var tt = relayTypeAsThisType();
+        result = allowTagging && tt.isChoice() && tt.isChoiceMatch(actual, context);
       }
     if (!result)
       {
@@ -683,7 +672,7 @@ NYI: UNDER DEVELOPMENT:
    */
   public boolean isArtificialType()
   {
-    return false;
+    return artificialBuiltInID() != 0;
   }
 
 
@@ -783,8 +772,8 @@ NYI: UNDER DEVELOPMENT:
                  * this: 'TP : concur.thread_pool'
                  * actual: 'my_thread_pool.this'
                  */
-                // NYI: BUG:  #4756, #5002, likely unsound
-                case ThisType -> actual.feature().inheritsFrom(feature());
+                case ThisType ->
+                  constraintSatisfiedBy(context, actual.feature().selfType(), assignableTo);
                 };
           };
       }
@@ -854,9 +843,9 @@ NYI: UNDER DEVELOPMENT:
    * might be of any length, including empty, otherwise the list will have
    * exactly one element.
    */
-  public List<AbstractType> applyTypeParsMaybeOpen(AbstractFeature f,
-                                                   List<AbstractType> actualTypes,
-                                                   int select)
+  List<AbstractType> applyTypeParsMaybeOpen(AbstractFeature f,
+                                            List<AbstractType> actualTypes,
+                                            int select)
   {
     return isOpenGeneric() && typeParameter().outer() == f && select == NO_SELECT
       ? typeParameter().replaceOpen(actualTypes)
@@ -868,14 +857,14 @@ NYI: UNDER DEVELOPMENT:
    * Convenience wrapper for applyTypeParsMaybeOpen for a given target type
    * t. If t is a plain type, apply t's feature and type parameters to this.
    *
-   * @param t the type describing the feature and actual type parameters to applay.
+   * @param t the type describing the feature and actual type parameters to apply.
    *
    * @return the list of resulting types after applying t's actual type
    * parameters to this. In case this is an open type parameter, this list might
    * be of any length, including empty, otherwise the list will have exactly one
    * element.
    */
-  public List<AbstractType> applyTypeParsMaybeOpen(AbstractType t)
+  List<AbstractType> applyTypeParsMaybeOpen(AbstractType t)
   {
     return t.isPlainType() ? applyTypeParsMaybeOpen(t.feature(), t.generics(), NO_SELECT)
                            : new List<>(t);
@@ -978,7 +967,7 @@ NYI: UNDER DEVELOPMENT:
    * @return this with all generic arguments from target.feature._generics
    * replaced by target._generics.
    */
-  public AbstractType applyTypePars(AbstractType target)
+  AbstractType applyTypePars(AbstractType target)
   {
     if (PRECONDITIONS) require
       (target != null,
@@ -1199,8 +1188,7 @@ NYI: UNDER DEVELOPMENT:
                 var this_type = g2.get(0);
                 g3 = g2.map(x -> x == this_type                ||        // leave first type parameter unchanged
                                  this_type.isParametricType()    ? x    // no actuals to apply in a generic arg
-                                                                  : x.applyTypePars(this_type)
-                                                                     .replace_this_type_by_actual_outer(this_type, Context.NONE));
+                                                                 : this_type.actualType(x));
               }
 
             var o1 = outer();
@@ -1298,7 +1286,7 @@ NYI: UNDER DEVELOPMENT:
        !t.isOpenGeneric());
 
     return t.applyTypePars(this)
-      .replace_this_type_by_actual_outer(this, context);
+      .replace_this_type_by_actual_outer(this, null, context);
   }
 
 
@@ -1635,7 +1623,7 @@ there is no common super type of the two types (Types.t_ERROR)
    * Compare this to other ignoring the outer type. This is used for created in
    * clazzes when the outer clazz is known.
    */
-  public int compareToIgnoreOuter(AbstractType other)
+  int compareToIgnoreOuter(AbstractType other)
   {
     return compareToIgnoreOuter(other, false);
   }
@@ -1755,7 +1743,7 @@ there is no common super type of the two types (Types.t_ERROR)
   /**
    * Id to differentiate artificial types.
    */
-  public int artificialBuiltInID()
+  int artificialBuiltInID()
   {
     return 0;
   }
@@ -1878,26 +1866,31 @@ there is no common super type of the two types (Types.t_ERROR)
    * @param foundRef a consumer that will be called for all the this-types found
    * together with the ref type they are replaced with.  May be null.
    */
-  public AbstractType replace_this_type_by_actual_outer_locally(AbstractType tt,
+  private AbstractType replace_this_type_by_actual_outer_locally(AbstractType tt,
                                                         BiConsumer<AbstractType, AbstractType> foundRef)
   {
     if (PRECONDITIONS) require
       (tt.isPlainType());
-    var result = this;
-    // we have abc.this with tt == abc, so use tt
-    if (isThisType() && tt.feature() == feature())
+
+    return switch (kind())
       {
-        if (foundRef != null && tt.isRef())
-          {
-            foundRef.accept(this, tt);
-          }
-        result = tt;
-      }
-    else
-      {
-        result = applyToGenericsAndOuter(g -> g.replace_this_type_by_actual_outer_locally(tt, foundRef));
-      }
-    return result;
+      case ParametricType -> this;
+      case RefType, ValueType -> applyToGenericsAndOuter(g -> g.replace_this_type_by_actual_outer_locally(tt, foundRef));
+      case ThisType ->
+        {
+          var result = this;
+          // we have abc.this with tt == abc, so use tt
+          if (tt.feature() == feature())
+            {
+              if (foundRef != null && tt.isRef())
+                {
+                  foundRef.accept(this, tt);
+                }
+              result = tt;
+            }
+          yield result;
+        }
+      };
   }
 
 
@@ -2215,12 +2208,31 @@ there is no common super type of the two types (Types.t_ERROR)
   }
 
 
+
+  /**
+   * if {@code isRelayType()}, return the corresponding {@code thisType}. E.g., for
+   *
+   *     a : choice bool i64 is
+   *       type.answer a.this => 42
+   *
+   * the result type of {@code a.type.answer} is a relay type, and the corresponding {@code thisType} is
+   * `a.this`.
+   *
+   * @return the corresponding {@code thisType} iff {@code isRelayType()}, otherwise {@code this}.
+   */
+  public AbstractType relayTypeAsThisType()
+  {
+    return isRelayType() ? typeParameter().outer().cotypeOrigin().thisType()
+                         : this;
+  }
+
+
   /**
    * Check if for this or any type parameters of this, isThisType is true.  This
    * must not be the case for any clazzes in FUIR since clazzes require concrete
    * types.
    *
-   * @return true if an {@code this.type} where found
+   * @return true if a {@code this.type} was found
    */
   public boolean containsThisType()
   {
@@ -2292,13 +2304,12 @@ there is no common super type of the two types (Types.t_ERROR)
           {
             var tp = typeParameter();
             yield tp.isRelayTypeParameter() && tp.state().atLeast(State.RESOLVED_DECLARATIONS)
-              ? tp.constraint().asThis().toString(humanReadable)
+              ? tp.constraint().feature().thisType().toString(humanReadable)
               : (humanReadable ? tp.baseNameHuman() : tp.baseName());
           }
         case ThisType:
           {
-            yield (feature().outer().isUniverse() ? "" : feature().outer().qualifiedName(humanReadable) + ".")
-              + featureName(humanReadable) + ".this" + (feature().isCotype() ? ".type" : "");
+            yield feature().qualifiedName(humanReadable) + ".this" + (feature().isCotype() ? ".type" : "");
           }
         case RefType, ValueType:
           {
@@ -2395,7 +2406,7 @@ there is no common super type of the two types (Types.t_ERROR)
    * @param actuals the actual type parameters
    *
    * @param actualPos the position of the actual arguments or unresolved types that `actuals` came
-   * from, either directly or via type inference.  Used to diplay source code position for inferred
+   * from, either directly or via type inference.  Used to display source code position for inferred
    * type, e.g. for `option _ "bla"`, this will give the position of `"bla"`.  May be null or
    * contain null for unknown positions.
    *
@@ -2450,7 +2461,7 @@ there is no common super type of the two types (Types.t_ERROR)
    * @param tp the formal type parameter to check against
    *
    * @param pos the position of the actual argument or unresolved type that `actual` came from or,
-   * if not available, source posittion of the cal we are checking. Never null.
+   * if not available, source position of the call we are checking. Never null.
    *
    * @param constraint the constraint on the type parameter
    *
@@ -2468,7 +2479,6 @@ there is no common super type of the two types (Types.t_ERROR)
        constraint != null);
 
     var result = true;
-    checkLegalThisType(pos, context);
     if (!isArtificialType() &&
         !constraint.isParametricType() && // See AstErrors.constraintMustNotBeParametricType,
                                           // will be checked in SourceModule.checkTypes(Feature)
@@ -2482,47 +2492,6 @@ there is no common super type of the two types (Types.t_ERROR)
         result = false;
       }
     return result;
-  }
-
-
-  /**
-   * If the type contains a this-type, check if it is legal.
-   */
-  public void checkLegalThisType(SourcePosition pos, AbstractFeature outer)
-  {
-    checkLegalThisType(pos, outer.context());
-  }
-
-
-  /**
-   * If the type contains a this-type, check if it is legal.
-   */
-  private void checkLegalThisType(SourcePosition pos, Context context)
-  {
-    if (isThisType() && !isCotypeType())
-      {
-        var subject = feature();
-        var found = false;
-        AbstractFeature o = context.outerFeature();
-        while (o != null)
-          {
-            o = o.isCotype() ? o.cotypeOrigin() : o;
-            if (subject == o)
-              {
-                found = true;
-                break;
-              }
-            o = o.outer();
-          }
-        if (!found)
-          {
-            AstErrors.illegalThisType(pos, this);
-          }
-      }
-    applyToGenericsAndOuter(t -> {
-      t.checkLegalThisType(pos, context);
-      return t;
-    });
   }
 
 
@@ -2764,6 +2733,167 @@ there is no common super type of the two types (Types.t_ERROR)
 
     return o == null;
   }
+
+
+  /**
+   * Hand down the given type along the given inheritance chain and along all
+   * inheritance chains of outer clazzes such that it has the actual type
+   * parameters in this clazz.
+   *
+   * @param t the original type
+   *
+   * @param select in case t is an open generic, the variant of the actual type
+   * that is to be chosen. NO_SELECT otherwise.
+   *
+   */
+  public AbstractType handDownAndReplaceThisType(AbstractType t, int select, BiConsumer<AbstractType, AbstractType> foundRef, List<AbstractCall> inh)
+  {
+    if (PRECONDITIONS) require
+      (t != null,
+       Errors.any() || t != Types.t_ERROR,
+       Errors.any() || (t.isOpenGeneric() == (select >= 0)));
+
+    var t0 = handDown(t, select, foundRef, inh, feature().isField());
+    // NYI: BUG: remove replaceThisType, should be done by handDown
+    // but this types that refer to inheritance call targets are not
+    // properly replaced yet as in e.g.
+    //   o is
+    //     a is
+    //       (_ : i is).a
+    //     i is
+    //       a => say "a"
+    //   b : o.a is
+    //   ignore b
+    return replaceThisType(t0);
+  }
+
+
+  /**
+   * In given type t, replace occurrences of 'X.this.type' by the actual type
+   * from this Clazz.
+   *
+   * @param t a type
+   * @param inh
+   */
+  private AbstractType replaceThisType(AbstractType t)
+  {
+    return switch (t.kind())
+      {
+        case ParametricType -> t;
+        case ThisType -> {
+          var result = actualType(t);
+          /**
+           *  NYI: BUG: this logic is only a workaround, also this should be integrated into actualtype/replace_this_type_by_actual_outer IMHO?
+           */
+          yield switch (result.kind())
+            {
+              case ThisType ->
+                {
+                  var tt = this;
+                  while (tt != null && !tt.feature().isCotype())
+                    {
+                      tt = tt.outer();
+                    }
+                  yield tt.generics().get(0).actualType(t);
+                }
+              default -> result;
+          };
+        }
+        case RefType, ValueType -> t.applyToGenericsAndOuter(g -> replaceThisType(g));
+      };
+  }
+
+
+  /**
+   * recursively handdown {@code t} to outer clazzes starting at {@code this}.
+   */
+  private AbstractType handDown(AbstractType t, int select, BiConsumer<AbstractType, AbstractType> foundRef,
+    List<AbstractCall> inh, boolean originClazzIsField)
+  {
+    // NYI: CLEANUP: ugly special handling.
+    // outers of fields are currently normalized to be values
+    // see: GeneratingFuir.newClazz
+    // need to undo this here.
+    var tt = isValue() && feature().isRef() && originClazzIsField
+      ? asRef()
+      : this;
+
+    // NYI: UNDER DEVELOPMENT: this code needs documentation / motivation
+    // particularly it is unclear to me how the order in which
+    // we do these things affects t
+
+    for (AbstractCall c : inh)
+      {
+        t = t.replace_inherited_this_type(c.calledFeature(), tt.feature(), foundRef);
+      }
+    var t1 = AbstractFeature.handDownThroughInheritsCalls(t, select, inh);
+    var t2 = t1.applyTypePars(tt.feature(), tt.generics(), select);
+    // NYI: CLEANUP: unclear why this is needed?
+    var t3 = t2.replace_this_type_by_actual_outer_locally(tt, foundRef);
+    return tt.outer() != null
+      ? tt.outer().handDown(t3, select, foundRef, tt.outer().feature().findInheritanceChain(tt.feature().outer()), originClazzIsField)
+      : t3;
+  }
+
+
+
+  /**
+   * For an open generic type ft find the actual type parameters within this
+   * type.  The resulting list could be empty.
+   *
+   * @param ft the type that is an open generic
+   *
+   * @param fouter the outer feature where ft is used. This might be an heir of
+   * outer().feature() in case ft is the result type of an inherited feature.
+   */
+  public List<AbstractType> replaceOpen(AbstractType ft, AbstractFeature fouter)
+  {
+    if (PRECONDITIONS) require
+      (Errors.any() || ft.isOpenGeneric());
+
+    List<AbstractType> types;
+    var inh = outer() == null ? null : outer().feature().tryFindInheritanceChain(fouter.outer());
+    var declaredIn = ft.typeParameter().outer();
+    if (inh != null &&
+        inh.stream().anyMatch(c -> c.calledFeature() == declaredIn))
+      {
+        types = fouter.outer().handDown(new List<>(ft), outer().feature());
+      }
+    else if (feature() == declaredIn)
+      {
+        types = ft.typeParameter().replaceOpen(generics());
+      }
+    else if (outer() != null)
+      {
+        types = outer().replaceOpen(ft, fouter);
+      }
+    else
+      {
+        if (CHECKS) check
+          (Errors.any());
+        types = new List<>();
+      }
+    return types;
+  }
+
+
+  /**
+   * Convert the given generics to the actual generics of this type.
+   *
+   * @param generics a list of generic arguments that might itself consist of
+   * formal generics
+   * @param inh
+   *
+   * @return The list of actual generics after replacing the generics of this
+   * class or its outer types.
+   */
+  public List<AbstractType> actualGenerics(List<AbstractType> generics, List<AbstractCall> inh)
+  {
+    return replaceGenerics(AbstractFeature.handDownListThroughInheritsCalls(generics, inh))
+      // Replace any {@code a.this.type} actual generics by the actual outer clazz:
+      .map(t -> handDownAndReplaceThisType(t, NO_SELECT, null, inh));
+  }
+
 
 }
 

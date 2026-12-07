@@ -45,12 +45,8 @@ floating_point_numbers is
 
     # serialize floating point numbers
     chck ("$(T.quiet_NaN)" =  "NaN")                                        "$(T.name): quiet nan serializes correctly"
-    chck ("$(T.negative_infinity)"
-      .replace("I", "i")
-      .substring(0, 4) =  "-inf")                                          "$(T.name): neg inf serializes correctly"
-    chck ("$(T.positive_infinity)"
-      .replace("I", "i")
-      .substring(0, 3) =  "inf")                                           "$(T.name): pos inf serializes correctly"
+    chck ("$(T.negative_infinity)" = "-∞")                                  "$(T.name): neg inf serializes correctly"
+    chck ("$(T.positive_infinity)" =  "∞")                                  "$(T.name): pos inf serializes correctly"
     chck ("$(zero)".starts_with "0")                                        "$(T.name): 0 serializes to string"
     chck ("$(-zero)".starts_with "-0")                                      "$(T.name): -0 serializes to string"
     chck ("$(one)".starts_with "1")                                         "$(T.name): 1 serializes to string"

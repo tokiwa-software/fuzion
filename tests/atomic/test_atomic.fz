@@ -23,6 +23,10 @@
 #
 # -----------------------------------------------------------------------
 
+# define atomic mutate
+am : concur.atomic_mutate is
+# instate it and run our test
+_ := am ! ()->test_atomic
 
 # test concur.atomic
 #
@@ -38,20 +42,20 @@ test_atomic is
     chck0 x y (a,b)->a=b
 
   test0(T : Any, a, b, c, d T, eq (T,T)->bool) =>
-    a1 := concur.atomic T .new a
-    chck0 a1.read a eq
-    a1.write b
-    chck0 a1.read b eq
+    a1 := am.env.var a
+    chck0 a1.get a eq
+    a1.put b
+    chck0 a1.get b eq
     _ := a1.compare_and_swap c d
-    chck0 a1.read b eq
+    chck0 a1.get b eq
     _ := a1.compare_and_swap b c
-    chck0 a1.read c eq
+    chck0 a1.get c eq
     _ := a1.compare_and_swap b d
-    chck0 a1.read c eq
-    if a1.racy_accesses_supported
-      chck0 a1.racy_read c eq
-      a1.racy_write d
-      chck0 a1.racy_read d eq
+    chck0 a1.get c eq
+    if am.env.atomic_access_supported T
+      chck0 a1.get_racy c eq
+      a1.put_racy d
+      chck0 a1.get_racy d eq
 
   test(T : property.equatable, a, b, c, d T) =>
     test0 a b c d (v1,v2)->v1=v2
@@ -158,11 +162,11 @@ test_atomic is
 
   test =>
 
-    a1 := concur.atomic i64 .new 0x0000000080000000
-    c1 := concur.atomic i64 .new 0
-    s1 := concur.atomic i64 .new -1
-    c2 := concur.atomic i64 .new 0
-    s2 := concur.atomic i64 .new -1
+    a1 := am.env.var 0x0000000080000000
+    c1 := am.env.var 0
+    s1 := am.env.var -1
+    c2 := am.env.var 0
+    s2 := am.env.var -1
 
     thrd1 := concur.Threads.env.spawn (()->
       end := time.Nano.env.read + (time.duration.seconds 5)
@@ -170,12 +174,12 @@ test_atomic is
         s := i64 0, o=v ? s+1 : s
         c := i64 0, c+1
       while time.Nano.env.read < end do
-        v := a1.read
+        v := a1.get
         n := v + 1
         o := a1.compare_and_swap v n
       else
-        c1.write c
-        s1.write s
+        c1.put c
+        s1.put s
       )
 
     thrd2 := concur.Threads.env.spawn (()->
@@ -184,28 +188,28 @@ test_atomic is
         s := i64 0, o=v ? s+1 : s
         c := i64 0, c+1
       while time.Nano.env.read < end do
-        v := a1.read
+        v := a1.get
         n := v + 0x1_0000_0000
         o := a1.compare_and_swap v n
       else
-        c2.write c
-        s2.write s
+        c2.put c
+        s2.put s
       )
 
     thrd1.join.or_panic
     thrd2.join.or_panic
 
-    chck s1.read>=0 true
-    chck s1.read=(a1.read & 0x7fff_ffff) true
-    chck s2.read>=0 true
-    chck s2.read=(a1.read >> 32 & 0x7fff_ffff) true
-    chck (c1.read+c2.read>0 : s1.read+s2.read>0) true
+    chck s1.get>=0 true
+    chck s1.get=(a1.get & 0x7fff_ffff) true
+    chck s2.get>=0 true
+    chck s2.get=(a1.get >> 32 & 0x7fff_ffff) true
+    chck (c1.get+c2.get>0 : s1.get+s2.get>0) true
 
     # use `-debug` argument to show CAS success / failure statistics:
     #
     if ((envir.Args.env.nth 1).or_else "")="-debug"
-      say "thread 1: CAS successful: "+s1.read+" failed "+(c1.read-s1.read)+" total "+c1.read
-      say "thread 2: CAS successful: "+s2.read+" failed "+(c2.read-s2.read)+" total "+c2.read
-      say "a is "+a1.read.hex
+      say "thread 1: CAS successful: "+s1.get+" failed "+(c1.get-s1.get)+" total "+c1.get
+      say "thread 2: CAS successful: "+s2.get+" failed "+(c2.get-s2.get)+" total "+c2.get
+      say "a is "+a1.get.hex
 
   test

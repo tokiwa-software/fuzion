@@ -28,9 +28,7 @@
 # Atomic values can be used for communication between threads in a safe
 # way.
 #
-# NYI: CLEANUP: REMOVE: replace all uses of concur.atomic by concur.atomic_mutate
-#
-private:public atomic (
+private:module atomic (
   T : Any,
   initial_value T
   ) : auto_unwrap T atomic_access
@@ -165,7 +163,7 @@ is
 private universe.AAA_builtin_atomic_mutate(T : Any) : concur.atomic_mutate is
 
 
-  # This is instated autmatically at the effect big bang singularity:
+  # This is instated automatically at the effect big bang singularity:
   #
   public redef fixed type.default_value option (AAA_builtin_atomic_mutate T)
   =>

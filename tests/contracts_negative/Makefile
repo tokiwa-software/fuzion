@@ -23,5 +23,5 @@
 #
 # -----------------------------------------------------------------------
 
-override NAME = SquareRoot
+override NAME = square_root
 include ../simple.mk

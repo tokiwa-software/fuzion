@@ -49,7 +49,7 @@ jobs:
       prerelease: ${{ steps.v.outputs.prerelease }}
       sha256: ${{ steps.sum.outputs.sha256 }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
 
       - name: Read VERSION file
         id: v
@@ -72,7 +72,7 @@ jobs:
           VERSION: ${{ steps.v.outputs.version }}
         run: echo "sha256=$(sha256sum "fuzion_${VERSION}_src.tar.gz")" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: packages-src
           path: fuzion_*_src.tar.gz
@@ -111,7 +111,7 @@ jobs:
       TARGET: ${{ matrix.os }}-${{ matrix.arch }}
       FILE_ARCH: ${{ matrix.file_arch }}
     steps:
-      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+      - uses: actions/setup-java@v6.3.0
         with:
           # needs jmods/ for fzjava; Temurin 25 omits them (JEP 493)
          distribution: microsoft
@@ -124,7 +124,7 @@ jobs:
           ls "$JAVA_HOME/jmods/java.base.jmod" \
             || { echo "::error::JDK at $JAVA_HOME has no jmods/ (JEP 493), fzjava cannot build Java modules"; exit 1; }
 
-      - uses: msys2/setup-msys2@ec48f7c5447b3140e2b088413ae3a55687bccb6e # v2.33.0
+      - uses: msys2/setup-msys2@v2.34.0
         if: runner.os == 'Windows'
         with:
           update: true
@@ -142,7 +142,7 @@ jobs:
             file
           pacboy: clang:p
 
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
 
       - name: install dependencies (Linux)
         if: runner.os == 'Linux'
@@ -210,7 +210,7 @@ jobs:
           "fuzion_${VERSION}/bin/fz" -version
           "fuzion_${VERSION}/bin/fz" hello.fz | tr -d '\r' | grep -qx "Hello World!"
 
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: packages-${{ env.TARGET }}
           path: fuzion_*_${{ env.TARGET }}.tar.gz
@@ -224,7 +224,7 @@ jobs:
     permissions:
       contents: write  # for ncipollo/release-action to create a release
     steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - uses: actions/download-artifact@v8.0.2
         with:
           pattern: packages-*
           merge-multiple: true
@@ -240,7 +240,7 @@ jobs:
           cd artifacts && sha256sum -c SHA256SUMS
 
       - name: Publish release
-        uses: ncipollo/release-action@339a81892b84b4eeb0f6e744e4574d79d0d9b8dd # v1.21.0
+        uses: ncipollo/release-action@v1.21.0
         with:
           tag: "v${{ needs.src.outputs.version }}"
           name: "fuzion_${{ needs.src.outputs.version }}"

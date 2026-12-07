@@ -21,23 +21,33 @@
 #
 # -----------------------------------------------------------------------
 
+
+# define atomic mutate
+am : concur.atomic_mutate is
+# instate it and run our test
+_ := am ! ()->test_unwrap
+
 test_unwrap =>
 
   a := mutate.env.var 3
-  b := concur.atomic i64 .new 5
+  b := am.env.var 5
 
   say2(v i64) => say v
 
-  outer_exception : flow.exception_tag is
-  inner_exception : flow.exception_tag is
+  outer_exception is
+  inner_exception is
 
-  (flow.exception outer_exception).on ()->
-    (flow.exception inner_exception).on ()->
-      say a
-      say b
+  (flow.exception outer_exception)
+    .try ()->
+      (flow.exception inner_exception)
+        .try ()->
+          say a
+          say b
 
-      say2 a
-      say2 b
+          say2 a
+          say2 b
 
-      e := a+b
-      say2 e
+          e := a+b
+          say2 e
+        .or_outcome
+    .or_outcome

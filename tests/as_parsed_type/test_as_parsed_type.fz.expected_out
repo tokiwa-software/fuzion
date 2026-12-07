@@ -1,0 +1,102 @@
+EXP: x i32
+GOT: x i32
+
+EXP: x a
+GOT: x a
+
+EXP: x a.b
+GOT: x a.b
+
+EXP: x tuple a.b a i32
+GOT: x tuple a.b a i32
+
+EXP: x choice a.b a i32
+GOT: x choice a.b a i32
+
+EXP: x Unary String i32
+GOT: x Unary String i32
+GOT: x Unary String i32
+
+EXP: x Unary String a
+GOT: x Unary String a
+GOT: x Unary String a
+
+EXP: x Unary a.b a
+GOT: x Unary a.b a
+GOT: x Unary a.b a
+
+EXP: x Unary a a.b
+GOT: x Unary a a.b
+GOT: x Unary a a.b
+
+EXP: x Function String i32 u64
+GOT: x Binary String i32 u64
+GOT: x Binary String i32 u64
+
+EXP: x Function String (Sequence u64) a.b
+GOT: x Binary String (Sequence u64) a.b
+GOT: x Binary String (Sequence u64) a.b
+
+EXP: x choice a.b i32 (Unary (choice i32 A) String)
+GOT: x choice a.b i32 (Unary (choice i32 A) String)
+GOT: x choice a.b i32 (Unary (choice i32 A) String)
+GOT: x choice a.b i32 (Unary (choice i32 A) String)
+GOT: x choice a.b i32 (Unary (choice i32 A) String)
+
+EXP: x Unary (choice i32 A) (choice a.b i32 String)
+GOT: x Unary (choice i32 A) (choice a.b i32 String)
+GOT: x Unary (choice i32 A) (choice a.b i32 String)
+
+EXP: x choice (Unary i32 (choice a.b i32 String)) A
+GOT: x choice (Unary i32 (choice a.b i32 String)) A
+GOT: x choice (Unary i32 (choice a.b i32 String)) A
+
+EXP: x tuple
+GOT: x unit
+GOT: x unit
+GOT: x unit
+GOT: x unit
+GOT: x unit
+GOT: x unit
+GOT: x unit
+GOT: x unit
+
+EXP: y Function String (Sequence u64) a.b
+GOT: y Function String (Sequence u64) a.b
+
+EXP: y tuple (option unit) a.b
+GOT: y tuple (option unit) a.b
+
+EXP: y f64
+GOT: y f64
+
+EXP: y String
+GOT: y String
+
+EXP: y bool
+GOT: y bool
+
+EXP: y i64
+GOT: y i64
+
+EXP: y codepoint
+GOT: y codepoint
+
+EXP: y codepoint
+GOT: y codepoint
+
+EXP: y codepoint
+GOT: y codepoint
+
+EXP: y io.Out
+GOT: y io.Out
+
+EXP: y Type
+GOT: y Type
+
+EXP: y u8
+GOT: y u8
+
+EXP: y i64
+GOT: y i64
+

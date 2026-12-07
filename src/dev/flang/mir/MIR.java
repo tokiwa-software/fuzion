@@ -153,47 +153,14 @@ public class MIR extends IR
    */
   private void addCode(List<Object> code, AbstractFeature ff)
   {
+    // NYI: UNDER DEVELOPMEWNT: This code is outdated, should use
+    //
+    //     def.flang.fuir.GeneratingDFA.addCode(int cl, Clazz c)
+    //
+    // or a variant of that method.
     for (var p: ff.inherits())
       {
-        /*
-NYI: Any side-effects in p.target or p.actuals() will be executed twice, once for
-     the precondition and once for the inlined call! See this example:
-
-hw25 is
-  A (a i32)
-    pre
-      a < 100
-  is
-    say "in A: $a"
-
-  B : A x is
-
-  count := 0
-
-  x =>
-    set count := count + 1
-    count
-
-  B; B; B
-  if (count == 3) say "PASS" else say "FAIL"
-        */
-
         toStack(code, p.target());
-        /* NYI: initialize outer ref
-        var pf = p.calledFeature();
-        var or = cc._inner.get(pf.outerRef_);
-        if (or != null && !or.resultClazz().isUnitType())
-          {
-            if (!or.resultClazz().isRef() &&
-                !or.resultClazz().feature().isBuiltInPrimitive())
-              {
-                code.add(ExprKind.AdrOf);
-              }
-            code.add(ExprKind.Dup);
-            code.add(ExprKind.Current);
-            code.add(or);  // field clazz means assignment to field
-          }
-        */
 
         if (CHECKS) check
           (p.actuals().size() == p.calledFeature().arguments().size());
@@ -214,11 +181,14 @@ hw25 is
   /**
    * Get access to the code of a feature
    *
+   * NYI: CLEANUP: This is used only in fe.DFA for checking field initialization. Maybe we can use the
+   * code generated via `GeneratingFUIR.addCode()` instead?
+   *
    * @param f a feature id
    *
    * @return a code id referring to f's code
    */
-  public int featureCode(int f)
+  public int featureCodeForModuleDFA(int f)
   {
     if (PRECONDITIONS) require
       (featureKind(f) == MIR.FeatureKind.Routine);

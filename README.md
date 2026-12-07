@@ -296,7 +296,7 @@ Full example:
 
     make record_jvm -C ./build/tests/hello
 
-This will record stdout and stderr and save those in files in the test directory. (HelloWorld.fz.expected_out, HelloWorld.fz.expected_err)
+This will record stdout and stderr and save those in files in the test directory. (hello_world.fz.expected_out, hello_world.fz.expected_err)
 
 > To copy the new or updated recordings from the build folder to the source folder you can use this command:
 >

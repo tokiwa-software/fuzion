@@ -61,32 +61,19 @@ public class Docs extends ANY
 {
 
 
-  public static final Pattern nonAsciiPattern = Pattern
+  /** Matches non-ASCII code points in module names and anchor IDs. */
+  private static final Pattern nonAsciiPattern = Pattern
     .compile("[^\\x00-\\x7F]");
+
+  /** Matches non-ASCII code points and slashes within a feature name. */
+  private static final Pattern featurePathEscapePattern = Pattern
+    .compile("[^\\x00-\\x7F]|/");
 
 
   /*--------------------------  constructors  ---------------------------*/
 
 
   /*--------------------------  methods  ---------------------------*/
-
-
-  /**
-   * recursive breadth first traversal
-   * @param c
-   * @param queue
-   */
-  private static void breadthFirstTraverse0(Module feModule, Consumer<AbstractFeature> c, Queue<AbstractFeature> queue)
-  {
-    if (queue.isEmpty())
-      {
-        return;
-      }
-    var head = queue.remove();
-    c.accept(head);
-    queue.addAll(declaredFeatures(feModule, head));
-    breadthFirstTraverse0(feModule, c, queue);
-  }
 
 
   /**
@@ -103,9 +90,9 @@ public class Docs extends ANY
 
 
   /**
-   * Get all features that can be called on f (declared and inherited) as stream
-   * @param f the feature for which the callable features are to be returned
-   * @return a stream of the callable (declared and inherited) features of f
+   * Get declared and inherited features from the frontend.
+   * @param f the feature whose declared and inherited members are requested
+   * @return the members before documentation visibility filtering
    */
   private static Stream<AbstractFeature> allInnerAndInheritedFeatures(Module feModule, AbstractFeature f)
   {
@@ -117,16 +104,27 @@ public class Docs extends ANY
 
 
   /**
-   * do a breath first traversal of declared features,
-   * passing found features to consumer c.
+   * Do a breadth first traversal of declared features, passing found features
+   * to consumer c. Exclude internal and anonymous implementation subtrees, but
+   * continue through ordinary private scopes to discover their public members.
    * @param c
    * @param start
    */
   private static void breadthFirstTraverse(Module feModule, Consumer<AbstractFeature> c, AbstractFeature start)
   {
-    var queue = new LinkedList<AbstractFeature>();
+    // NYI: UNDER DEVELOPMENT: currently pages for private features inside public ones are included, see #8425
+
+    Queue<AbstractFeature> queue = new LinkedList<>();
     queue.add(start);
-    breadthFirstTraverse0(feModule, c, queue);
+    while (!queue.isEmpty())
+      {
+        var head = queue.remove();
+        if (!Util.isInternalFeature(head))
+          {
+            c.accept(head);
+            queue.addAll(declaredFeatures(feModule, head));
+          }
+      }
   }
 
 
@@ -244,8 +242,7 @@ public class Docs extends ANY
         return false;
       }
 
-    return af.featureName().isInternal()
-      || af.featureName().isNameless()
+    return Util.isInternalFeature(af)
       || !(ignoreVisibility || Util.isVisible(af))
       || af.isCotype()
       || (Util.isArgument(af) && !Util.isConstructorArgument(af))
@@ -254,27 +251,39 @@ public class Docs extends ANY
 
 
   /**
-   * Get a path for a feature.
-   * This is where the docs of this feature are
-   * @param f the feature for which to get the path for
-   * @param module the module for which the docs are created
-   * @return
+   * Replace non-ASCII code points with their {@code U+} hexadecimal notation.
    */
-  private static String featurePath(AbstractFeature f, LibraryModule module)
+  static String escapeNonAscii(String text)
   {
-    return nonAsciiPattern
-      .matcher(featurePath(f, module, true))
-      .replaceAll(match ->String.format("U+%04X", match.group().codePointAt(0)));
+    return escapeCodePoints(text, nonAsciiPattern);
   }
 
 
   /**
-   * Get a path for a feature.
-   * This is where the docs of this feature are
+   * Convert non-ASCII code points and slashes in a feature name to {@code U+}
+   * notation for use in both filesystem paths and links.
+   */
+  static String featurePathSegment(AbstractFeature f)
+  {
+    return escapeCodePoints(f.featureName().toString(), featurePathEscapePattern);
+  }
+
+
+  /**
+   * Replace each code point matched by the pattern with its {@code U+} notation.
+   */
+  private static String escapeCodePoints(String text, Pattern pattern)
+  {
+    return pattern.matcher(text)
+      .replaceAll(match -> String.format("U+%04X", match.group().codePointAt(0)));
+  }
+
+
+  /**
+   * Build the feature's output directory path relative to the docs root.
    * @param f the feature for which to get the path for
    * @param module the module for which the docs are created
    * @param modulePrefix whether the module prefix should be included in the path
-   * @return
    */
   private static String featurePath(AbstractFeature f, LibraryModule module, boolean modulePrefix)
   {
@@ -284,10 +293,10 @@ public class Docs extends ANY
       }
 
       // docs are generated per module, for features in universe add the module's folder
-      String path = (modulePrefix && f.outer().isUniverse()) ? module.name() + "/" : "";
+      String path = (modulePrefix && f.outer().isUniverse()) ? escapeNonAscii(module.name()) + "/" : "";
 
       path += f.isCotype() ? (featurePath(f.cotypeOrigin(), module, false) + "/" + "type.")
-                                : (featurePath(f.outer(), module) + f.featureName().toString()) + "/";
+                           : (featurePath(f.outer(), module, true) + featurePathSegment(f)) + "/";
 
     return path
       .replace(" ", "+");
@@ -367,8 +376,9 @@ public class Docs extends ANY
               .filter(m->!m.name().equals(FuzionConstants.MAIN_MODULE_NAME)) // NYI: CLEANUP: Don't generate page for main module. Is there a better way to do this?
               .collect(Collectors.toCollection(List::new));
 
-    // collect all features for all modules
-    var mapOfDeclaredFeatures = new HashMap<AbstractFeature, Map<AbstractFeature.Kind, TreeSet<AbstractFeature>>>();
+    // Collect features selected for documentation pages across all modules,
+    // with their declared and inherited members grouped by kind.
+    var documentedFeatures = new HashMap<AbstractFeature, Map<AbstractFeature.Kind, TreeSet<AbstractFeature>>>();
 
     breadthFirstTraverse(feModule, feature -> {
       if (ignoreFeature(feature, config.ignoreVisibility()))
@@ -386,29 +396,26 @@ public class Docs extends ANY
             .filter(af -> !ignoreFeature(af, config.ignoreVisibility()));
         }
 
-      mapOfDeclaredFeatures.put(
-        feature,
-        Stream
-          .concat(s, st)
-          .collect(Collectors.groupingBy(x -> x.kind(), Collectors.toCollection(TreeSet::new)))
-      );
-
+      var members = Stream
+        .concat(s, st)
+        .collect(Collectors.groupingBy(x -> x.kind(), Collectors.toCollection(TreeSet::new)));
+      documentedFeatures.put(feature, members);
     }, universe);
 
 
     // generate documentation per module
     for (var module : all_modules)
       {
-        var htmlTool = new Html(config, mapOfDeclaredFeatures, universe, module, all_modules);
+        var htmlTool = new Html(config, documentedFeatures, universe, module, all_modules);
 
-        mapOfDeclaredFeatures
+        documentedFeatures
           .keySet()
           .stream()
           .filter(af -> af.isUniverse() || lf(af).showInMod(module))
           .forEach(af -> {
             var path = af.isUniverse()
                                         ? config.destination().resolve(module.name())
-                                        : config.destination().resolve(featurePath(af, module));
+                                        : config.destination().resolve(featurePath(af, module, true));
             path.toFile().mkdirs();
 
             var file = new File(path.toFile(), "index.html");
@@ -428,7 +435,7 @@ public class Docs extends ANY
     // generate overview page of modules
     var path = config.destination();
     path.toFile().mkdirs();
-    var htmlTool = new Html(config, mapOfDeclaredFeatures, universe, all_modules.getFirst(), all_modules);
+    var htmlTool = new Html(config, documentedFeatures, universe, all_modules.getFirst(), all_modules);
 
     var file = new File(path.toFile(), "index.html");
     try (FileWriter writer = new FileWriter(file))

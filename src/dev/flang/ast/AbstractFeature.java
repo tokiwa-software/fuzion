@@ -184,9 +184,9 @@ public abstract class AbstractFeature extends Expr implements Comparable<Abstrac
    * does not permit this to be replaced by an inherited feature, but any outer
    * feature might be.
    *
-   * For a feature a.b.c, _thisTypeFixed is a.this.type.b.this.type.c.
+   * For a feature a.b.c, _thisTypeFinal is a.this.type.b.this.type.c.
    */
-  private AbstractType _thisTypeFixed = null;
+  private AbstractType _thisTypeFinal = null;
 
 
   /**
@@ -317,7 +317,7 @@ public abstract class AbstractFeature extends Expr implements Comparable<Abstrac
    * The inherits calls of this feature.
    * Almost never empty since almost every feature inherits from {@code Any}.
    */
-  public abstract List<AbstractCall> inherits();
+  public abstract List<? extends AbstractCall> inherits();
 
 
   /**
@@ -429,7 +429,7 @@ public abstract class AbstractFeature extends Expr implements Comparable<Abstrac
   /**
    * If this feature has a post condition or redefines a feature from which it
    * inherits a post condition, this gives the feature that implements the post
-   * condition check.  The postFeature has tha same outer feature as the
+   * condition check.  The postFeature has the same outer feature as the
    * original feature and the same arguments except for an additional {@code result}
    * argument in case the feature has a non-unit result.
    */
@@ -761,7 +761,7 @@ public abstract class AbstractFeature extends Expr implements Comparable<Abstrac
   /**
    * Number of arguments that are non-inferred, i.e., excluding free types.
    * This is the number of arguments used in `FeatureName` and the number to be
-   * usedin a call to get an exact match withing type parameter inference or
+   * used in a call to get an exact match within type parameter inference or
    * partial application.
    */
   public int explicitArgumentCount()
@@ -936,24 +936,23 @@ public abstract class AbstractFeature extends Expr implements Comparable<Abstrac
    */
   public AbstractType thisType(boolean innerFixed)
   {
-    AbstractType result = innerFixed ? _thisTypeFixed : _thisType;
+    var isFinal =  isFinal() || innerFixed || isUniverse();
+    AbstractType result = isFinal ? _thisTypeFinal : _thisType;
 
     if (result == null)
       {
-        result = selfType();
-        var of = outer();
-        if (!isUniverse() && of != null && !of.isUniverse())
+        if (!isFinal)
           {
-            result = ResolvedNormalType.newType(result, of.thisType(isFixed()));
-          }
-        if (innerFixed)
-          {
-            _thisTypeFixed = result;
+            result = new ThisType(this);
+            _thisType = result;
           }
         else
           {
-            result = result.asThis();
-            _thisType = result;
+            var of = outer();
+            result = of == null || of.isUniverse()
+              ? selfType()
+              : ResolvedNormalType.newType(selfType(), of.thisType(isFixed()));
+            _thisTypeFinal = result;
           }
       }
     return result;
@@ -1009,7 +1008,7 @@ public abstract class AbstractFeature extends Expr implements Comparable<Abstrac
   {
     var o = outer();
     var oc = o == null || o.isUniverse()                            ? Universe.instance
-      : target instanceof AbstractCall ac && !ac.isCallToOuterRef() && ! ac.calledFeature().isField()
+      : target instanceof AbstractCall ac &&  ac.calledFeature().definesType()
       ? ac.cotypeInheritanceCall(res)
       : o.cotypeInheritanceCall(p,
                                 o.isCotype()
@@ -1231,23 +1230,25 @@ public abstract class AbstractFeature extends Expr implements Comparable<Abstrac
    * Check if this is a built in primitive.  For these, the type of an outer
    * reference for inner features is not a reference, but a copy of the value
    * itself since there are no inner features to modify the value.
+   *
+   * NYI: CLEANUP: #8477 this is inefficient and it is not sure if this is really needed.
    */
   public boolean isBuiltInPrimitive()
   {
     return !isUniverse()
       && outer() != null
       && outer().isUniverse()
-      && (   FuzionConstants.I8_NAME  .equals(baseName())
-          || FuzionConstants.I16_NAME .equals(baseName())
-          || FuzionConstants.I32_NAME .equals(baseName())
-          || FuzionConstants.I64_NAME .equals(baseName())
-          || FuzionConstants.U8_NAME  .equals(baseName())
-          || FuzionConstants.U16_NAME .equals(baseName())
-          || FuzionConstants.U32_NAME .equals(baseName())
-          || FuzionConstants.U64_NAME .equals(baseName())
-          || FuzionConstants.F32_NAME .equals(baseName())
-          || FuzionConstants.F64_NAME .equals(baseName())
-          || "bool".equals(baseName()));
+      && (   FeatureName.get(FuzionConstants.I8_NAME , 1) .equals(featureName())
+          || FeatureName.get(FuzionConstants.I16_NAME, 1) .equals(featureName())
+          || FeatureName.get(FuzionConstants.I32_NAME, 1) .equals(featureName())
+          || FeatureName.get(FuzionConstants.I64_NAME, 1) .equals(featureName())
+          || FeatureName.get(FuzionConstants.U8_NAME , 1) .equals(featureName())
+          || FeatureName.get(FuzionConstants.U16_NAME, 1) .equals(featureName())
+          || FeatureName.get(FuzionConstants.U32_NAME, 1) .equals(featureName())
+          || FeatureName.get(FuzionConstants.U64_NAME, 1) .equals(featureName())
+          || FeatureName.get(FuzionConstants.F32_NAME, 1) .equals(featureName())
+          || FeatureName.get(FuzionConstants.F64_NAME, 1) .equals(featureName())
+          || FeatureName.get("bool"                  , 0) .equals(featureName()));
   }
 
 
@@ -1410,7 +1411,7 @@ public abstract class AbstractFeature extends Expr implements Comparable<Abstrac
    *
    * @param l a list of types to be handed down
    *
-   * @param heirType the type we are inherting to.
+   * @param heirType the type we are inheriting to.
    *
    * @return the types from the argument l as seen this by heirType.  Their
    * number might have changed due to open generics.  Result may be
@@ -1452,12 +1453,12 @@ public abstract class AbstractFeature extends Expr implements Comparable<Abstrac
    *
    * @param t a type that must not be open generic (unless {@code Errors.any()})
    *
-   * @param heirType the type we are inherting to.
+   * @param heirType the type we are inheriting to.
    *
    * @return the type t as seen this by heirType.  Result may be Types.t_ERROR
    * in case of previous errors.
    */
-  public AbstractType handDownToType(AbstractType t,
+  AbstractType handDownToType(AbstractType t,
                                      AbstractType heirType)
   {
     if (PRECONDITIONS) require
@@ -1476,7 +1477,7 @@ public abstract class AbstractFeature extends Expr implements Comparable<Abstrac
    *
    * @param t a type that must not be open generic (unless {@code Errors.any()})
    *
-   * @param heirType the type we are inherting to.
+   * @param heirType the type we are inheriting to.
    *
    * @return the type t as seen this by heirType.  Result may be Types.t_ERROR
    * in case of previous errors.
@@ -1532,7 +1533,7 @@ public abstract class AbstractFeature extends Expr implements Comparable<Abstrac
        Errors.any() || !t.isOpenGeneric() || (select >= 0),
        inh != null);
 
-    return handDownListThroughInheritsCalls(new List<>(t), inh, select).get(0);
+    return handDownListThroughInheritsCalls1(new List<>(t), inh, select).get(0);
   }
 
 
@@ -1544,9 +1545,9 @@ public abstract class AbstractFeature extends Expr implements Comparable<Abstrac
    *
    * @param inh the inheritance chain along which types should be handed down.
    */
-  public static List<AbstractType> handDownListThroughInheritsCalls(List<AbstractType> l, List<AbstractCall> inh)
+  static List<AbstractType> handDownListThroughInheritsCalls(List<AbstractType> l, List<AbstractCall> inh)
   {
-    return handDownListThroughInheritsCalls(l, inh, NO_SELECT);
+    return handDownListThroughInheritsCalls1(l, inh, NO_SELECT);
   }
 
 
@@ -1558,7 +1559,7 @@ public abstract class AbstractFeature extends Expr implements Comparable<Abstrac
    *
    * @param inh the inheritance chain along which types should be handed down.
    */
-  public static List<AbstractType> handDownListThroughInheritsCalls(List<AbstractType> l, List<AbstractCall> inh, int select)
+  private static List<AbstractType> handDownListThroughInheritsCalls1(List<AbstractType> l, List<AbstractCall> inh, int select)
   {
     if (PRECONDITIONS) require
       (l != null,
@@ -1566,30 +1567,16 @@ public abstract class AbstractFeature extends Expr implements Comparable<Abstrac
 
     for (AbstractCall c : inh)
       {
-        l = handDownListThroughInheritsCall(l, select, c);
+        l = l.flatMap(t ->
+                 // first, apply type pars using target type
+                 (t.isOpenGeneric() || c.target().typeForInferencing() == null
+                    ? t
+                    : c.target().type().actualType(t))
+                 // then apply type pars using the call
+                 .applyTypeParsMaybeOpen(c.calledFeature(), c.actualTypeParameters(), select)
+               );
       }
     return l;
-  }
-
-
-  /**
-   * Hand down l in the inheritance call c
-   *
-   * @param l the list of types to be handed down.
-   *
-   * @param c the inheritance call where l is supposed to be handed down
-   */
-  private static List<AbstractType> handDownListThroughInheritsCall(List<AbstractType> l, int select, AbstractCall c)
-  {
-    return l
-      .flatMap(t ->
-          // first, apply type pars using target type
-          (t.isOpenGeneric() || c.target().typeForInferencing() == null
-             ? t
-             : t.applyTypePars(c.target().type()))
-          // then apply type pars using the call
-          .applyTypeParsMaybeOpen(c.calledFeature(), c.actualTypeParameters(), select)
-        );
   }
 
 
@@ -1735,6 +1722,34 @@ public abstract class AbstractFeature extends Expr implements Comparable<Abstrac
   public boolean isFixed()
   {
     return (modifiers() & FuzionConstants.MODIFIER_FIXED) != 0 || isTypeParameter();
+  }
+
+
+  /**
+   * True if it is known that this feature is never inherited from.
+   *
+   * @return true if this is not a constructor or if this is an internal feature created to hold a
+   * lambda target {@link dev.flang.ast.Function}.
+   */
+  public boolean isFinal()
+  {
+    return switch (kind())
+      {
+      case
+        Constructor,
+        RefConstructor,
+        Choice                 -> false;
+      case
+        Field,
+        ExplicitTypeParameter,
+        FreeTypeParameter,
+        OpenTypeParameter,
+        Intrinsic,
+        Abstract,
+        Native                 -> true;
+      case
+        Function               -> false;  // NYI: UNDER DEVELOPMENT: This should be true, but does not work yet.
+      };
   }
 
 
@@ -1912,10 +1927,7 @@ public abstract class AbstractFeature extends Expr implements Comparable<Abstrac
   }
 
 
-  /**
-   * Some Expressions do not produce a result, e.g., a Block
-   * whose last expression is not an expression that produces a result.
-   */
+  /** {@inheritDoc} */
   @Override public boolean producesResult()
   {
     return false;
@@ -2217,6 +2229,11 @@ public abstract class AbstractFeature extends Expr implements Comparable<Abstrac
   private Boolean _isUnitTypeWithoutSideEffect = null;
   /**
    * Is this feature a unit type without any side effects?
+   *
+   * This is just a best-effort approach to find many `unit` types to be used to avoid values during
+   * DFA.  Only after DFA, it will be determined for each clazz if it is a true `unit` type.
+   *
+   * @return true if this is known to be a unit type, false if not or if we are not sure.
    */
   public boolean isUnitTypeWithoutSideEffect()
   {
@@ -2235,20 +2252,29 @@ public abstract class AbstractFeature extends Expr implements Comparable<Abstrac
   /**
    * Is this feature a unit type without any side effects?
    *
-   * @param isInheritedFeature true if we are checking an inherited feature
-   * @return
+   * This is just a best-effort approach to find many `unit` types to be used to avoid values during
+   * DFA.  Only after DFA, it will be determined for each clazz if it is a true `unit` type.
+   *
+   * @param isInheritedFeature true if we are checking an inherited feature. If true, formal
+   * argument types will be ignored, the caller has to check the actual argument types.
+   *
+   * @return true if this is known to be a unit type, false if not or if we are not sure.
    */
   public boolean isUnitTypeWithoutSideEffect(boolean isInheritedFeature)
   {
     return
       isConstructor() &&
       contract().isEmpty() &&
-      valueArguments().stream().allMatch(va -> va.isUnitTypeWithoutSideEffect()) &&
-      (isInheritedFeature || !isRef()) &&
+      (isInheritedFeature || valueArguments().stream().allMatch(va -> va.isUnitTypeWithoutSideEffect()) && !isRef()) &&
       code().isEmpty() &&
       // unit inheriting e.g. property.orderable is fine
       (!hasOuterRef() || isInheritedFeature && outerRef().resultType().feature().isUnitTypeWithoutSideEffect()) &&
-      inherits().stream().allMatch(c -> c.calledFeature().isUnitTypeWithoutSideEffect(true));
+      inherits().stream().allMatch(c -> c.actuals()
+                                         .stream()
+                                         .map(a -> a.type())
+                                         .allMatch(t -> !t.isParametricType() &&
+                                                        t.feature().isUnitTypeWithoutSideEffect()) &&
+                                        c.calledFeature().isUnitTypeWithoutSideEffect(true));
   }
 
 

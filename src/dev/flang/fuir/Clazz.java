@@ -153,7 +153,7 @@ class Clazz extends ANY implements Comparable<Clazz>
   /**
    * Cached actual type parameters of this clazz
    */
-  Clazz[] _actualTypeParameters = NO_CLAZZES;
+  Clazz[] _actualTypeParameters;
 
 
   /**
@@ -178,13 +178,6 @@ class Clazz extends ANY implements Comparable<Clazz>
 
 
   /**
-   * For a clazz with isRef()==true, this will be set to a value version of this
-   * clazz.
-   */
-  private Clazz _asValue;
-
-
-  /**
    * The type of the result of calling thiz clazz.
    *
    * This is initialized after Clazz creation by dependencies().
@@ -195,14 +188,14 @@ class Clazz extends ANY implements Comparable<Clazz>
   /**
    * Will instances of this class be created?
    */
-  private boolean _isInstantiatedChoice = true; // NYI: false;
+  private boolean _isInstantiated = true; // NYI: false;
 
 
   /**
    * Is this a normalized outer clazz? If so, there might be calls on this as an
    * outer clazz even if it is not instantiated.
    */
-  private boolean _isNormalized = false;
+  boolean _isNormalized = false;
 
 
   /**
@@ -319,7 +312,7 @@ class Clazz extends ANY implements Comparable<Clazz>
        !type.containsThisType(),
        // NYI: UNDER DEVELOPMENT: currently not possible because of type_as_value and `Type.infix :`
        //  !type.feature().isTypeParameter(),
-       type.feature().resultType().isOpenGeneric() == (select >= 0),
+       type.feature().resultType().isOpenGeneric() != (select == NO_SELECT),
        type != Types.t_ERROR,
        // outer clazzes of fields must be values
        outer == null || outer.isValue() || !type.feature().isField());
@@ -328,20 +321,26 @@ class Clazz extends ANY implements Comparable<Clazz>
     _select = select;
     _needsCode = false;
     _code = IR.NO_SITE;
-    _outer = normalizeOuter(type, outer);
-    _type = _outer != null
-      ? type.replaceGenericsAndOuter(type.generics(), _outer._type)
-      : type;
+    _outer = outer;
+    _type = type;
     _feature = (FuirFeature) _type.feature();
 
     if (_feature.isFixed() &&
         !_feature.isTypeParameter() &&
-        _type.outer().outer().feature() != _feature.outer().outer())
+        _type.outer().outer().feature() != _feature.outer().outer() &&
+        _type.feature().redefines().stream().anyMatch(f -> f == Types.resolved.f_effect_default_value))
       {
-        var x = "IMPLEMENTATION RESTRICTION: illegal inheritance and usage of fixed feature:\n" +
-        _type.toString() + "\n" + _type.outer().outer().feature().toString() + "\n" + _feature.outer().outer().toString();
-        Errors.fatal(x);
+        Errors.fatal("NYI: BUG: #6759: redefinition of outer feature of effect with default value not supported yet\n" +
+                     "effect type: " + _type + "\n" +
+                     "required outer: " + _type   .outer().outer().feature().qualifiedName() + "\n" +
+                     "actual outer  : " + _feature.outer().outer()          .qualifiedName());
       }
+
+    // double check the semantics of fixed types to avoid runtime crashes in case of bugs like
+    // #7158, #7707 or #6759.
+    if (CHECKS) check
+      (_feature.isTypeParameter() ||
+       !_feature.isFixed() || _type.outer().feature() == _feature.outer());
 
     // needed in DFA-Phase to meet FUIR invariant that
     // stack must be empty at the end of a basic block
@@ -368,12 +367,14 @@ class Clazz extends ANY implements Comparable<Clazz>
 
   /**
    * Additional initialization code that has to be run after this Clazz was
-   * added to FUIRI._clazzes for recursive clazz lookup.
+   * added to FUIR._clazzes for recursive clazz lookup.
    */
   void init(int id)
   {
     _id = id;
     _choiceGenerics = determineChoiceGenerics();
+    // NYI: CLEANUP: currently need to do this before lookup done
+    actualTypeParameters();
     var vas = feature().valueArguments();
     if (vas.size() == 0 || isBoxed())
       {
@@ -382,29 +383,6 @@ class Clazz extends ANY implements Comparable<Clazz>
     else
       {
         _argumentFields = actualFields(feature().valueArguments());
-      }
-
-    var gs = _type.generics();
-    if (!gs.isEmpty())
-      {
-        _actualTypeParameters = new Clazz[gs.size()];
-        for (int i = 0; i < gs.size(); i++)
-          {
-            var gi = gs.get(i);
-            if (gi.isThisType())
-              {
-                // Only calls to type_as_value may have generic parameters gi with
-                // gi.isThisType().  Calls to type_as_value will essentially become
-                // NOPs anyway. Here we replace the this.types by their
-                // underlying type to avoid problems creating clazzes form
-                // this.types.
-                if (CHECKS) check
-                  (Errors.any() || feature() == Types.resolved.f_type_as_value);
-
-                gi = gi.feature().isRef() ? gi.asRef() : gi.asValue();
-                }
-            _actualTypeParameters[i] = _fuir.type2clazz(gi);
-          }
       }
 
     // NYI: UNDER DEVELOPMENT: we might want to create the result clazz early
@@ -425,88 +403,6 @@ class Clazz extends ANY implements Comparable<Clazz>
        !i.feature().isField() || _fields == null);
 
     _inner.add(i);
-  }
-
-
-  /**
-   * Check if the given feature requires specialization for the exact outer
-   * clazz.
-   *
-   * If an outer ref is used to access the outer instance, we must not normalize
-   * because we will need the exact type of the outer instance to specialize
-   * code or to access features that only exist in the specific version
-   *
-   * @param f the feature to check if it has an outer ref
-   */
-  private static boolean needsSpecialization(AbstractFeature f)
-  {
-    // NYI: CLEANUP: add documentation why we do not
-    // specialize constructors
-    return !f.isConstructor()
-      && f.hasOuterRef();
-  }
-
-
-  /**
-   * Normalize an outer clazz for a given type. For a reference clazz that
-   * inherits from f, this will return the corresponding clazz derived from
-   * f. The idea is that, e.g., we do not need to distinguish const_string.length
-   * from (array u8).length.
-   *
-   * @param t the type of the newly created clazz
-   *
-   * @param outer the outer clazz that should be normalized for the newly
-   * created clazz
-   *
-   * @return the normalized version of outer.
-   */
-  private Clazz normalizeOuter(AbstractType t, Clazz outer)
-  {
-    var f = t.feature();
-    return outer == null || needsSpecialization(f) || f.isField() || t == Types.t_ERROR
-      ? outer
-      : outer.normalize(f.outer());
-  }
-
-
-  /**
-   * Normalize a reference clazz to the given feature.  For a reference clazz
-   * that inherits from f, this will return the corresponding clazz derived
-   * from f. The idea is that, e.g., we do not need to distinguish const_string.length
-   * from (array u8).length.
-   *
-   * @param f the feature we want to normalize to (array in the example above).
-   *
-   * @return the normalized clazz.
-   */
-  private Clazz normalize(AbstractFeature f)
-  {
-    if (// an outer clazz of value type is not normalized (except for
-        // universe, which was done already).
-        isValue() ||
-
-        // optimization: if feature() is already f, there is nothing to
-        // normalize anymore
-        feature() == f ||
-
-        needsSpecialization(feature())
-        )
-      {
-        return this;
-      }
-    else
-      {
-        var t0 = f.selfType().asRef();
-        // we are dealing with a ref (`t0`) inside of a ref (`t0.outer()`)
-        // We have to use the outer-this type and use replaceThisType to find
-        // the correct t0.outer() within this clazz. see #5653 for an example
-        var t1 = t0.outer().isRef()
-          ? t0
-          : t0.replaceGenericsAndOuter(t0.generics(), _type.actualType(t0.outer().asThis()));
-        var result = _fuir.newClazz(f.handDownAndApply(t1, _type));
-        result._isNormalized = true;
-        return result;
-      }
   }
 
 
@@ -568,8 +464,8 @@ class Clazz extends ANY implements Comparable<Clazz>
         for (var inh_call : feature().inherits())
           {
             var pt = inh_call.type();
-            var t0 = handDownAndReplaceThisType(pt, NO_SELECT, (_,_)->{}, new List<>());
-            var pc = _fuir.newClazz(t0);
+            var t0 = handDown(pt, AbstractCall.NO_CALLS);
+            var pc = _fuir.clazz(t0);
 
             if (!result.contains(pc))
               {
@@ -584,23 +480,6 @@ class Clazz extends ANY implements Comparable<Clazz>
         _parents = result;
       }
     return result;
-  }
-
-
-  private AbstractType handDownAndReplaceThisType(AbstractType t, int select, BiConsumer<AbstractType, AbstractType> foundRef, List<AbstractCall> inh)
-  {
-    var t0 = handDown(t, select, foundRef, inh);
-    // NYI: BUG: remove replaceThisType, should be done by handDown
-    // but this types that refer to inheritance call targets are not
-    // properly replaced yet as in e.g.
-    //   o is
-    //     a is
-    //       (_ : i is).a
-    //     i is
-    //       a => say "a"
-    //   b : o.a is
-    //   ignore b
-    return replaceThisType(t0, inh);
   }
 
 
@@ -627,51 +506,6 @@ class Clazz extends ANY implements Comparable<Clazz>
       }
   }
 
-
-  /**
-   * In given type t, replace occurrences of 'X.this.type' by the actual type
-   * from this Clazz.
-   *
-   * @param t a type
-   * @param inh
-   */
-  AbstractType replaceThisType(AbstractType t, List<AbstractCall> inh)
-  {
-    return switch (t.kind())
-      {
-        case ParametricType -> t;
-        case ThisType -> replaceThisType0(t, inh);
-        case RefType, ValueType -> t.applyToGenericsAndOuter(g -> replaceThisType(g, inh));
-      };
-  }
-
-
-  /**
-   * Convert the given generics to the actual generics of this class.
-   *
-   * @param generics a list of generic arguments that might itself consist of
-   * formal generics
-   * @param inh
-   *
-   * @return The list of actual generics after replacing the generics of this
-   * class or its outer classes.
-   */
-  List<AbstractType> actualGenerics(List<AbstractType> generics, List<AbstractCall> inh)
-  {
-    var new_generics = AbstractFeature.handDownListThroughInheritsCalls(generics, inh);
-    var result = this._type.replaceGenerics(new_generics);
-
-    // Replace any {@code a.this.type} actual generics by the actual outer clazz:
-    result = result.map(t->replaceThisType(t, inh));
-
-    if (_outer != null)
-      {
-        // Need to find inheritance chain from outer!
-        var chain = _outer.feature().findInheritanceChain(feature().outer());
-        result = _outer.actualGenerics(result, chain);
-      }
-    return result;
-  }
 
 
   /**
@@ -912,19 +746,7 @@ class Clazz extends ANY implements Comparable<Clazz>
    */
   private AbstractFeature findRedefinition(AbstractFeature f)
   {
-    if (PRECONDITIONS) require
-      (// type parameters never get redefined, they are effectively fixed.
-       // However, type features get replaced by actual type parameters in the
-       // inheritance call. Instead of searching for the redefinition, the type
-       // should be replaced by the actual type.
-       !f.isTypeParameter());
-
-    var result = _fuir.findRedefinition(feature(), f);
-
-    if (POSTCONDITIONS) ensure
-      (result != null);
-
-    return result;
+    return _fuir.findRedefinition(feature(), f);
   }
 
 
@@ -1066,7 +888,8 @@ class Clazz extends ANY implements Comparable<Clazz>
               (Errors.any() || af != null);
             if (af != null)
               {
-                t = af.selfType().applyTypePars(af, fa._tp);
+                t = af.thisType(true /* fixed since we specialize for `Clazz.this`, but not for outer() */)
+                      .applyTypePars(af, fa._tp);
               }
           }
         if (t == null)
@@ -1171,7 +994,7 @@ class Clazz extends ANY implements Comparable<Clazz>
  */
 
             var outerUnboxed = isBoxed() && !f.isConstructor() ? asValue() : this;
-            innerClazz = _fuir.newClazz(outerUnboxed, t, select);
+            innerClazz = _fuir.clazz(outerUnboxed, t, select);
             if (CHECKS) check
               (innerClazz._select == select);
             if (select < 0)
@@ -1211,11 +1034,11 @@ class Clazz extends ANY implements Comparable<Clazz>
       {
         var o = _outer;
         String outer = o != null && !o.feature().isUniverse() ? StringHelpers.wrapInParentheses(o.toString(humanReadable)) + "." : "";
-        var f = feature();
+        AbstractFeature f = feature();
         var cotypeType = f.isCotype();
         if (cotypeType)
           {
-            f = (LibraryFeature) f.cotypeOrigin();
+            f = f.cotypeOrigin();
           }
         var fn = f.featureName();
         // for a feature that does not define a type itself, the name is not
@@ -1342,74 +1165,14 @@ class Clazz extends ANY implements Comparable<Clazz>
 
 
   /**
-   * Helper routine for compareTo: compare the outer classes.  If outer are refs
-   * for both clazzes, they can be considered the same as long as their outer
-   * classes (recursively) are the same. If they are values, they need to be
-   * exactly equal.
-   */
-  private int compareOuter(Clazz other)
-  {
-    var to = this ._outer;
-    var oo = other._outer;
-    int result = 0;
-    if (to != oo)
-      {
-        result =
-          to == null ? -1 :
-          oo == null ? +1 : 0;
-        if (result == 0)
-          {
-            if (to.isRef() && oo.isRef())
-              { // NYI: If outer is normalized for refs as described in the
-                // constructor, there should be no need for special handling of
-                // ref types here.
-                result = to._type.compareToIgnoreOuter(oo._type);
-                if (result == 0)
-                  {
-                    result = to.compareOuter(oo);
-                  }
-              }
-            else
-              {
-                result =
-                  to.isValue() && oo.isValue() ? to.compareTo(oo) :
-                  to.isRef() ? +1
-                             : -1;
-              }
-          }
-      }
-    return result;
-  }
-
-
-  /**
    * Compare this to other for creating unique clazzes.
    */
   @Override
   public int compareTo(Clazz other)
   {
-    if (PRECONDITIONS) require
-      (other != null,
-       this .getClass() == Clazz.class,
-       other.getClass() == Clazz.class);
-
-    var result = compareToIgnoreOuter(other);
-    if (result == 0)
-      {
-        result = compareOuter(other);
-      }
-    return result;
-  }
-
-
-  /**
-   * Compare this to other ignoring outer.
-   */
-  private int compareToIgnoreOuter(Clazz other)
-  {
     var result =
       this._select < other._select ? -1 :
-      this._select > other._select ? +1 : this._type.compareToIgnoreOuter(other._type);
+      this._select > other._select ? +1 : this._type.compareTo(other._type);
     return result;
   }
 
@@ -1434,6 +1197,15 @@ class Clazz extends ANY implements Comparable<Clazz>
    */
   Clazz[] actualTypeParameters()
   {
+    if (_actualTypeParameters == null)
+      {
+        var gs = _type.generics();
+        _actualTypeParameters = gs.isEmpty() ? NO_CLAZZES : new Clazz[gs.size()];
+        for (int i = 0; i < gs.size(); i++)
+          {
+            _actualTypeParameters[i] = _fuir.clazz(gs.get(i));
+          }
+      }
     return _actualTypeParameters;
   }
 
@@ -1455,22 +1227,11 @@ class Clazz extends ANY implements Comparable<Clazz>
    */
   private List<Clazz> determineChoiceGenerics()
   {
-    List<Clazz> result;
-
-    if (isChoice())
-      {
-        result = new List<>();
-        for (var t : actualGenerics(feature().choiceGenerics(), new List<>()))
-          {
-            result.add(_fuir.newClazz(t));
-          }
-      }
-    else
-      {
-        result = null;
-      }
-
-    return result;
+    return isChoice()
+      ? _type
+          .actualGenerics(feature().choiceGenerics(), new List<>())
+          .map2(t -> _fuir.clazz(t))
+      : null;
   }
 
 
@@ -1501,36 +1262,15 @@ class Clazz extends ANY implements Comparable<Clazz>
       (at != null,
        isChoice());
 
-    if (!_isInstantiatedChoice && !isVoidType())
+    if (!_isInstantiated && !isVoidType())
       {
-        _isInstantiatedChoice = true;
+        _isInstantiated = true;
       }
   }
 
 
   /**
-   * Check of _outer is instantiated.
-   *
-   * NYI: UNDER DEVELOPMENT: Check if this can be replaced by just {@code true}
-   */
-  private boolean isOuterInstantiated()
-  {
-    var o = _outer;
-    return o == null ||
-
-      // NYI: Once Clazz.normalize() is implemented better, a clazz C has
-      // to be considered instantiated if there is any clazz D that
-      // normalize() would replace by C if it occurs as an outer clazz.
-      o._specialClazzId == SpecialClazzes.c_Any    ||
-
-      o._isNormalized ||
-
-      o.isInstantiatedChoice();
-  }
-
-
-  /**
-   * Flag to detect endless recursion between isInstantiatedChoice() and
+   * Flag to detect endless recursion between isInstantiated() and
    * isRefWithInstantiatedHeirs(). This may happen in a clazz that inherits from
    * its outer clazz.
    */
@@ -1538,20 +1278,20 @@ class Clazz extends ANY implements Comparable<Clazz>
 
 
   /**
-   * Helper for isInstantiatedChoice to check if there are heir clazzes of this
+   * Helper for isInstantiated to check if there are heir clazzes of this
    * that are instantiated.
    *
    * @return true iff this is a ref and there exists an heir of this that is
    * instantiated.
    */
-  private boolean hasInstantiatedChoiceHeirs()
+  private boolean hasInstantiatedHeirs()
   {
     var result = false;
     for (var h : heirs())
       {
         h._checkingInstantiatedHeirs++;
         result = result
-          || h != this && h.isInstantiatedChoice();
+          || h != this && h.isInstantiated();
         h._checkingInstantiatedHeirs--;
       }
     return result;
@@ -1559,35 +1299,29 @@ class Clazz extends ANY implements Comparable<Clazz>
 
 
   /**
-   * Is this clazz instantiated?  This tests this._isInstantiatedChoice and,
+   * Is this clazz instantiated?  This tests this._isInstantiated and,
    * recursively, _outer.isInstantiated().
    */
-  boolean isInstantiatedChoice()
+  boolean isInstantiated()
   {
-    return _isInstantiatedChoice
+    return _isInstantiated
       && (_checkingInstantiatedHeirs > 0
-          || (isOuterInstantiated()
-              || isChoice()
-              || _outer.isRef() && _outer.hasInstantiatedChoiceHeirs()));
+          || (_outer == null
+              || _outer.isInstantiated()
+              || _outer.isRef() && _outer.hasInstantiatedHeirs()));
   }
 
 
-  // cache field for asRef()
-  private Clazz _asRef = null;
   /**
    * In case this is a Clazz of value type, create the corresponding reference clazz.
    */
   Clazz asRef()
   {
-    var result = _asRef;
-    if (result == null)
-      {
-        result = isRef()
-          ? this
-          : _fuir.newClazz(_outer, _type.asRef(), _select);
-        _asRef = result;
-      }
-    return result;
+    // would be weird to call asRef on a field of open parametric type
+    if (PRECONDITIONS) require
+      (_select == NO_SELECT);
+
+    return _fuir.clazz(_type.asRef());
   }
 
 
@@ -1661,13 +1395,13 @@ class Clazz extends ANY implements Comparable<Clazz>
           }
         else if (f.isTypeParameter() && !f.isOpenTypeParameter())
           {
-            result = typeParameterActualType().typeClazz();
+            result = _fuir.clazz(typeParameterActualType()._type.cotypeType());
           }
         else if (f  == Types.resolved.f_type_as_value                          ||
                  of == Types.resolved.f_type_as_value && f == of.resultField()   )
           {
             var ag = (f == Types.resolved.f_type_as_value ? this : o).actualTypeParameters();
-            result = ag[0].typeClazz();
+            result = _fuir.clazz(ag[0]._type.cotypeType());
           }
         else
           {
@@ -1675,7 +1409,13 @@ class Clazz extends ANY implements Comparable<Clazz>
               {
                 f = f.openTypesFeature();
               }
-            result = handDown(f.resultType(), _select, new List<>() /* NYI: UNDER DEVELOPMENT: correct? */);
+            result = _fuir.clazz(handDown(f.resultType(), _select, AbstractCall.NO_CALLS));
+            // NYI: CLEANUP: this workaround seems to only be necessary for
+            // fields defining types as in
+            // t := num0.this.type
+            result = _type.feature().isField() && result.feature().isCotype()
+              ? _fuir.clazz(handDown(result._type.generics().get(0), _select, AbstractCall.NO_CALLS).cotypeType())
+              : result;
           }
         _resultClazz = result;
       }
@@ -1718,7 +1458,7 @@ class Clazz extends ANY implements Comparable<Clazz>
 
         var oc = _outer;
         var tclazz  = _fuir.clazz(call.target(), oc, inh);
-        var typePars = actualGenerics(call.actualTypeParameters(), new List<>() /* NYI: UNDER DEVELOPMENT: correct? */);
+        var typePars = _type.actualGenerics(call.actualTypeParameters(), new List<>() /* NYI: UNDER DEVELOPMENT: correct? */);
         check(call.isInheritanceCall());
         o = tclazz.lookupCall(call, typePars);
       }
@@ -1730,92 +1470,6 @@ class Clazz extends ANY implements Comparable<Clazz>
 
 
   /**
-   * For a clazz a.b.c the corresponding type clazz a.b.c.type, which is,
-   * actually, '((a.type a).b.type b).c.type c'.
-   */
-  Clazz typeClazz()
-  {
-    if (PRECONDITIONS)
-      require(Errors.any() || !_type.isParametricType());
-
-    if (_typeClazz == null)
-      {
-        _typeClazz = switch (_type.kind())
-          {
-          case ParametricType -> _fuir.error();
-          case RefType, ValueType, ThisType ->
-            {
-              var tt = _type.cotypeType();
-              var ty = Types.resolved.f_Type.selfType();
-              yield _type.containsError()  ? _fuir.error() :
-                     feature().isUniverse() ? this    :
-                     tt.compareTo(ty) == 0  ? _fuir.newClazz(_fuir.universe()  , ty, FuzionConstants.NO_SELECT)
-                                            : _fuir.newClazz(_outer.typeClazz(), tt, FuzionConstants.NO_SELECT);
-            }
-          };
-      }
-    return _typeClazz;
-  }
-
-
-  /**
-   * cached result of typeClazz()
-   */
-  private Clazz _typeClazz = null;
-
-
-  /**
-   * Find outer clazz of this corresponding to this-type {@code o}.
-   *
-   * @param o the this-type whose clazz we are searching for.
-   * @param inh
-   *
-   * @return the outer clazz of this corresponding this-type {@code o}.
-   */
-  // NYI: UNDER DEVELOPMENT: logic too complicated and likely subtly wrong.
-  private AbstractType replaceThisType0(AbstractType o, List<AbstractCall> inh)
-  {
-    if (PRECONDITIONS) require
-      (o.isThisType());
-
-    /* starting with feature(), follow outer references
-     * until we find o.
-     */
-    var of = handDown(o, NO_SELECT, (_,_)->{}, inh).feature();
-    var res = _type;
-    while (res != null && res.feature() != of && !res.feature().isCotype())
-      {
-        res = res.outer();
-      }
-    if (res != null )
-      {
-        // we arrived at a cotype, we use its relay type
-        // to determine the actual type.
-        return res.feature().isCotype()
-          ? res.generics().get(0).actualType(o)
-          : res;
-      }
-
-    // NYI: BUG: inh that is passed to handDown is incorrectly empty
-    // for some cases in test/covariance
-    else
-      {
-        var res2 = this;
-        var i = feature();
-        while (i != null && i != of)
-          {
-            res2 = i.hasOuterRef()
-              ? res2.lookup(i.outerRef()).resultClazz()
-              : res2._outer;
-            i = (LibraryFeature) i.outer();
-          }
-        return res2._type;
-      }
-
-  }
-
-
-  /**
    * Hand down the given type along the given inheritance chain and along all
    * inheritance chains of outer clazzes such that it has the actual type
    * parameters in this clazz.
@@ -1826,147 +1480,40 @@ class Clazz extends ANY implements Comparable<Clazz>
    * that is to be chosen. NO_SELECT otherwise.
    *
    */
-  private Clazz handDown(AbstractType t, int select, List<AbstractCall> inh)
-  {
-    // error handling for replacing {@code .this} types of {@code ref} types in a call result, see #4273
-    var err = new List<Consumer<AbstractCall>>();
-    var ft = t; // final variant of t to be used in lambda
-    BiConsumer<AbstractType, AbstractType> foundRef = (from,to) ->
-      { err.add((c)->AstErrors.illegalOuterRefTypeInCall(c, false, feature(), ft, from, to)); };
-
-    t = handDownAndReplaceThisType(t, select, foundRef, inh);
-
-    var res = _fuir.type2clazz(t);
-    if (res.feature().isCotype())
-      {
-        var ac = handDown(res._type.generics().get(0), inh);
-        res = ac.typeClazz();
-      }
-    if (err.size() > 0)
-      {
-        res._showErrorIfCallResult_ = err.get(0);
-      }
-    return res;
-  }
-
-
-  /**
-   * Hand down the given type along the given inheritance chain and along all
-   * inheritance chains of outer clazzes such that it has the actual type
-   * parameters in this clazz.
-   *
-   * @param t the original type
-   *
-   * @param select in case t is an open generic, the variant of the actual type
-   * that is to be chosen. NO_SELECT otherwise.
-   *
-   */
-  private AbstractType handDown(AbstractType t, int select, BiConsumer<AbstractType, AbstractType> foundRef, List<AbstractCall> inh)
+  private AbstractType handDown(AbstractType t, int select, List<AbstractCall> inh)
   {
     if (PRECONDITIONS) require
       (t != null,
        Errors.any() || t != Types.t_ERROR,
-       Errors.any() || (t.isOpenGeneric() == (select >= 0)));
+       !t.isOpenGeneric() || select != NO_SELECT,
+       inh != null);
 
-    return handDown(t, select, foundRef, inh, feature().isField());
-  }
+    // error handling for replacing {@code .this} types of {@code ref} types in a call result, see #4273
+    var err = new List<Consumer<AbstractCall>>();
+    BiConsumer<AbstractType, AbstractType> foundRef = (from,to) ->
+      { err.add((c)->AstErrors.illegalOuterRefTypeInCall(c, false, feature(), t, from, to)); };
 
+    var t1 = _type.handDownAndReplaceThisType(t, select, foundRef, inh);
 
-  /**
-   * recursively handdown {@code t} to outer clazzes starting at {@code this}.
-   */
-  private AbstractType handDown(AbstractType t, int select, BiConsumer<AbstractType, AbstractType> foundRef,
-    List<AbstractCall> inh, boolean originClazzIsField)
-  {
-    // NYI: CLEANUP: ugly special handling.
-    // outers of fields are currently normalized to be values
-    // see: GeneratingFuir.newClazz
-    // need to undo this here.
-    var tt = isValue() && feature().isRef() && originClazzIsField
-      ? _type.asRef()
-      : _type;
+    var res = _fuir.clazz(t1);
 
-    // NYI: UNDER DEVELOPMENT: this code needs documentation / motivation
-    // particularly it is unclear to me how the order in which
-    // we do these things affects t
-
-    for (AbstractCall c : inh)
+    if (err.size() > 0)
       {
-        t = t.replace_inherited_this_type(c.calledFeature(), feature(), foundRef);
+        res._showErrorIfCallResult_ = err.get(0);
       }
-    var t1 = AbstractFeature.handDownThroughInheritsCalls(t, select, inh);
-    var t2 = t1.applyTypePars(_type.feature(), _type.generics(), select);
-    // NYI: CLEANUP: unclear why this is needed?
-    var t3 = t2.replace_this_type_by_actual_outer_locally(tt, foundRef);
-    return _outer != null
-      ? _outer.handDown(t3, select, foundRef, inhOuter(), originClazzIsField)
-      : t3;
+    return t1;
   }
 
 
-  /**
-   * get the inheritance chain from _outer.feature() to this features original outer.
-   */
-  private List<AbstractCall> inhOuter()
-  {
-    return _outer.feature().findInheritanceChain(feature().outer());
-  }
 
 
   /**
    * Convenience version of {@code handDown} with {@code select} set to {@code NO_SELECT}. Used for
    * inlined code in inheritance for code inherited via the given inh chain.
    */
-  Clazz handDown(AbstractType t, List<AbstractCall> inh)
+  AbstractType handDown(AbstractType t, List<AbstractCall> inh)
   {
-    if (PRECONDITIONS) require
-      (t != null,
-       Errors.any() || t != Types.t_ERROR,
-       !t.isOpenGeneric(),
-       inh != null);
-
-    var t1 = AbstractFeature.handDownThroughInheritsCalls(t, FuzionConstants.NO_SELECT, inh);
-    return handDown(t1, FuzionConstants.NO_SELECT, inh);
-  }
-
-
-  /**
-   * For an open generic type ft find the actual type parameters within this
-   * clazz.  The resulting list could be empty.
-   *
-   * @param ft the type that is an open generic
-   *
-   * @param fouter the outer feature where ft is used. This might be an heir of
-   * _outer.feature() in case ft is the result type of an inherited feature.
-   */
-  List<AbstractType> replaceOpen(AbstractType ft, AbstractFeature fouter)
-  {
-    if (PRECONDITIONS) require
-      (Errors.any() || ft.isOpenGeneric());
-
-    List<AbstractType> types;
-    var inh = _outer == null ? null : _outer.feature().tryFindInheritanceChain(fouter.outer());
-    var declaredIn = ft.typeParameter().outer();
-    if (inh != null &&
-        inh.stream().anyMatch(c -> c.calledFeature() == declaredIn))
-      {
-        types = fouter.outer().handDown(new List<>(ft), _outer.feature());
-      }
-    else if (feature() == declaredIn)
-      {
-        types = ft.typeParameter().replaceOpen(_type.generics());
-      }
-    else if (_outer != null)
-      {
-        types = _outer.replaceOpen(ft, fouter);
-      }
-    else
-      {
-        if (CHECKS) check
-          (Errors.any());
-        types = new List<>();
-      }
-    return types;
+    return handDown(t, FuzionConstants.NO_SELECT, inh);
   }
 
 
@@ -1981,7 +1528,7 @@ class Clazz extends ANY implements Comparable<Clazz>
     if (PRECONDITIONS) require
       (Errors.any() || a != Types.f_ERROR || a.resultType().isOpenGeneric());
 
-    return a == Types.f_ERROR ? 0 : replaceOpen(a.resultType(), a.outer()).size();
+    return a == Types.f_ERROR ? 0 : _type.replaceOpen(a.resultType(), a.outer()).size();
   }
 
 
@@ -2058,17 +1605,11 @@ class Clazz extends ANY implements Comparable<Clazz>
    */
   Clazz asValue()
   {
-    if (_asValue == null)
-      {
-        _asValue = isRef()
-          ? _fuir.newClazz(_outer, _type.asValue(), _select)
-          : this;
-      }
+    // would be weird to call asValue on a field of open parametric type
+    if (PRECONDITIONS) require
+      (_select == NO_SELECT);
 
-    if (CHECKS) check
-      (_asValue.isValue());
-
-    return _asValue;
+    return _fuir.clazz(_type.asValue());
   }
 
 }

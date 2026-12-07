@@ -23,12 +23,16 @@
 
 reg_issue3527 =>
 
-  _ := sieve_cache String 3
+  am : concur.atomic_mutate is
 
-  sieve_cache(T : property.hashable, capacity u64) is
+  am ! ()->
 
-    Node(val T) ref is
-      _ concur.atomic (option Node) := concur.atomic (option Node) .new nil
+    _ := sieve_cache String 3
 
-    _ := lock_free.Map T Node .empty
-    _ := concur.atomic (option Node) .new nil
+    sieve_cache(T : property.hashable, capacity u64) is
+
+      Node(val T) ref is
+        _ := am.env.var (option Node) nil
+
+      _ := lock_free am .Map T Node .empty
+      _ := am.env.var (option Node) nil

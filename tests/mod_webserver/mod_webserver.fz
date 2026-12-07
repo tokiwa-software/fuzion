@@ -23,22 +23,23 @@
 
 mod_webserver =>
 
-  lm : racy_mutate is
-  lm ! ()->
-    started := concur.atomic bool .new false
+  am : concur.atomic_mutate is
+  am ! ()->
+    started := am.env.var false
 
-    cnt := concur.atomic i32 .new 0
+    cnt := am.env.var 0
 
     ows :=
       webserver_create
+        am
         9999
         net.family.ipv4
-        (x -> if x.starts_with "listening on port:" then started.write true else say x)
+        (x -> if x.starts_with "listening on port:" then started <- true else say x)
         req->
           _ := cnt.incr
 
           # inject fault in 4th request, causes 500 response
-          if cnt.read = 4
+          if cnt.get = 4
             fuzion.runtime.contract_fault.env.cause ("some fault", "___")
 
           resp := "Pong"
@@ -49,14 +50,14 @@ mod_webserver =>
               [("Server", "FuzionWebServer v0.0.0"),
                ("Content-Length", resp.byte_count.as_string),
                ("Host", "localhost")]
-              ((io.buffered lm).Reader.type.from resp)
+              ((io.buffered am).Reader.type.from resp)
 
 
     match ows
       e error => say e
-      ws Webserver =>
+      ws Webserver am =>
         # busy loop
-        while !started.read do
+        while !started.get do
 
         for i in 1..10 do
           say <| web.get4 "http://localhost:9999/"
