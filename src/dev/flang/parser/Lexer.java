@@ -558,7 +558,7 @@ public class Lexer extends SourceFile
              say("""
                  [options=\"header\",cols=\"1,1\"]
                  |====
-                    | escape sequence | resulting code point
+                 | escape sequence | resulting code point
                  """);
              for (int i = 0; i < StringLexer.escapeChars.length; i++)
                {
