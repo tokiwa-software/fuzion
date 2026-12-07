@@ -308,7 +308,7 @@ class Html extends ANY
       + annotateContainsAbstract(af)
       + annotatePrivateConstructor(af)
       + annotateModule(af)
-      + "<a class='fd-anchor-sign mr-2' href='#" + htmlID(af) + "'>¶</a>";
+      + "<a class='fd-anchor-sign mr-2' href='#" + htmlID(af) + "'>#</a>";
 
     if (args.isEmpty())
       {
@@ -1566,7 +1566,7 @@ class Html extends ANY
             <summary>
               <span class="overflow-wrap-break-word fz-code fd-signature">
                 <a class="fd-feature font-weight-600 ml-2" href="##url##">##name##</a>
-                <a class="fd-anchor-sign mr-2" href="###name##">¶</a>
+                <a class="fd-anchor-sign mr-2" href="###name##">#</a>
               </span>
             </summary>
           </details>
