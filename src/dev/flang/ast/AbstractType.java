@@ -1282,11 +1282,11 @@ NYI: UNDER DEVELOPMENT:
   AbstractType actualType(AbstractType t, Context context)
   {
     if (PRECONDITIONS) require
-      (!isParametricType(),
-       !t.isOpenGeneric());
+      (!t.isOpenGeneric());
 
-    return t.applyTypePars(this)
-      .replace_this_type_by_actual_outer(this, null, context);
+    return t
+      .replace_this_type_by_actual_outer(this, null, context)
+      .applyTypePars(this);
   }
 
 
