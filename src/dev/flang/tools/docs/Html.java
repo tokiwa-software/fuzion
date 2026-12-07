@@ -308,7 +308,7 @@ class Html extends ANY
       + annotateContainsAbstract(af)
       + annotatePrivateConstructor(af)
       + annotateModule(af)
-      + "<a class='fd-anchor-sign mr-2' href='#" + htmlID(af) + "'>#</a>";
+      + permalink(htmlID(af));
 
     if (args.isEmpty())
       {
@@ -324,6 +324,13 @@ class Html extends ANY
       + "</span>"
       + "<span class='fd-signature-col3'>)" + tail + "</span>";
   }
+
+
+  private static String permalink(String id)
+  {
+    return "<a class='fd-anchor-sign mr-2' href='#" + id + "'>#</a>";
+  }
+
 
   /**
    * Returns an HTML-formatted annotation for features the frontend knows
@@ -659,7 +666,13 @@ class Html extends ANY
   {
     if (set == null) { return ""; }
 
-    heading = "<h2 class=\"f-category\">" + heading + "</h2>\n";
+    var id = heading.replace(' ', '-');
+    heading = fillTemplate("""
+      <h2 class="f-category" id="##id##">##heading####permalink##</h2>
+      """, Map.of(
+      "id", id,
+      "heading", heading,
+      "permalink", permalink(id)));
     description = (description != null && !description.isEmpty()) ? "<div>" + description + "</div>\n" : "";
     var features = set.stream();
 
