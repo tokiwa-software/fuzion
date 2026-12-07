@@ -1159,6 +1159,7 @@ class Html extends ANY
         <title>##name## | Fuzion Docs</title>
         <link rel="icon" sizes="32x32" href="##root##32.png">
         <link rel="stylesheet" type="text/css" href="##root##style.css" />
+        <link rel="stylesheet" type="text/css" href="##root##standalone.css" />
         <script defer src="##root##ace.js"></script>
         <script defer src="##root##ace-mode-fuzion.js"></script>
         <script defer src="##root##standalone.js"></script>

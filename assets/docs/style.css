@@ -78,6 +78,7 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
 
 .fd-src-link{
   align-self: start;
+  color: inherit;
 }
 
 .fd-signature{
