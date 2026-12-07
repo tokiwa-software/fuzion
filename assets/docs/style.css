@@ -277,13 +277,15 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
   border: 0;
 }
 
-/* Only feature-list entries need a permalink. */
+/* Hide the anchor link in the page heading section. */
 .heading-summary .fd-anchor-sign {
   display: none;
 }
 
 .fd summary:hover .fd-anchor-sign,
-.fd summary:focus-within .fd-anchor-sign {
+.fd summary:focus-within .fd-anchor-sign,
+.fd .f-category:hover .fd-anchor-sign,
+.fd .f-category:focus-within .fd-anchor-sign {
   position: static;
   width: auto;
   height: auto;
