@@ -1447,7 +1447,7 @@ class Clazz extends ANY implements Comparable<Clazz>
     if (PRECONDITIONS) require
       (feature().isTypeParameter());
 
-    return handDown(feature().asParametricType(), new List<>());
+    return _fuir.clazz(handDown(feature().asParametricType(), new List<>()));
   }
 
 
