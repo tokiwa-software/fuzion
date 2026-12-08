@@ -22,7 +22,7 @@
 # -----------------------------------------------------------------------
 
 
-private:public Node(K : Any, V : Any, pair (K,V), visited concur.atomic bool, prev concur.atomic (option (lock_free.Node K V)), next concur.atomic (option (lock_free.Node K V))) ref is
+private:public Node(K : Any, V : Any, pair (K,V), visited AM.var bool, prev AM.var (option ((lock_free AM).Node K V)), next AM.var (option ((lock_free AM).Node K V))) ref is
   public redef as_string String => "($(pair.0),$(pair.1))"
 
 
@@ -40,64 +40,64 @@ private:public Node(K : Any, V : Any, pair (K,V), visited concur.atomic bool, pr
 #     say <| cache0.access "D" ()->5    # => 5
 #     say <| cache0.access "C" ()->6    # => 3
 #
-public Sieve_Cache(K : property.hashable, V : Any, MM : container.Mutable_Map K (lock_free.Node K V), public capacity i64) ref is
+public Sieve_Cache(K : property.hashable, V : Any, MM : container.Mutable_Map K ((lock_free AM).Node K V), public capacity i64) ref is
 
   cache := MM .empty
 
   # Using atomic here to be able to read and write in a
   # multi threaded environment.
-  head  := concur.atomic (option (lock_free.Node K V)) .new nil
-  tail  := concur.atomic (option (lock_free.Node K V)) .new nil
-  hand  := concur.atomic (option (lock_free.Node K V)) .new nil
+  head  := AM.env.var (option ((lock_free AM).Node K V)) nil
+  tail  := AM.env.var (option ((lock_free AM).Node K V)) nil
+  hand  := AM.env.var (option ((lock_free AM).Node K V)) nil
 
 
   # add Node n to head
   #
-  add_to_head(n lock_free.Node K V) =>
-    n.next.write head.read
-    n.prev.write nil
-    match head.read
-      h lock_free.Node => h.prev.write n
+  add_to_head(n (lock_free AM).Node K V) =>
+    n.next.put head.get
+    n.prev.put nil
+    match head.get
+      h Node => h.prev.put n
       * =>
-    head.write n
-    match tail.read
-      nil => tail.write n
+    head.put n
+    match tail.get
+      nil => tail.put n
       * =>
 
 
   # remove Node n
   #
-  remove_node(n lock_free.Node K V) =>
-    match n.prev.read
-      prev lock_free.Node => prev.next.write n.next
-      nil => head.write n.next
+  remove_node(n (lock_free AM).Node K V) =>
+    match n.prev.get
+      prev Node => prev.next.put n.next
+      nil => head.put n.next
 
-    match n.next.read
-      nxt lock_free.Node => nxt.prev.write n.prev
-      nil => tail.write n.prev
+    match n.next.get
+      nxt Node => nxt.prev.put n.prev
+      nil => tail.put n.prev
 
-    n.prev.write nil
-    n.next.write nil
+    n.prev.put nil
+    n.next.put nil
 
 
   # evict first unvisited node
   #
   evict =>
-    init_obj => match hand.read
-                  h lock_free.Node => h
-                  nil => tail.read
-    for obj := init_obj, match obj.or_panic.prev.read
-                           p lock_free.Node => p
-                           nil => tail.read
-    while obj >>? (.visited.read) do
-      obj.or_panic.visited.write false
+    init_obj => match hand.get
+                  h Node => h
+                  nil => tail.get
+    for obj := init_obj, match obj.or_panic.prev.get
+                           p Node => p
+                           nil => tail.get
+    while obj >>? (.visited.get) do
+      obj.or_panic.visited.put false
     else
       match obj
-        o lock_free.Node =>
-          hand.write o.prev
+        o Node =>
+          hand.put o.prev
           _ := cache.remove o.pair.0
           remove_node o
-        nil => hand.write nil
+        nil => hand.put nil
 
 
   # get stored value for key k
@@ -108,8 +108,8 @@ public Sieve_Cache(K : property.hashable, V : Any, MM : container.Mutable_Map K 
       nil =>
         nil
       # cache hit
-      n lock_free.Node =>
-        n.visited.write true
+      n Node =>
+        n.visited.put true
         n.pair.1
 
 
@@ -123,20 +123,20 @@ public Sieve_Cache(K : property.hashable, V : Any, MM : container.Mutable_Map K 
         v := val()
         if cache.size >= capacity
           evict
-        new_node := lock_free.Node (key, v) (concur.atomic bool .new false) (concur.atomic (option (lock_free.Node K V)) .new nil) (concur.atomic (option (lock_free.Node K V)) .new nil)
+        new_node := (lock_free AM).Node (key, v) (AM.env.var false) (AM.env.var (option ((lock_free AM).Node K V)) nil) (AM.env.var (option ((lock_free AM).Node K V)) nil)
         add_to_head new_node
         cache.put key new_node
-        new_node.visited.write false
+        new_node.visited.put false
         v
       # cache hit
-      n lock_free.Node =>
-        n.visited.write true
+      n Node =>
+        n.visited.put true
         n.pair.1
 
 
   public redef as_string String =>
-    for res := "", res + "$nn (Visited: $(nn.visited.read))" + (if nn.next.read?? then " -> " else "")
-        n := head.read, nn.next
+    for res := "", res + "$nn (Visited: $(nn.visited.get))" + (if nn.next.get?? then " -> " else "")
+        n := head.get, nn.next
     while n??
       nn := n.or_panic
     else

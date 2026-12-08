@@ -23,5 +23,5 @@
 #
 # -----------------------------------------------------------------------
 
-override NAME = testRedefine
+override NAME = test_redefine
 include ../simple.mk

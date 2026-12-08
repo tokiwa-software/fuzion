@@ -27,7 +27,7 @@
 #
 test_fallible =>
 
-  a : flow.exception_tag is
+  a is
 
   # success and failure using `flow.exception a` and `or_outcome`:
 
@@ -97,7 +97,7 @@ test_fallible =>
 # run the tests:
 test_fallible
 
-try_unit_tag : flow.exception_tag is
+try_unit_tag is
 
 # our own child for `try` effect.
 #

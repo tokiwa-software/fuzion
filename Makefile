@@ -432,7 +432,7 @@ $(MOD_BASE): $(FZ) $(shell find $(FZ_SRC)/modules/base/src -name "*.fz") $(FUZIO
 	mkdir -p $(@D)
 	cp -rf $(FZ_SRC)/modules/base $(@D)
 	cat $(FUZION_RUNTIME_VERSION_IN) | $(PROCESS_VERSION_IN) >$(FUZION_RUNTIME_VERSION)
-	$(FZ) -sourceDirs=$(BUILD_DIR)/modules/base/src -XloadBaseModule=off -saveModule=$@ -XenableSetKeyword
+	$(FZ) -sourceDirs=$(BUILD_DIR)/modules/base/src -XloadBaseModule=off -saveModule=$@ -XenableSetKeyword -XenableNativeKeyword
 	$(FZ) -XXcheckIntrinsics
 
 # keep make from deleting $(MOD_BASE) on ctrl-C:
@@ -466,7 +466,7 @@ $(MOD_SQLITE): $(MOD_DATABASE) $(FZ) $(shell find $(FZ_SRC)/modules/sqlite/src -
 	rm -rf $(@D)/sqlite
 	mkdir -p $(@D)
 	cp -rf $(FZ_SRC)/modules/sqlite $(@D)
-	$(FZ) -modules=database -sourceDirs=$(BUILD_DIR)/modules/sqlite/src -saveModule=$@
+	$(FZ) -modules=database -sourceDirs=$(BUILD_DIR)/modules/sqlite/src -saveModule=$@ -XenableNativeKeyword
 
 $(MOD_MAIL): $(MOD_WOLFSSL) $(FZ) $(shell find $(FZ_SRC)/modules/mail/src -name "*.fz")
 	rm -rf $(@D)/mail
@@ -490,13 +490,13 @@ $(MOD_CLANG): $(MOD_BASE) $(FZ) $(shell find $(FZ_SRC)/modules/clang/src -name "
 	rm -rf $(@D)/clang
 	mkdir -p $(@D)
 	cp -rf $(FZ_SRC)/modules/clang $(@D)
-	$(FZ) -sourceDirs=$(BUILD_DIR)/modules/clang/src -saveModule=$@
+	$(FZ) -sourceDirs=$(BUILD_DIR)/modules/clang/src -saveModule=$@ -XenableNativeKeyword
 
 $(MOD_WOLFSSL): $(MOD_BASE) $(FZ) $(shell find $(FZ_SRC)/modules/wolfssl/src -name "*.fz")
 	rm -rf $(@D)/wolfssl
 	mkdir -p $(@D)
 	cp -rf $(FZ_SRC)/modules/wolfssl $(@D)
-	$(FZ) -sourceDirs=$(BUILD_DIR)/modules/wolfssl/src -saveModule=$@
+	$(FZ) -sourceDirs=$(BUILD_DIR)/modules/wolfssl/src -saveModule=$@ -XenableNativeKeyword
 
 $(MOD_JSON_ENCODE): $(MOD_BASE) $(FZ) $(shell find $(FZ_SRC)/modules/json_encode/src -name "*.fz")
 	rm -rf $(@D)/json_encode
@@ -514,7 +514,7 @@ $(MOD_SODIUM): $(MOD_BASE) $(FZ) $(shell find $(FZ_SRC)/modules/sodium/src -name
 	rm -rf $(@D)/sodium
 	mkdir -p $(@D)
 	cp -rf $(FZ_SRC)/modules/sodium $(@D)
-	$(FZ) -sourceDirs=$(BUILD_DIR)/modules/sodium/src -saveModule=$@
+	$(FZ) -sourceDirs=$(BUILD_DIR)/modules/sodium/src -saveModule=$@ -XenableNativeKeyword
 
 $(MOD_CRYPTO): $(MOD_SODIUM) $(FZ) $(shell find $(FZ_SRC)/modules/crypto/src -name "*.fz")
 	rm -rf $(@D)/crypto
@@ -620,18 +620,18 @@ run_tests_fuir: $(TEST_DEPENDENCIES)
 
 .PHONY: run_tests_jar_build
 run_tests_jar_build: $(FZ_JVM) $(BUILD_DIR)/tests
-	$(FZ) -jar $(BUILD_DIR)/tests/hello/HelloWorld.fz
-	$(JAVA) -jar HelloWorld.jar > /dev/null
+	$(FZ) -jar $(BUILD_DIR)/tests/hello/hello_world.fz
+	$(JAVA) -jar hello_world.jar > /dev/null
 
 .PHONY: run_tests_jar
 run_tests_jar: run_tests_jar_build
 	output1="Hello World!"; \
-	output2=$$(./HelloWorld); \
+	output2=$$(./hello_world); \
 	if [ "$$output1" != "$$output2" ]; then \
 		echo "Outputs are different $$output1, $$output2!"; \
 		exit 1; \
 	fi
-	rm -f HelloWorld HelloWorld.jar libfuzion_rt.so libfuzion_rt.dylib fuzion_rt.dll
+	rm -f hello_world hello_world.jar libfuzion_rt.so libfuzion_rt.dylib fuzion_rt.dll
 
 .PHONY: run_tests_dump_fuir
 run_tests_dump_fuir: $(BUILD_DIR)/tests
@@ -653,7 +653,7 @@ SYNTAX_CHECK_MODULES = terminal,clang,lock_free,java.base,java.datatransfer,java
 # currently only code in bin/ and examples/ are checked.
 .PHONY: syntaxcheck
 syntaxcheck: min-java
-	find ./examples/ -name '*.fz' -print0 | xargs -0L1 $(FZ) -modules=$(SYNTAX_CHECK_MODULES) -noBackend
+	find ./examples/ -name '*.fz' -print0 | xargs -0L1 $(FZ) -modules=$(SYNTAX_CHECK_MODULES) -noBackend -XenableNativeKeyword
 	find ./benchmarks/ -name '*.fz' -print0 | xargs -0L1 $(FZ) -modules=$(SYNTAX_CHECK_MODULES) -noBackend
 	find ./bin/ -name '*.fz' -print0 | xargs -0L1 $(FZ) -modules=$(SYNTAX_CHECK_MODULES) -noBackend
 

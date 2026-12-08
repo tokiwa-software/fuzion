@@ -17,13 +17,11 @@
 #
 #  Tokiwa Software GmbH, Germany
 #
-#  Source code of Fuzion pythagorean_triple example Makefile
+#  Source code of Fuzion jitter example Makefile
 #
 #  Author: Fridtjof Siebert (siebert@tokiwa.software)
 #
 # -----------------------------------------------------------------------
-
-all: jvm
 
 jvm:
 	../../bin/fz -modules=terminal jitter.fz
@@ -33,3 +31,13 @@ c: jitter
 
 jitter:
 	../../bin/fz -modules=terminal -c -o=$@ jitter.fz
+
+
+jvm_threaded:
+	../../bin/fz -modules=terminal jitter_threaded.fz
+
+c_threaded: jitter_threaded
+	./$^
+
+jitter_threaded:
+	../../bin/fz -modules=terminal -c -o=$@ jitter_threaded.fz

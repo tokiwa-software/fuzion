@@ -41,10 +41,15 @@ Stack ref is
 
   node is
 
-  top := concur.atomic (option node) .new nil
+  top := am.env.var (option node) nil
 
   a =>
-    _ := top.read
+    _ := top.get
 
-say Stack.a
+
+# define atomic mutate
+am : concur.atomic_mutate is
+# instate it and run our test
+am ! ()->
+  say Stack.a
 

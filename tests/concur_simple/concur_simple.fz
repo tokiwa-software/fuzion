@@ -33,12 +33,10 @@
 #
 concur_simple =>
 
-  d := time.duration.type
-
   N := 5
-  t1 := d.ms 60
-  t2 := d.ms 120
-  t3 := d.ms 180
+  t1 := time.duration.ms 60
+  t2 := time.duration.ms 120
+  t3 := time.duration.ms 180
 
   count(s String, t0, t time.duration) =>
     time.Nano.env.sleep t0
@@ -46,9 +44,9 @@ concur_simple =>
       time.Nano.env.sleep t
       yap s
 
-  thread_1 := concur.Threads.env.spawn (()->count "/"  (d.ms 20) t1)
-  thread_2 := concur.Threads.env.spawn (()->count "\\" (d.ms 40) t2)
-  thread_3 := concur.Threads.env.spawn (()->count "."  (d.ms 60) t3)
+  thread_1 := concur.Threads.env.spawn (()->count "/"  (time.duration.ms 20) t1)
+  thread_2 := concur.Threads.env.spawn (()->count "\\" (time.duration.ms 40) t2)
+  thread_3 := concur.Threads.env.spawn (()->count "."  (time.duration.ms 60) t3)
 
   thread_1.join.or_panic
   thread_2.join.or_panic

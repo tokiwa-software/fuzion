@@ -78,6 +78,7 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
 
 .fd-src-link{
   align-self: start;
+  color: inherit;
 }
 
 .fd-signature{
@@ -112,6 +113,12 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
 
 .fd-signature-col3{
   align-self: flex-end;
+}
+
+.fd-inherited,
+.fd-constraint{
+  align-self: center;
+  font-size: 80%;
 }
 
 .ml-10{
@@ -186,31 +193,40 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
   text-decoration: none;
 }
 
+.fd a:hover,
+.fd .toggle-feature-details:hover{
+  text-decoration: underline;
+}
+
+.fd-contract-title,
+.fz-code,
+.fd-feature,
+.fd-fname,
+.fd-keyword,
+.fd-type{
+  font-family: 'Fira Mono', monospace;
+}
+
 .fd-keyword{
   color: #af00db;
 }
 
-.fd-feature, .fd .toggle-feature-details{
+.fd-feature,
+.fd-fname,
+.fd .toggle-feature-details{
   color: #795e26;
 }
 
 .fd-fname{
-  font-family: 'Fira Mono', monospace;
-  color: #795e26;
   font-weight: 600;
 }
 
 .fd-type{
   color: #1b5a6c;
-  font-style: italic;
 }
 
 .fd-comment, .fd-contract{
   padding: 1em;
-}
-
-.fd-comment:empty{
-  display: none;
 }
 
 .fd details{
@@ -233,6 +249,16 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
   margin-top: 1em;
 }
 
+.fd .fd-contract-origin,
+.fd .fd-redefines{
+  margin-bottom: 0;
+}
+
+.fd-contract-origin + pre,
+.fd-redefines + ul{
+  margin-top: .5em;
+}
+
 .fd summary{
   list-style-position: outside;
   background-color: rgb(0 0 0 / 2%);
@@ -252,13 +278,15 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
   border: 0;
 }
 
-/* Only feature-list entries need a permalink. */
+/* Hide the anchor link in the page heading section. */
 .heading-summary .fd-anchor-sign {
   display: none;
 }
 
 .fd summary:hover .fd-anchor-sign,
-.fd summary:focus-within .fd-anchor-sign {
+.fd summary:focus-within .fd-anchor-sign,
+.fd .f-category:hover .fd-anchor-sign,
+.fd .f-category:focus-within .fd-anchor-sign {
   position: static;
   width: auto;
   height: auto;
@@ -267,12 +295,6 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
   clip-path: none;
   white-space: normal;
   border: none;
-}
-
-.fd-inherited{
-  font-size: 80%;
-  display: flex;
-  align-items: center;
 }
 
 .fd .sidenav{
@@ -367,10 +389,6 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
   color: unset;
 }
 
-.fd a:hover, .fd .toggle-feature-details:hover{
-  text-decoration: underline;
-}
-
 .fd-parent{
   color: #535353;
   font-size: 0.7em;
@@ -383,12 +401,7 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
   color: #795e26;
 }
 
-.fd-contract-title, .fz-code, .fd-feature, .fd-keyword, .fd-type {
-  font-family: 'Fira Mono', monospace;
-}
-
 .fd-contract-title {
-  font-family: 'Fira Mono', monospace;
   font-weight: bold;
 }
 

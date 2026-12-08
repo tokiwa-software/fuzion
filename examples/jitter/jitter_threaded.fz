@@ -66,6 +66,7 @@ jitter_threaded =>
 
   # Single local blocking_mutate instance for the task pool.
   m : concur.blocking_mutate is
+  am : concur.atomic_mutate is
 
 
   # run jitter test using C.clock.run_periodic
@@ -82,7 +83,7 @@ jitter_threaded =>
   =>
 
       # type used to identify flow.exception to stop in case jitter is too high
-      jitter_too_high : flow.exception_tag is
+      jitter_too_high is
 
       # test payload, just some dummy code requiring a moderate amount of calculation
       payload =>
@@ -292,7 +293,7 @@ jitter_threaded =>
         end := start + test_duration
 
         # Atomic cell for error; use compare-and-set to avoid races.
-        error_cell := concur.atomic (option String) .new nil
+        error_cell := am.env.var (option String) nil
 
         # Mutable cell for expected release time
         cell := bm.env.var start
@@ -306,7 +307,7 @@ jitter_threaded =>
         task_code =>
           actual := time.Nano.env.read
           # Only proceed if no error has been recorded yet (read is atomic).
-          if actual <= end && error_cell.read = nil
+          if actual <= end && error_cell.get = nil
             # Atomically read current expected and set next one (exclusive block on bm)
             exp_old_new := bm.env.exclusive ()->
               old := cell.get
@@ -333,7 +334,7 @@ jitter_threaded =>
                 _ := error_cell.compare_and_set nil (option msg)
               else
                 # Schedule next run only if no error (check again, may have been set by another thread)
-                if error_cell.read = nil
+                if error_cell.get = nil
                   sleep_until := new_expected
                   if sleep_until <= end
                     now3 := time.Nano.env.read
@@ -351,17 +352,17 @@ jitter_threaded =>
           time.Nano.env.sleep (end - now2)
 
         # Return any error that occurred
-        error_cell.read
+        error_cell.get
 
       # Instate bm around the period loop.
       bm ! ()->
-        cur_cell := concur.atomic time.duration .new period_default
-        while cur_cell.read.as_duration > time.duration.ns 0
-          cur := cur_cell.read
+        cur_cell := am.env.var period_default
+        while cur_cell.get.as_duration > time.duration.ns 0
+          cur := cur_cell.get
           match run_for_period cur
             nil => # OK, continue
               next_period := cur.scale 0.5
-              cur_cell.write next_period
+              cur_cell.put next_period
             err_msg String =>
               say "Test stopped: $err_msg"
               Exit.env.exit 1
@@ -378,7 +379,7 @@ jitter_threaded =>
   jitter_task := realtime.task time.frequency jitter_worker (time.frequency 0 (time.duration.ms 1)) nil
 
   # Instate m for the task_pool constructor.
-  m ! ()->
+  m.and unit _ am ! ()->
     realtime.Scheduler.instate (concur.task_pool m) ()->
       realtime.Scheduler.env.submit jitter_task
       say "received samples"

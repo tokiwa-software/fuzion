@@ -1458,7 +1458,7 @@ public abstract class AbstractFeature extends Expr implements Comparable<Abstrac
    * @return the type t as seen this by heirType.  Result may be Types.t_ERROR
    * in case of previous errors.
    */
-  public AbstractType handDownToType(AbstractType t,
+  AbstractType handDownToType(AbstractType t,
                                      AbstractType heirType)
   {
     if (PRECONDITIONS) require
@@ -1545,7 +1545,7 @@ public abstract class AbstractFeature extends Expr implements Comparable<Abstrac
    *
    * @param inh the inheritance chain along which types should be handed down.
    */
-  public static List<AbstractType> handDownListThroughInheritsCalls(List<AbstractType> l, List<AbstractCall> inh)
+  static List<AbstractType> handDownListThroughInheritsCalls(List<AbstractType> l, List<AbstractCall> inh)
   {
     return handDownListThroughInheritsCalls1(l, inh, NO_SELECT);
   }
@@ -1571,7 +1571,7 @@ public abstract class AbstractFeature extends Expr implements Comparable<Abstrac
                  // first, apply type pars using target type
                  (t.isOpenGeneric() || c.target().typeForInferencing() == null
                     ? t
-                    : t.applyTypePars(c.target().type()))
+                    : c.target().type().actualType(t))
                  // then apply type pars using the call
                  .applyTypeParsMaybeOpen(c.calledFeature(), c.actualTypeParameters(), select)
                );
