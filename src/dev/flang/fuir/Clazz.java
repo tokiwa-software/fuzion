@@ -1393,7 +1393,7 @@ class Clazz extends ANY implements Comparable<Clazz>
           {
             result = o.inheritedOuterRefClazz(o._outer, null, f, o.feature(), null);
           }
-        else if (f.isTypeParameter() && !f.isOpenTypeParameter())
+        else if (f.isTypeParameter())
           {
             result = _fuir.clazz(typeParameterActualType()._type.cotypeType());
           }
@@ -1405,10 +1405,6 @@ class Clazz extends ANY implements Comparable<Clazz>
           }
         else
           {
-            if (f.isOpenTypeParameter())
-              {
-                f = f.openTypesFeature();
-              }
             result = _fuir.clazz(handDown(f.resultType(), _select, AbstractCall.NO_CALLS));
           }
         _resultClazz = result;
