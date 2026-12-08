@@ -1376,7 +1376,8 @@ class Clazz extends ANY implements Comparable<Clazz>
   Clazz resultClazz()
   {
     if (PRECONDITIONS) require
-      (this != NO_CLAZZ);
+      (this != NO_CLAZZ,
+       !feature().isOpenTypeParameter());
 
     var result = _resultClazz;
     if (result == null)
