@@ -339,7 +339,7 @@ public abstract class AbstractCall extends Expr
    * be used to check for AstErrors.illegalOuterRefTypeInCall.
    *
    */
-  protected AbstractType adjustType(Resolution res,
+  AbstractType adjustType(Resolution res,
                                     Context context,
                                     AbstractType t,
                                     BiConsumer<AbstractType, AbstractType> foundRef)

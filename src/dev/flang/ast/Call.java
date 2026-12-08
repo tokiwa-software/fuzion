@@ -1594,14 +1594,11 @@ public class Call extends AbstractCall
     var t1 = t0 == null || t0.isArtificialType() ? t0 : resolveSelect(res, context, t0);
     var t2 = t1 == null || t1.isArtificialType() ? t1 : adjustType(res, context, t1, (from,to) ->
       AstErrors.illegalOuterRefTypeInCall(this, false, calledFeature(), t1, from, to));
-
-    // NYI: UNDER DEVELOPMENT: can we move more to previous call to adjustType()?
-    var t3 = t2 == null || t2.isArtificialType() ? t2 : resolveForCalledFeature(res, t2, target().type(), context);
-    var t4 = t3 == null || t3.isArtificialType() ? t3 : calledFeature().isCotype() ? t3 : t3.replace_type_parameters_of_cotype_origin(context.outerFeature());
+    var t3 = t2 == null || t2.isArtificialType() ? t2 : adjustResultType(res, t2, target().type(), context);
     // NYI: CLEANUP: cleanup potential?
-    return t4 == Types.t_UNDEFINED
+    return t3 == Types.t_UNDEFINED
       ? null
-      : t4;
+      : t3;
   }
 
 
@@ -1695,7 +1692,7 @@ public class Call extends AbstractCall
    *
    * @param context the source code context where this Call is used
    */
-  private AbstractType resolveForCalledFeature(Resolution res, AbstractType t, AbstractType tt, Context context)
+  private AbstractType adjustResultType(Resolution res, AbstractType t, AbstractType tt, Context context)
   {
     if (_calledFeature.isConstructor()       ||
         _calledFeature.isOpenTypeParameter() // calling constructor of _calledFeature.openTypesFeature().
@@ -1723,26 +1720,15 @@ public class Call extends AbstractCall
       }
     else if (isTypeAsValueCall())
       {
-        t = _generics.get(0);
+        var typeArg = actualTypeParameters().get(0);
         // we are using `.this.type` inside a type feature, see #2295
-        if (t.isRelayType())
-          {
-            t = t.typeParameter().outer().thisType();
-          }
-        else if (!t.isParametricType())
-          {
-            t = t.cotypeType(res);
-          }
-        t = t.resolve(res, tt.feature().context());
-      }
-    else if (_calledFeature.isOuterRef())
-      {
-        var o = t.feature().outer();
-        t = o == null || o.isUniverse() || t.isThisType() ? t : ResolvedNormalType.newType(t, o.thisType(t.feature().isFixed()));
+        t = typeArg.isRelayType()
+          ? typeArg.typeParameter().outer().thisType()
+          : typeArg.cotypeType(res);
       }
     else
       {
-        t = t.applyTypePars(calledFeature(), _generics);
+        t = t.applyTypePars(calledFeature(), actualTypeParameters());
       }
     return t;
   }
