@@ -308,7 +308,7 @@ class Html extends ANY
       + annotateContainsAbstract(af)
       + annotatePrivateConstructor(af)
       + annotateModule(af)
-      + "<a class='fd-anchor-sign mr-2' href='#" + htmlID(af) + "'>¶</a>";
+      + permalink(htmlID(af));
 
     if (args.isEmpty())
       {
@@ -324,6 +324,13 @@ class Html extends ANY
       + "</span>"
       + "<span class='fd-signature-col3'>)" + tail + "</span>";
   }
+
+
+  private static String permalink(String id)
+  {
+    return "<a class='fd-anchor-sign mr-2' href='#" + id + "'>#</a>";
+  }
+
 
   /**
    * Returns an HTML-formatted annotation for features the frontend knows
@@ -523,14 +530,12 @@ class Html extends ANY
   {
     var entries = redefines0(af, relativeTo);
     return entries.isEmpty() ? ""
-      : "<div class='fd-redefines'><br />redefines: <br /><ul>" + entries + "</ul><br /></div>";
+      : "<p class='fd-redefines'>redefines:</p><ul>" + entries + "</ul>";
   }
 
 
   /**
-   * helper for redefines. returns the list of features that are redefined by feature
-   * af. unlike redefine, which wraps the result of this in a {@code <div></div>} container, this
-   * just wraps the redefined features in {@code <li><a></a></li>} tags.
+   * Render list items for the features redefined by af.
    *
    * @param af
    * @return list of redefined features, wrapped in {@code <li>} and {@code <a>} HTML tags
@@ -661,7 +666,13 @@ class Html extends ANY
   {
     if (set == null) { return ""; }
 
-    heading = "<h2 class=\"f-category\">" + heading + "</h2>\n";
+    var id = heading.replace(' ', '-');
+    heading = fillTemplate("""
+      <h2 class="f-category" id="##id##">##heading####permalink##</h2>
+      """, Map.of(
+      "id", id,
+      "heading", heading,
+      "permalink", permalink(id)));
     description = (description != null && !description.isEmpty()) ? "<div>" + description + "</div>\n" : "";
     var features = set.stream();
 
@@ -678,7 +689,7 @@ class Html extends ANY
       fillTemplate("""
         <details id='##id##' ##attributes##>
           <summary>##summary##</summary>
-          <div class='fd-comment'>##comment##</div>
+          ##comment##
           ##redefines##
         </details>
         """, Map.of(
@@ -686,7 +697,7 @@ class Html extends ANY
         // NYI: UNDER DEVELOPMENT: rename fd-private?
         "attributes", (config.ignoreVisibility() && !Util.isVisible(af)) ? "class='fd-private cursor-pointer' hidden" : "class='cursor-pointer'",
         "summary", summary(af, outer),
-        "comment", commentHtml(af, outer, false),
+        "comment", wrapIfPresent("fd-comment", commentHtml(af, outer, false)),
         "redefines", redefines(af, (outer != null ? outer : af))))
     )
     .collect(Collectors.joining(System.lineSeparator()));
@@ -705,9 +716,9 @@ class Html extends ANY
     return fillTemplate("""
       <h1 hidden>##title##</h1>
       <h1>##heading##</h1>
-      <div class='heading-summary'>##summary##</div>
-      <div class='fd-comment'>##comment##</div>
-      <div class='fd-contract'>##contract##</div>
+      ##summary##
+      ##comment##
+      ##contract##
       ##redefines##
       """, Map.of(
       "title",     f.isUniverse() ? lm.name() : htmlEncodedBasename(f), // short version of title for nav-title
@@ -715,10 +726,20 @@ class Html extends ANY
         API-Documentation: module \
         <code class="fd-module-name">""" + lm.name() + "</code>"
         : anchorTags(f),
-      "summary",   f.isUniverse() ? "" : summary(f),
-      "comment",   commentHtml(f, f, false),
-      "contract",  contractOf(f),
+      "summary",   f.isUniverse() ? "" : wrapIfPresent("heading-summary", summary(f)),
+      "comment",   wrapIfPresent("fd-comment", commentHtml(f, f, false)),
+      "contract",  wrapIfPresent("fd-contract", contractOf(f)),
       "redefines", redefines(f, f)));
+  }
+
+
+  /**
+   * Wrap the HTML in a div with the given CSS class, or return an empty
+   * string if the content is blank.
+   */
+  private static String wrapIfPresent(String cssClass, String content)
+  {
+    return content.isBlank() ? "" : "<div class='" + cssClass + "'>" + content + "</div>";
   }
 
 
@@ -755,14 +776,15 @@ class Html extends ANY
       .filter(t->t.snd != null && startsWithKeyword(keyword, t.snd.sourceText()))
       // Keep applicable contracts even when their origins cannot be referenced.
       .map(t->(t.fst != null && canReference(t.fst)
-                ? "<br>Inherited from <span class=fd-fname>" + relativeAnchor(t.fst, af) + "</span><br>" : "")
-                + "<div class=fz-code><pre>" + contractSrc(t.snd)
-                + "</pre></div>")
+                 ? "<p class='fd-contract-origin'>Inherited from <span class='fd-fname'>"
+                   + relativeAnchor(t.fst, af) + "</span></p>" : "")
+                 + "<pre class='fz-code'><code>" + escapePreformattedText(contractSrc(t.snd))
+                 + "</code></pre>")
       .collect(Collectors.joining());
 
     return res.isBlank() ? "" : fillTemplate("""
       <details class="cursor-pointer" open>
-        <summary><span class=fd-contract-title>##title##</span></summary>
+        <summary class="fd-contract-title">##title##</summary>
         ##content##
       </details>
       """, Map.of(
@@ -845,7 +867,7 @@ class Html extends ANY
         //   {
         //     say_err("Warning: No comment found for " + af.qualifiedNameHuman());
         //   }
-        
+
         return af.redefines().stream()
           .map(origin -> commentHtml(origin, relativeTo, true))
           .collect(Collectors.joining());
@@ -979,6 +1001,11 @@ class Html extends ANY
    */
   static String processComment(String name, String s)
   {
+    if (s.isBlank())
+      {
+        return "";
+      }
+
     var codeNo = new Integer[]{0};
     var codeLines = new ArrayList<String>();
     var resultLines = new ArrayList<String>();
@@ -1043,10 +1070,16 @@ class Html extends ANY
         resultLines.add(fillTemplate(RUNCODE_BOX_HTML, Map.of(
           "id", id,
           "rows", Integer.toString(Math.max(3, codeLines.size())),
-          "code", code.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))));
+          "code", escapePreformattedText(code))));
         codeLines.clear();
         codeNo[0]++;
       }
+  }
+
+
+  private static String escapePreformattedText(String text)
+  {
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
   }
 
 
@@ -1126,6 +1159,7 @@ class Html extends ANY
         <title>##name## | Fuzion Docs</title>
         <link rel="icon" sizes="32x32" href="##root##32.png">
         <link rel="stylesheet" type="text/css" href="##root##style.css" />
+        <link rel="stylesheet" type="text/css" href="##root##standalone.css" />
         <script defer src="##root##ace.js"></script>
         <script defer src="##root##ace-mode-fuzion.js"></script>
         <script defer src="##root##standalone.js"></script>
@@ -1140,13 +1174,12 @@ class Html extends ANY
 
 
   /**
-   * the unique id used in html for feature af
-   * @param f
-   * @return
+   * Build the feature's HTML anchor ID from its qualified name and argument
+   * count, converting non-ASCII code points to {@code U+} notation before encoding.
    */
   private static String htmlID(AbstractFeature f)
   {
-    return urlEncode(f.qualifiedNameHuman() + "_" + f.arguments().size());
+    return urlEncode(Docs.escapeNonAscii(f.qualifiedNameHuman() + "_" + f.arguments().size()));
   }
 
 
@@ -1165,17 +1198,11 @@ class Html extends ANY
 
 
   /**
-   * url encode this string
-   * @param s
-   * @return
+   * URL-encode a prepared path segment or anchor string using UTF-8.
    */
   private static String urlEncode(String s)
   {
-    var tmp = Docs.nonAsciiPattern
-      .matcher(s)
-      .replaceAll(match ->String.format("U+%04X", match.group().codePointAt(0)));
-    return URLEncoder
-      .encode(tmp, StandardCharsets.UTF_8);
+    return URLEncoder.encode(s, StandardCharsets.UTF_8);
   }
 
   /**
@@ -1284,6 +1311,9 @@ class Html extends ANY
     return config.docsRoot() + "/" + module.name() + featureAbsoluteURL0(f) + "/";
   }
 
+  /**
+   * Build the URL path after the module name, encoding each feature segment.
+   */
   private static String featureAbsoluteURL0(AbstractFeature f)
   {
     if (f.isUniverse())
@@ -1297,7 +1327,7 @@ class Html extends ANY
     else
       {
         String prefix = f.outer().isCotype() ? "type.": "";
-        return featureAbsoluteURL0(f.outer()) + "/" + prefix + urlEncode(f.featureName().toString());
+        return featureAbsoluteURL0(f.outer()) + "/" + prefix + urlEncode(Docs.featurePathSegment(f));
       }
   }
 
@@ -1358,6 +1388,31 @@ class Html extends ANY
       ? navigationBareHTML  // cached navigation if absolute URLs are used
       : navigationModules(relativeTo) + "\n<ul class=\"fd-nav-tree white-space-no-wrap\">"
         + navigationFeatures(java.util.List.of(start), relativeTo) + "\n</ul>";
+  }
+
+
+  private static String sidebar(String navigation)
+  {
+    return fillTemplate("""
+      <div class="sidenav">
+        <button
+          type="button"
+          class="toggle-nav"
+          aria-expanded="false"
+          aria-controls="sidenav"
+          aria-label="Toggle navigation"
+          onclick="
+            const nav = document.getElementById(this.getAttribute('aria-controls'));
+            const hidden = nav.hidden;
+            nav.hidden = !hidden;
+            this.textContent = hidden ? '«' : '»';
+            this.setAttribute('aria-expanded', hidden);
+          "
+        >
+          »
+        </button>
+        <nav id="sidenav" hidden>##navigation##</nav>
+      </div>""".indent(4), Map.of("navigation", navigation));
   }
 
 
@@ -1471,24 +1526,7 @@ class Html extends ANY
       fillTemplate("""
           <!-- GENERATED BY FZDOCS -->
           <div class='fd'>
-            <div class="sidenav" id="sidenav">
-              <button
-                class="toggle-nav"
-                aria-expanded="false"
-                aria-controls="sidenav"
-                aria-label="Toggle navigation"
-                onclick="
-                  const nav = document.querySelector('.fd .sidenav nav');
-                  const hidden = nav.hidden;
-                  nav.hidden = !hidden;
-                  this.textContent = hidden ? '«' : '»';
-                  this.setAttribute('aria-expanded', hidden);
-                "
-              >
-                »
-              </button>
-              <nav hidden>##navigation##</nav>
-            </div>
+        ##sidebar##
             <div class="container">
               <section>##heading##</section>
               <section>
@@ -1501,7 +1539,7 @@ class Html extends ANY
         """, Map.of(
           "heading",    headingSection(af),
           "main",       toggleFeatureDetails + main,
-          "navigation", navigation(lm.universe(), af),
+          "sidebar",    sidebar(navigation(lm.universe(), af)),
           "expand_btn", config.ignoreVisibility()
                           ? """
                             <button onclick="
@@ -1529,30 +1567,11 @@ class Html extends ANY
     modPage.append(fillTemplate("""
       <!-- GENERATED BY FZDOCS -->
       <div class="fd">
-      <div class="sidenav" id="sidenav">
-        <button
-        class="toggle-nav"
-        aria-expanded="false"
-        aria-controls="sidenav"
-        aria-label="Toggle navigation"
-        onclick="
-          const nav = document.querySelector('.fd .sidenav nav');
-          const hidden = nav.hidden;
-          nav.hidden = !hidden;
-          this.textContent = hidden ? '«' : '»';
-          this.setAttribute('aria-expanded', hidden);
-        "
-        >
-          »
-        </button>
-        <nav hidden>##navigation##</nav>
-      </div>
+      ##sidebar##
       <div class="container">
-        <section><h1 hidden>Library Modules</h1><h1>Fuzion Library Modules</h1>
-          <div class='fd-comment'></div>
-        </section>
+        <section><h1 hidden>Library Modules</h1><h1>Fuzion Library Modules</h1></section>
         <section>
-      """, Map.of("navigation", navigationModules(null))));
+      """, Map.of("sidebar", sidebar(navigationModules(null)))));
 
     for (LibraryModule mod : libModules)
       {
@@ -1561,7 +1580,7 @@ class Html extends ANY
             <summary>
               <span class="overflow-wrap-break-word fz-code fd-signature">
                 <a class="fd-feature font-weight-600 ml-2" href="##url##">##name##</a>
-                <a class="fd-anchor-sign mr-2" href="###name##">¶</a>
+                <a class="fd-anchor-sign mr-2" href="###name##">#</a>
               </span>
             </summary>
           </details>

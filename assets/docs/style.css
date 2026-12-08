@@ -78,6 +78,7 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
 
 .fd-src-link{
   align-self: start;
+  color: inherit;
 }
 
 .fd-signature{
@@ -228,10 +229,6 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
   padding: 1em;
 }
 
-.fd-comment:empty{
-  display: none;
-}
-
 .fd details{
   /* Extra left space accommodates the disclosure marker. */
   margin: 1em 0 1em 2em;
@@ -250,6 +247,16 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
 
 .fd details p{
   margin-top: 1em;
+}
+
+.fd .fd-contract-origin,
+.fd .fd-redefines{
+  margin-bottom: 0;
+}
+
+.fd-contract-origin + pre,
+.fd-redefines + ul{
+  margin-top: .5em;
 }
 
 .fd summary{
@@ -271,13 +278,15 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
   border: 0;
 }
 
-/* Only feature-list entries need a permalink. */
+/* Hide the anchor link in the page heading section. */
 .heading-summary .fd-anchor-sign {
   display: none;
 }
 
 .fd summary:hover .fd-anchor-sign,
-.fd summary:focus-within .fd-anchor-sign {
+.fd summary:focus-within .fd-anchor-sign,
+.fd .f-category:hover .fd-anchor-sign,
+.fd .f-category:focus-within .fd-anchor-sign {
   position: static;
   width: auto;
   height: auto;

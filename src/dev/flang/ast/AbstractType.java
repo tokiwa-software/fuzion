@@ -2896,7 +2896,7 @@ there is no common super type of the two types (Types.t_ERROR)
    */
   public List<AbstractType> actualGenerics(List<AbstractType> generics, List<AbstractCall> inh)
   {
-    return replaceGenerics(AbstractFeature.handDownListThroughInheritsCalls(generics, inh))
+    return replaceGenerics(generics)
       // Replace any {@code a.this.type} actual generics by the actual outer clazz:
       .map(t -> handDownAndReplaceThisType(t, NO_SELECT, null, inh));
   }
