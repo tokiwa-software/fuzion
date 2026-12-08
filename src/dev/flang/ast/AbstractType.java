@@ -2330,8 +2330,7 @@ there is no common super type of the two types (Types.t_ERROR)
           {
             var res = outerToString(humanReadable)
                   + (isRef() != feature().isRef() ? (isRef() ? "ref " : "value ") : "")
-                  + featureName(humanReadable)
-                  + (feature().isCotype() ? ".type" : "");
+                  + featureName(humanReadable);
             // skip first generic 'RELAY#TYPE' for types of type features.
             for (var g : generics().drop(feature().isCotype() ? 1 : 0))
               {
