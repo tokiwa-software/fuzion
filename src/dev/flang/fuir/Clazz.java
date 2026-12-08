@@ -464,7 +464,7 @@ class Clazz extends ANY implements Comparable<Clazz>
         for (var inh_call : feature().inherits())
           {
             var pt = inh_call.type();
-            var t0 = handDown(pt, AbstractCall.NO_CALLS);
+            var t0 = handDown(pt);
             var pc = _fuir.clazz(t0);
 
             if (!result.contains(pc))
@@ -1441,7 +1441,7 @@ class Clazz extends ANY implements Comparable<Clazz>
     if (PRECONDITIONS) require
       (feature().isTypeParameter());
 
-    return _fuir.clazz(handDown(feature().asParametricType(), new List<>()));
+    return _fuir.clazz(handDown(feature().asParametricType()));
   }
 
 
@@ -1477,7 +1477,7 @@ class Clazz extends ANY implements Comparable<Clazz>
       ? _type.replaceGenericsAndOuter(_type.generics(), _type.outer().asRef())
       : _type;
 
-    var t1 = tt.handDownAndReplaceThisType(t, select, foundRef, inh);
+    var t1 = tt.handDown(t, select, foundRef, inh);
 
     var res = _fuir.clazz(t1);
 
@@ -1489,8 +1489,6 @@ class Clazz extends ANY implements Comparable<Clazz>
   }
 
 
-
-
   /**
    * Convenience version of {@code handDown} with {@code select} set to {@code NO_SELECT}. Used for
    * inlined code in inheritance for code inherited via the given inh chain.
@@ -1498,6 +1496,16 @@ class Clazz extends ANY implements Comparable<Clazz>
   AbstractType handDown(AbstractType t, List<AbstractCall> inh)
   {
     return handDown(t, FuzionConstants.NO_SELECT, inh);
+  }
+
+
+  /**
+   * Convenience version of {@code handDown} with {@code select} set to {@code NO_SELECT}
+   * and {@code inh} set to {@code AbstractCall.NO_CALLS}.
+   */
+  AbstractType handDown(AbstractType t)
+  {
+    return handDown(t, FuzionConstants.NO_SELECT, AbstractCall.NO_CALLS);
   }
 
 
