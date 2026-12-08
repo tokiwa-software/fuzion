@@ -315,7 +315,9 @@ class Clazz extends ANY implements Comparable<Clazz>
        type.feature().resultType().isOpenGeneric() != (select == NO_SELECT),
        type != Types.t_ERROR,
        // outer clazzes of fields must be values
-       outer == null || outer.isValue() || !type.feature().isField());
+       outer == null || outer.isValue() || !type.feature().isField(),
+       // should already be replaced by openTypesFeature
+       !type.feature().isOpenTypeParameter());
 
     _fuir = fuir;
     _select = select;
