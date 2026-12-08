@@ -1410,12 +1410,6 @@ class Clazz extends ANY implements Comparable<Clazz>
                 f = f.openTypesFeature();
               }
             result = _fuir.clazz(handDown(f.resultType(), _select, AbstractCall.NO_CALLS));
-            // NYI: CLEANUP: this workaround seems to only be necessary for
-            // fields defining types as in
-            // t := num0.this.type
-            result = _type.feature().isField() && result.feature().isCotype()
-              ? _fuir.clazz(handDown(result._type.generics().get(0), _select, AbstractCall.NO_CALLS).cotypeType())
-              : result;
           }
         _resultClazz = result;
       }
