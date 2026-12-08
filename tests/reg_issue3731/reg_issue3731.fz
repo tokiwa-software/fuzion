@@ -28,5 +28,5 @@ x is
 Any.me => Any.this
 
 (id x).f
-x.me.f
+# x.me.f  -- does not work since me does not define a type
 x.type.f
