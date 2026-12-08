@@ -309,11 +309,17 @@ public abstract class AbstractCall extends Expr
                                              AbstractType t,
                                              BiConsumer<AbstractType, AbstractType> foundRef)
   {
+    var tt = target().type();
     var t0 = calledFeature() == Types.f_ERROR ? Types.t_ERROR : t;
-    var t1 = t0 == Types.t_ERROR              ? Types.t_ERROR : calledFeature().outer().handDownToType(t0, target().type().selfOrConstraint(context));
+    var t1 = t0 == Types.t_ERROR              ? Types.t_ERROR : calledFeature().outer().handDownToType(t0, tt.selfOrConstraint());
     var t2 = t1 == Types.t_ERROR              ? Types.t_ERROR : replace_type_parameter_used_for_relay_type_in_cotype(t1, target());
-    var t3 = t2 == Types.t_ERROR              ? Types.t_ERROR : adjustThisTypeForTarget(context, t2, calledFeature(), target().type(), foundRef);  // NYI: CLEANUP: try to use handDownAndApply
-    var t4 = t3 == Types.t_ERROR              ? Types.t_ERROR : t3.applyTypePars(target().type());
+    // NYI: CLEANUP: try to use handDownAndApply,
+    // NYI: BUG: without calledFeature().isOuterRef() replacement currently goes too far in e.g. Any.dynamic_apply
+    var t3 = t2 == Types.t_ERROR              ? Types.t_ERROR
+                                              : (calledFeature().isOuterRef()
+                                                   ? t2
+                                                   : t2.replace_this_type_by_actual_outer(ResolvedNormalType.newType(calledFeature().selfType(), tt), foundRef, context));
+    var t4 = t3 == Types.t_ERROR              ? Types.t_ERROR : t3.applyTypePars(tt);
 
     if (POSTCONDITIONS) ensure
       (t4 != null);
@@ -382,43 +388,6 @@ public abstract class AbstractCall extends Expr
     return tpt != null
       ? t.replace_type_parameter_used_for_relay_type_in_cotype(target.type().feature(), tpt)
       : t;
-  }
-
-
-  /**
-   * Replace occurrences of this.type in formal arg or result type depending on
-   * the target of the call.
-   *
-   * @param context the source code context where this Call is used
-   *
-   * @param t the formal type to be adjusted.
-   *
-   * @param cf the called feature
-   *
-   * @param tt the call targets type
-   *
-   * @param foundRef a consumer that will be called for all the this-types found
-   * together with the ref type they are replaced with.  May be null.  This will
-   * be used to check for AstErrors.illegalOuterRefTypeInCall.
-   *
-   * @return a type derived from t where {@code this.type} is replaced by actual types
-   * from the call's target where this is possible.
-   */
-  private static AbstractType adjustThisTypeForTarget(Context context, AbstractType t, AbstractFeature cf, AbstractType tt, BiConsumer<AbstractType, AbstractType> foundRef)
-  {
-    if (!cf.isOuterRef())
-      {
-        var declF = cf.outer();
-        if (!tt.isParametricType() && declF != tt.feature())
-          {
-            var heir = tt.feature();
-            t = t.replace_inherited_this_type(declF, heir, foundRef);
-          }
-        var inner = ResolvedNormalType.newType(cf.selfType(),
-                                               tt);
-        t = t.replace_this_type_by_actual_outer(inner, foundRef, context);
-      }
-    return t;
   }
 
 
