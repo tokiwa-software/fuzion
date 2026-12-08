@@ -1395,7 +1395,7 @@ class Clazz extends ANY implements Comparable<Clazz>
           }
         else if (f.isTypeParameter() && !f.isOpenTypeParameter())
           {
-            result = _fuir.clazz(typeParameterActualType()._type.cotypeType());
+            result = _fuir.clazz(handDown(feature().asParametricType(), AbstractCall.NO_CALLS).cotypeType());
           }
         else if (f  == Types.resolved.f_type_as_value                          ||
                  of == Types.resolved.f_type_as_value && f == of.resultField()   )
@@ -1426,22 +1426,6 @@ class Clazz extends ANY implements Comparable<Clazz>
       (feature().isCotype());
 
     return _type.generics().get(0).toString(true);
-  }
-
-
-  /**
-   * For a type parameter, return the clazz of the actual type.
-   *
-   * Example:
-   *
-   * For {@code (Types.get (array f64)).T} this results in {@code array f64}.
-   */
-  Clazz typeParameterActualType()
-  {
-    if (PRECONDITIONS) require
-      (feature().isTypeParameter());
-
-    return _fuir.clazz(handDown(feature().asParametricType(), new List<>()));
   }
 
 
