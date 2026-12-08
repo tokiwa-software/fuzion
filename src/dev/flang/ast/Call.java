@@ -2074,13 +2074,8 @@ public class Call extends AbstractCall
         var i = f.typeParameterIndex();
         if (!f.isOpenTypeParameter() && i < _generics.size())
           {
-            var g = _generics.get(i);
+            var g = _generics.get(i).selfOrConstraint(context);
             var c = adjustTypeForTarget(res, context, f.constraint(), null);  // constraint with actual generics replaced, see #7415
-
-            if (g.isParametricType())
-              {
-                g = g.typeParameter().constraint();
-              }
             var p = _originalGenerics.size() > i ? _originalGenerics.get(i) : null;
             inferGeneric(res, context, c, true, g, p != null ? p.pos() : pos(), conflict, foundAt, -1);
           }
