@@ -1770,6 +1770,30 @@ there is no common super type of the two types (Types.t_ERROR)
 
 
   /**
+   * NYI: CLEANUP: we should maybe have replaced those RELAY#TYPES by cotype-this-types already?
+   *
+   * @param tt the target type.
+   */
+  AbstractType replace_relay_type_by_parametric_target_type(AbstractType tt)
+  {
+    if (PRECONDITIONS) require
+      (tt != null);
+
+    while (tt != null && !tt.isParametricType())
+      {
+        tt = tt.isPlainType() ? tt.outer() : null;
+      }
+    var target_type = tt;
+    return target_type == null
+      ? this
+      : replaceType
+        // t is e.g. property.hashable.type.RELAY#TYPE, which is equal to TT
+        (t -> t.isRelayType(),
+         t -> target_type);
+  }
+
+
+  /**
    * This must be called on a call result type to replace {@code this.type} used in
    * the result type by the actual type dictated by the target of the call
    *
@@ -1809,9 +1833,6 @@ there is no common super type of the two types (Types.t_ERROR)
         var target_type = tt;
         result = result.replaceType
           (t ->
-              // we have a type parameter TT.THIS#TYPE, which is equal to TT
-              t.isRelayType() && target_type.isParametricType()
-              ||
               // we have abc.this.type with tt inheriting from abc, so use tt
               t.isThisType() && (!target_type.isParametricType() && target_type.feature().inheritsFrom(t.feature())
                               ||

@@ -416,7 +416,8 @@ public abstract class AbstractCall extends Expr
           }
         var inner = ResolvedNormalType.newType(cf.selfType(),
                                                tt);
-        t = t.replace_this_type_by_actual_outer(inner, foundRef, context);
+        t = t.replace_this_type_by_actual_outer(inner, foundRef, context)
+             .replace_relay_type_by_parametric_target_type(tt);
       }
     return t;
   }
