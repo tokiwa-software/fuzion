@@ -129,14 +129,11 @@ public class AstErrors extends ANY
 
     return sbn(f.baseNameHuman() + " : " + f.constraint());
   }
-  static String slbn(List<FeatureName> l)
+  static String slbn(Set<AbstractFeature> features)
   {
-    var sl = new List<String>();
-    for (var fn : l)
-      {
-        sl.add(sbnf(fn));
-      }
-    return sl.toString();
+    return features.stream()
+      .map(f -> sbnf(f.featureName()))
+      .collect(Collectors.joining(", "));
   }
   protected static String s(AbstractType t)
   {
@@ -147,14 +144,9 @@ public class AstErrors extends ANY
     return st(rt instanceof RefType ? "ref" // since RefType is the default, toString() is ""
                                     : rt.toString());
   }
-  static String slg(List<AbstractFeature> g)
+  static String slg(List<AbstractFeature> args)
   {
-    var sl = new List<String>();
-    for (var e : g)
-      {
-        sl.add(sbnf(e));
-      }
-    return sl.toString();
+    return args.toString("", ", ", "", AstErrors::sbnf);
   }
   static String s(FormalGenerics fg)
   {
@@ -216,11 +208,16 @@ public class AstErrors extends ANY
    */
   static String sc(List<FeatureAndOuter> candidates, boolean addArgCallHint)
   {
-    return candidates.stream().map(c -> (candidates.size() > 1 ? "• " : "") + sbn(c._feature.baseName()) + " " + argCountStr(c._feature)
-                                        + " at " + c._feature.pos().show() + (Terminal.ENABLED ? "" : "\n")
-                                        + (addArgCallHint ? callableArgCountMsg(c._feature) + "\n\n" : ""))
-      .collect(List.collector())
-      .toString(candidates.size() > 1 ? "one of the features\n" : "the feature ", "", "");
+    var multiple = candidates.size() > 1;
+    return (multiple ? "one of the features\n" : "the feature ") +
+      candidates.toString(fo ->
+        {
+          var f = fo._feature;
+          return (multiple ? "• " : "") +
+            sbn(f.baseName()) + " " + argCountStr(f) +
+            " at " + f.pos().show() + (Terminal.ENABLED ? "" : "\n") +
+            (addArgCallHint ? callableArgCountMsg(f) + "\n\n" : "");
+        });
   }
 
   private static String argCountStr(AbstractFeature f)
@@ -228,18 +225,12 @@ public class AstErrors extends ANY
     var msg = new List<String>();
     var ta = f.explicitOrOpenTypeParameters();
     var va = f.valueArguments();
-    var typeCount  = ta.size();
-    var valueCount = va.size();
-    String open = null;
-    if (typeCount > 0 && f.typeArguments().getLast().isOpenTypeParameter())
-      {
-        typeCount--;
-        open = "one open type parameter";
-      }
-    if (typeCount > 0 ) { msg.add(StringHelpers.typeParametersString( typeCount ) + " " + ta.take(typeCount).map2(a->a.baseName()).toString("", " ", "")); }
-    if (open != null  ) { msg.add(open + " " + ta.getLast().featureName()); }
-    if (valueCount > 0) { msg.add(StringHelpers.valueArgumentsString(valueCount) + " " + va                .map2(a->a.baseName()).toString("", " ", "")); }
-    return msg.size() == 0 ? "(no arguments)" :  msg.toString("(", ", ", ")");
+    var hasOpenTypeParameter = !ta.isEmpty() && f.typeArguments().getLast().isOpenTypeParameter();
+    var typeCount = ta.size() - (hasOpenTypeParameter ? 1 : 0);
+    if (typeCount > 0)        { msg.add(StringHelpers.typeParametersString(typeCount) + " " + ta.take(typeCount).toString("", " ", "", AbstractFeature::baseName)); }
+    if (hasOpenTypeParameter) { msg.add("one open type parameter " + ta.getLast().featureName()); }
+    if (!va.isEmpty())        { msg.add(StringHelpers.valueArgumentsString(va.size()) + " " + va.toString("", " ", "", AbstractFeature::baseName)); }
+    return msg.isEmpty() ? "(no arguments)" : msg.toString("(", ", ", ")");
   }
 
   private static String callableArgCountMsg(AbstractFeature f)
@@ -247,8 +238,8 @@ public class AstErrors extends ANY
     var args         = f.explicitArguments();
     var typeArgs     = f.explicitOrOpenTypeParameters();
     var typeArgCount = typeArgs.size();
-    var argsStr      = args    .map2(a->sbnf(a)).toString("", ", ", "");
-    var tArgsStr     = typeArgs.map2(a->sbnf(a)).toString("", ", ", "");
+    var argsStr      = slg(args);
+    var tArgsStr     = slg(typeArgs);
     return "To call " + sbn(f.baseName())
       + (args.isEmpty()
           ? ", you must not provide arguments."
@@ -2361,26 +2352,26 @@ public class AstErrors extends ANY
     );
   }
 
-  public static void argTypeMoreRestrictiveVisibility(Feature f, AbstractFeature arg, Set<AbstractFeature> s)
+  public static void argTypeMoreRestrictiveVisibility(Feature f, AbstractFeature arg, Set<AbstractFeature> features)
   {
     error(f.pos(), "Argument types or any of its generics have more restrictive visibility than feature.",
-      "To solve this, increase the visibility of " + slbn(s.stream().map(x -> x.featureName()).collect(List.collector())) +
+      "To solve this, increase the visibility of " + slbn(features) +
       " or specify a different type for the argument " + sbnf(arg) + "."
     );
   }
 
-  public static void resultTypeMoreRestrictiveVisibility(Feature f, Set<AbstractFeature> s)
+  public static void resultTypeMoreRestrictiveVisibility(Feature f, Set<AbstractFeature> features)
   {
     error(f.pos(), "Result type or any of its generics have more restrictive visibility than feature.",
-      "To solve this, increase the visibility of " + slbn(s.stream().map(x -> x.featureName()).collect(List.collector())) +
+      "To solve this, increase the visibility of " + slbn(features) +
       " or specify a different return type."
     );
   }
 
-  public static void constraintMoreRestrictiveVisibility(AbstractFeature f, Set<AbstractFeature> s)
+  public static void constraintMoreRestrictiveVisibility(AbstractFeature f, Set<AbstractFeature> features)
   {
     error(f.pos(), "Type parameter constraint or any of its generics have more restrictive visibility than feature.",
-      "To solve this, increase the visibility of " + slbn(s.stream().map(x -> x.featureName()).collect(List.collector())) +
+      "To solve this, increase the visibility of " + slbn(features) +
       " or specify a different type parameter constraint."
     );
   }
