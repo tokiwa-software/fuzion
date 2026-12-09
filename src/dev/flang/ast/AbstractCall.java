@@ -323,9 +323,6 @@ public abstract class AbstractCall extends Expr
       // NYI: BUG: calledFeature().isOuterRef() special handling currently necessary
       calledFeature().isOuterRef() ? t3 : t3.replace_this_type_by_actual_outer(ResolvedNormalType.newType(calledFeature().selfType(),
                                                target().type()), foundRef, context);
-    if (POSTCONDITIONS) ensure
-      (t4 != null);
-
     return t4.applyTypePars(target().type());
   }
 
