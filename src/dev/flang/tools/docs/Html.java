@@ -528,7 +528,7 @@ class Html extends ANY
    */
   private String redefines(AbstractFeature af, AbstractFeature relativeTo)
   {
-    var entries = redefines0(af, relativeTo);
+    var entries = redefines0(af, relativeTo, new TreeSet<>());
     return entries.isEmpty() ? ""
       : "<p class='fd-redefines'>redefines:</p><ul>" + entries + "</ul>";
   }
@@ -538,16 +538,18 @@ class Html extends ANY
    * Render list items for the features redefined by af.
    *
    * @param af
+   * @param seen the features already rendered in this list
    * @return list of redefined features, wrapped in {@code <li>} and {@code <a>} HTML tags
    */
-  private String redefines0(AbstractFeature af, AbstractFeature relativeTo)
+  private String redefines0(AbstractFeature af, AbstractFeature relativeTo, TreeSet<AbstractFeature> seen)
   {
     return af
       .redefines()
       .stream()
       .filter(this::canReference)
+      .filter(seen::add)
       .map(f -> "<li>" + relativeAnchor(f, relativeTo) + "</li>"
-        + redefines0(f, relativeTo))
+        + redefines0(f, relativeTo, seen))
       .collect(Collectors.joining());
   }
 
