@@ -1576,9 +1576,14 @@ public class Call extends AbstractCall
   }
 
 
-  private AbstractType adjustResultType(Resolution res, Context context, AbstractType t)
+  /**
+   * @param frmlT the raw formal result type
+   *
+   * @return The formal result type of the called feature adjusted to this call.
+   */
+  private AbstractType adjustResultType(Resolution res, Context context, AbstractType frmlT)
   {
-    var t1 = t.isArtificialType()  ? t  : resolveSelect(res, context, t);
+    var t1 = frmlT.isArtificialType()  ? frmlT  : resolveSelect(res, context, frmlT);
     var t2 = t1.isArtificialType() ? t1 : adjustType(res, context, t1, (from,to) ->
       AstErrors.illegalOuterRefTypeInCall(this, false, calledFeature(), t1, from, to));
     var t3 = t2 == null || t2.isArtificialType() ? t2 : adjustResultTypeForCalledFeature(res, context, t2);
