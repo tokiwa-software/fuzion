@@ -2020,7 +2020,7 @@ there is no common super type of the two types (Types.t_ERROR)
    *
    * @return the inherited type.
    */
-  public AbstractType replace_inherited_this_type(AbstractFeature declF, AbstractFeature heir, BiConsumer<AbstractType, AbstractType> foundRef)
+  AbstractType replace_inherited_this_type(AbstractFeature declF, AbstractFeature heir, BiConsumer<AbstractType, AbstractType> foundRef)
   {
     if (PRECONDITIONS) require
       (Errors.any() || declF == Types.f_ERROR || heir == Types.f_ERROR || heir.inheritsFrom(declF));
@@ -2807,6 +2807,7 @@ there is no common super type of the two types (Types.t_ERROR)
     // particularly it is unclear to me how the order in which
     // we do these things affects t
 
+    // NYI: why is this necessary and not just handdown?
     for (AbstractCall c : inh)
       {
         t = t.replace_inherited_this_type(c.calledFeature(), feature(), foundRef);
