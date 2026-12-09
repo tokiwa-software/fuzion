@@ -1526,7 +1526,7 @@ public abstract class AbstractFeature extends Expr implements Comparable<Abstrac
    *
    * @return the type {@code t} as seen after inheritance
    */
-  public static AbstractType handDownThroughInheritsCalls(AbstractType t, int select, List<AbstractCall> inh)
+  static AbstractType handDownThroughInheritsCalls(AbstractType t, int select, List<AbstractCall> inh)
   {
     if (PRECONDITIONS) require
       (t != null,
@@ -1594,7 +1594,7 @@ public abstract class AbstractFeature extends Expr implements Comparable<Abstrac
    * first index down to the last inheritance call within this.  Empty list in
    * case this == ancestor, null in case this does not inherit from ancestor.
    */
-  public List<AbstractCall> tryFindInheritanceChain(AbstractFeature ancestor)
+  List<AbstractCall> tryFindInheritanceChain(AbstractFeature ancestor)
   {
     List<AbstractCall> result;
     if (this == ancestor)
@@ -1632,7 +1632,7 @@ public abstract class AbstractFeature extends Expr implements Comparable<Abstrac
    * first index down to the last inheritance call within this.  Empty list in
    * case this == ancestor, never null.
    */
-  public List<AbstractCall> findInheritanceChain(AbstractFeature ancestor)
+  List<AbstractCall> findInheritanceChain(AbstractFeature ancestor)
   {
     if (PRECONDITIONS) require
       (ancestor != null,

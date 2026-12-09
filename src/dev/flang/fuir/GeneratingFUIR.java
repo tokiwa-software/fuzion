@@ -948,7 +948,7 @@ public class GeneratingFUIR extends FUIR
         // the correct t0.outer() within this clazz. see #5653 for an example
         var t1 = t0.outer().isRef()
           ? t0
-          : t0.replaceGenericsAndOuter(t0.generics(), outer._type.actualType(f.outer().thisType(false)));
+          : t0.replaceGenericsAndOuter(t0.generics(), outer.handDown(f.outer().thisType(false)));
         result = clazz(f.handDownAndApply(t1, outer._type));
         result._isNormalized = true;
       }
@@ -2178,7 +2178,7 @@ public class GeneratingFUIR extends FUIR
                     @Override public SourcePosition     pos()                  { return call.pos(); }
                     @Override public Expr               target()               { return ft; }
                     @Override public AbstractFeature    calledFeature()        { return op; }
-                    @Override public AbstractType       type()                 { return fcur.handDown(op.resultType(), AbstractCall.NO_CALLS); }
+                    @Override public AbstractType       type()                 { return fcur.handDown(op.resultType()); }
                   };
                 stack.push(() -> toStack(stack, l, replacement, dumpResult));
                 stack.push(() -> toStack(stack, l, t, true));   // we must evaluate `t` since strange code structure like #5816 could have side-effects
