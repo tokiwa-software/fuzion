@@ -21,5 +21,5 @@
 #
 # -----------------------------------------------------------------------
 
-override NAME = test_process
+override NAME = process_buffered_writer
 include ../simple.mk
