@@ -2739,14 +2739,14 @@ there is no common super type of the two types (Types.t_ERROR)
    * that is to be chosen. NO_SELECT otherwise.
    *
    */
-  public AbstractType handDownAndReplaceThisType(AbstractType t, int select, BiConsumer<AbstractType, AbstractType> foundRef, List<AbstractCall> inh)
+  public AbstractType handDown(AbstractType t, int select, BiConsumer<AbstractType, AbstractType> foundRef, List<AbstractCall> inh)
   {
     if (PRECONDITIONS) require
       (t != null,
        Errors.any() || t != Types.t_ERROR,
        Errors.any() || (t.isOpenGeneric() == (select >= 0)));
 
-    var t0 = handDown(t, select, foundRef, inh);
+    var t0 = handDownRec(t, select, foundRef, inh);
     // NYI: BUG: remove replaceThisType, should be done by handDown
     // but this types that refer to inheritance call targets are not
     // properly replaced yet as in e.g.
@@ -2800,7 +2800,7 @@ there is no common super type of the two types (Types.t_ERROR)
   /**
    * recursively handdown {@code t} to outer clazzes starting at {@code this}.
    */
-  private AbstractType handDown(AbstractType t, int select, BiConsumer<AbstractType, AbstractType> foundRef,
+  private AbstractType handDownRec(AbstractType t, int select, BiConsumer<AbstractType, AbstractType> foundRef,
     List<AbstractCall> inh)
   {
     // NYI: UNDER DEVELOPMENT: this code needs documentation / motivation
@@ -2816,7 +2816,7 @@ there is no common super type of the two types (Types.t_ERROR)
     // NYI: CLEANUP: unclear why this is needed?
     var t3 = t2.replace_this_type_by_actual_outer_locally(this, foundRef);
     return outer() != null
-      ? outer().handDown(t3, select, foundRef, outer().feature().findInheritanceChain(feature().outer()))
+      ? outer().handDownRec(t3, select, foundRef, outer().feature().findInheritanceChain(feature().outer()))
       : t3;
   }
 
@@ -2876,7 +2876,7 @@ there is no common super type of the two types (Types.t_ERROR)
   {
     return replaceGenerics(generics)
       // Replace any {@code a.this.type} actual generics by the actual outer clazz:
-      .map(t -> handDownAndReplaceThisType(t, NO_SELECT, null, inh));
+      .map(t -> handDown(t, NO_SELECT, null, inh));
   }
 
 
