@@ -26,3 +26,7 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
 .standalone-docs code{
   font-family: monospace;
 }
+
+:where(.standalone-docs) a:active{
+  color: #44f;
+}
