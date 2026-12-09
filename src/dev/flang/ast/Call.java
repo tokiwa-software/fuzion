@@ -1541,31 +1541,6 @@ public class Call extends AbstractCall
 
 
   /**
-   * Returns the effective result type, i.e. for (open) type par the constraint of the type.
-   *
-   * The following enables
-   * calling type feature on type parameter:
-   *
-   *  Sequence.is_sorted bool
-   *    pre
-   *      T : property.orderable
-   *  =>
-   *    zip (drop 1) (T.lteq)
-   *      .fold bool.all
-   */
-  private static AbstractType effectiveResultType(Resolution res, Context context, AbstractFeature cf, boolean urgent)
-  {
-    return switch (cf.kind())
-      {
-        case OpenTypeParameter      -> cf.openTypesFeature(res).resultTypeIfPresentUrgent(res, urgent);
-        case ExplicitTypeParameter,
-             FreeTypeParameter      -> cf.constraint(res, context);
-        default                     -> cf.resultTypeIfPresentUrgent(res, urgent);
-      };
-  }
-
-
-  /**
    * Adjust the _raw_ result type of the
    * called feature for the call.
    *
@@ -1588,13 +1563,30 @@ public class Call extends AbstractCall
    */
   private AbstractType getResultType0(Resolution res, Context context, boolean urgent)
   {
-    var t0 = _target == null || target().type().selfOrConstraint(context).isArtificialType()
-      ? Types.t_ERROR
-      : effectiveResultType(res, context, _calledFeature, urgent);
-    var t1 = t0 == null || t0.isArtificialType() ? t0 : resolveSelect(res, context, t0);
-    var t2 = t1 == null || t1.isArtificialType() ? t1 : adjustType(res, context, t1, (from,to) ->
+    var result = switch (_calledFeature.kind())
+      {
+        case OpenTypeParameter      -> calledFeature().openTypesFeature(res).resultTypeIfPresentUrgent(res, urgent);
+        case ExplicitTypeParameter,
+             FreeTypeParameter      -> calledFeature().constraint(res, context);
+        default                     -> calledFeature().resultTypeIfPresentUrgent(res, urgent);
+      };
+    return result == null
+      ? null
+      : adjustResultType(res, context, result);
+  }
+
+
+  /**
+   * @param frmlT the raw formal result type
+   *
+   * @return The formal result type of the called feature adjusted to this call.
+   */
+  private AbstractType adjustResultType(Resolution res, Context context, AbstractType frmlT)
+  {
+    var t1 = frmlT.isArtificialType()  ? frmlT  : resolveSelect(res, context, frmlT);
+    var t2 = t1.isArtificialType() ? t1 : adjustType(res, context, t1, (from,to) ->
       AstErrors.illegalOuterRefTypeInCall(this, false, calledFeature(), t1, from, to));
-    var t3 = t2 == null || t2.isArtificialType() ? t2 : adjustResultType(res, t2, target().type(), context);
+    var t3 = t2 == null || t2.isArtificialType() ? t2 : adjustResultTypeForCalledFeature(res, context, t2);
     // NYI: CLEANUP: cleanup potential?
     return t3 == Types.t_UNDEFINED
       ? null
@@ -1688,49 +1680,31 @@ public class Call extends AbstractCall
    *
    * @param t the result type of the called feature, adjusts for select, this type, etc.
    *
-   * @param tt target type or constraint.
-   *
    * @param context the source code context where this Call is used
    */
-  private AbstractType adjustResultType(Resolution res, AbstractType t, AbstractType tt, Context context)
+  private AbstractType adjustResultTypeForCalledFeature(Resolution res, Context context, AbstractType t)
   {
+    var result = t;
     if (_calledFeature.isConstructor()       ||
         _calledFeature.isOpenTypeParameter() // calling constructor of _calledFeature.openTypesFeature().
         )
       {  /* specialize t for the target type here */
-        t = ResolvedNormalType.newType(t, tt);
+        // e.g. typeinference_negative.this.cyclic3bok instead of typeinference_negative.cyclic3bok
+        result = ResolvedNormalType.newType(t, target().type());
       }
     else if (_calledFeature.isTypeParameter())
       {
-        t = switch(t.kind())
-        {
-          case ValueType, RefType ->
-            {
-              // a type parameter's result type is the constraint's type as a type
-              // feature with actual type parameters as given to the constraint.
-              var tf = res.cotype(t.feature());
-              var tg = new List<AbstractType>(t); // the constraint type itself
-              tg.addAll(t.generics());            // followed by the generics
-              yield tf.selfType().applyTypePars(tf, tg);
-            }
-          case ThisType -> t;
-          // See AstErrors.constraintMustNotBeParametricType
-          case ParametricType -> t;
-        };
+        result = t.cotypeType(res);
       }
     else if (isTypeAsValueCall())
       {
         var typeArg = actualTypeParameters().get(0);
         // we are using `.this.type` inside a type feature, see #2295
-        t = typeArg.isRelayType()
+        result = typeArg.isRelayType()
           ? typeArg.typeParameter().outer().thisType()
           : typeArg.cotypeType(res);
       }
-    else
-      {
-        t = t.applyTypePars(calledFeature(), actualTypeParameters());
-      }
-    return t;
+    return result;
   }
 
 

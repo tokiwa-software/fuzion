@@ -340,9 +340,9 @@ public abstract class AbstractCall extends Expr
    *
    */
   AbstractType adjustType(Resolution res,
-                                    Context context,
-                                    AbstractType t,
-                                    BiConsumer<AbstractType, AbstractType> foundRef)
+                          Context context,
+                          AbstractType t,
+                          BiConsumer<AbstractType, AbstractType> foundRef)
   {
     var t0 = t  == Types.t_ERROR ? Types.t_ERROR : adjustTypeForTarget(res, context, t, foundRef);
     var t1 = t0 == Types.t_ERROR ? Types.t_ERROR : t0.applyTypePars(calledFeature(), actualTypeParameters());
