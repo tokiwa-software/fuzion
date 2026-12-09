@@ -2114,49 +2114,6 @@ there is no common super type of the two types (Types.t_ERROR)
 
 
   /**
-   * This should be called on a formal argument in call with given {@code target}.  If
-   * {@code target} is a type parameter and the formal argument type {@code this} depends on
-   * a type features {@code this.type}, then replace {@code this.type} by the type parameter
-   * {@code target}.
-   *
-   * example:
-   *
-   *   equatable is
-   *
-   *     type.equality(a, b equatable.this.type) bool is abstract
-   *
-   *   equals(T : equatable, x, y T) => T.equality x y
-   *
-   * For the call {@code T.equality x y} this will be called on the formal argument
-   * type for {@code a} (and {@code b}).
-   *
-   * The type of the formal arguments {@code a} and {@code b} is {@code equatable.this.type},
-   * which was replaced by the implicit first generic argument of
-   * {@code equatable.type}.  This method will replaced it by {@code T} in the call
-   * {@code T.equality x y}, such that actual arguments of the same type are
-   * assignment compatible to it.
-   *
-   * @param tf the type feature we are calling ({@code equatable.type} in the example
-   * above).
-   *
-   * @param tpt the type parameters type that is the target of the call ({@code T} in the example above).
-   */
-  AbstractType replace_type_parameter_used_for_relay_type_in_cotype(AbstractFeature tf, AbstractType tpt)
-  {
-    if (PRECONDITIONS) require
-      (tpt.isParametricType());
-
-    // a call of the form `T.f x` where `f` is declared as
-    // `abc.type.f(arg abc.this.type)`, so replace
-    // `abc.this.type` by `T`.
-    return replaceType(t -> t.isParametricType() &&
-                            tf.isCotype() &&
-                            t.typeParameter() == tf.arguments().get(0),
-                       t -> tpt);
-  }
-
-
-  /**
    * For any type parameter g used in this, in cases these are type parameters
    * of the origin of a type feature o, where o is f or an outer feature of f,
    * replace g by the corresponding type parameter of o.

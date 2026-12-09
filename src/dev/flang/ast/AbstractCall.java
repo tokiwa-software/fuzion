@@ -311,7 +311,7 @@ public abstract class AbstractCall extends Expr
   {
     var t0 = calledFeature() == Types.f_ERROR ? Types.t_ERROR : t;
     var t1 = t0 == Types.t_ERROR              ? Types.t_ERROR : calledFeature().outer().handDownToType(t0, target().type().selfOrConstraint(context));
-    var t2 = t1 == Types.t_ERROR              ? Types.t_ERROR : replace_type_parameter_used_for_relay_type_in_cotype(t1, target());
+    var t2 = t1 == Types.t_ERROR              ? Types.t_ERROR : t1.replace_relay_type_by_parametric_target_type(target().asTypeParameterType() != null ? target().asTypeParameterType() : target().type());
     var t3 = t2 == Types.t_ERROR              ? Types.t_ERROR : adjustThisTypeForTarget(context, t2, calledFeature(), target().type(), foundRef);  // NYI: CLEANUP: try to use handDownAndApply
     var t4 = t3 == Types.t_ERROR              ? Types.t_ERROR : t3.applyTypePars(target().type());
 
@@ -355,37 +355,6 @@ public abstract class AbstractCall extends Expr
 
 
   /**
-   * For a call {@code T.f} on a type parameter whose result type contains
-   * {@code this.type}, make sure we replace the implicit type parameter to
-   * {@code this.type}.
-   *
-   * example:
-   *
-   *   equatable is
-   *
-   *     type.equality(a, b equatable.this.type) bool is abstract
-   *
-   *   equals(T : equatable, x, y T) => T.equality x y
-   *
-   * For the call {@code T.equality x y}, we must replace the formal argument type
-   * for {@code a} (and {@code b}) by {@code T}.
-   *
-   *
-   * @param t the formal type to be adjusted
-   *
-   * @param target the target of the call
-   *
-   */
-  private static AbstractType replace_type_parameter_used_for_relay_type_in_cotype(AbstractType t, Expr target)
-  {
-    var tpt = target.asTypeParameterType();
-    return tpt != null
-      ? t.replace_type_parameter_used_for_relay_type_in_cotype(target.type().feature(), tpt)
-      : t;
-  }
-
-
-  /**
    * Replace occurrences of this.type in formal arg or result type depending on
    * the target of the call.
    *
@@ -416,8 +385,7 @@ public abstract class AbstractCall extends Expr
           }
         var inner = ResolvedNormalType.newType(cf.selfType(),
                                                tt);
-        t = t.replace_this_type_by_actual_outer(inner, foundRef, context)
-             .replace_relay_type_by_parametric_target_type(tt);
+        t = t.replace_this_type_by_actual_outer(inner, foundRef, context);
       }
     return t;
   }
