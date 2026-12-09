@@ -104,7 +104,7 @@ public abstract class Constant extends Expr
    *
    * @return this or an alternative Expr if the action performed during the
    * visit replaces this by the alternative.
-   */
+  */
   @Override
   protected Expr visit(FeatureVisitor v, AbstractFeature outer)
   {
