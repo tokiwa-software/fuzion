@@ -870,37 +870,21 @@ class Clazz extends ANY implements Comparable<Clazz>
       }
     if (innerClazz == null)
       {
-        AbstractType t = null;
         var f = fa._f;
-        if (f.isOpenTypeParameter())
-          {
-            t = f.openTypesFeature().selfType();
-          }
-        else if (f.isTypeParameter())
-          { // type parameters do not get inherited, but replaced by the actual
-            // type given in the inherits call:
-            t = f.selfType();   // e.g., {@code (Types.get T).T}
-            if (CHECKS)
-              check(Errors.any() || fa._tp.isEmpty());  // there should not be an actual type parameters to a type parameter
-          }
-        else
-          {
-            var af = findRedefinition(f);
-            if (CHECKS) check
-              (Errors.any() || af != null);
-            if (af != null)
-              {
-                t = af.thisType(true /* fixed since we specialize for `Clazz.this`, but not for outer() */)
-                      .applyTypePars(af, fa._tp);
-              }
-          }
-        if (t == null)
-          {
-            innerClazz = _fuir.error();
-          }
-        else
-          {
-            t = _type.actualType(t);  // e.g., {@code (Types.get (array f64)).T} -> {@code array f64}
+
+        if (CHECKS) check
+          (Errors.any() || !f.isTypeParameter() || fa._tp.isEmpty());  // there should not be an actual type parameters to a type parameter
+
+        var t =
+          // call of an open type param as in test `call_open_type_parameter`
+          f.isOpenTypeParameter() ? f.openTypesFeature().selfType() :
+          // type parameters do not get inherited, but replaced by the actual
+          // type given in the inherits call:
+          f.isTypeParameter()     ? f.selfType()   // e.g., {@code (Types.get T).T}
+                                  : _type.actualType(
+                                      findRedefinition(f)
+                                        .thisType(true /* fixed since we specialize for `Clazz.this`, but not for outer() */)
+                                        .applyTypePars(findRedefinition(f), fa._tp));
 
 /*
   We have the following possibilities when calling a feature {@code f} declared in do {@code on}
@@ -994,23 +978,21 @@ class Clazz extends ANY implements Comparable<Clazz>
       - same as for normal (non-inherits) call
 
  */
-
-            var outerUnboxed = isBoxed() && !f.isConstructor() ? asValue() : this;
-            innerClazz = _fuir.clazz(outerUnboxed, t, select);
-            if (CHECKS) check
-              (innerClazz._select == select);
-            if (select < 0)
+        var outerUnboxed = isBoxed() && !f.isConstructor() ? asValue() : this;
+        innerClazz = _fuir.clazz(outerUnboxed, t, select);
+        if (CHECKS) check
+          (innerClazz._select == select);
+        if (select < 0)
+          {
+            _innerFromFuir.put(fa, innerClazz);
+            if (outerUnboxed != this)
               {
-                _innerFromFuir.put(fa, innerClazz);
-                if (outerUnboxed != this)
-                  {
-                    outerUnboxed._innerFromFuir.put(fa, innerClazz);
-                  }
+                outerUnboxed._innerFromFuir.put(fa, innerClazz);
               }
-            else
-              {
-                innerClazzes[select] = innerClazz;
-              }
+          }
+        else
+          {
+            innerClazzes[select] = innerClazz;
           }
       }
 
