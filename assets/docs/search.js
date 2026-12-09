@@ -267,7 +267,8 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
         tail.textContent = entry.signatureTail ?? '';
         const context = document.createElement('small');
         context.className = 'fd-search-module';
-        context.textContent = entry.module;
+        context.textContent = entry.inheritedFrom
+          ? `Inherited from ${entry.inheritedFrom} · ${entry.module}` : entry.module;
         link.append(args, tail, context);
         links.push(link);
         item.append(link);

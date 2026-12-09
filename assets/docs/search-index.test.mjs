@@ -54,6 +54,7 @@ test('catalogue entries point to generated pages and the bundle is complete', ()
   const entries = JSON.parse(catalogue);
   assert.ok(Array.isArray(entries) && entries.length > 0, 'Empty or invalid catalogue');
   const urls = new Set();
+  const identities = new Set();
   for (const entry of entries)
   {
     for (const key of ['name', 'qualifiedName', 'module', 'signatureArguments', 'signatureTail', 'url'])
@@ -61,7 +62,14 @@ test('catalogue entries point to generated pages and the bundle is complete', ()
       assert.equal(typeof entry[key], 'string', `Invalid ${key} in ${JSON.stringify(entry)}`);
     }
     assert.ok(entry.name && entry.qualifiedName && entry.module, 'Missing feature identity');
-    assert.ok(!urls.has(entry.url), `Duplicate search destination: ${entry.url}`);
+    if (entry.inheritedFrom !== undefined)
+      assert.ok(typeof entry.inheritedFrom === 'string' && entry.inheritedFrom, 'Invalid inherited declaration name');
+    // Different receivers can legitimately link to the same declaration page.
+    const identity = JSON.stringify([entry.qualifiedName, entry.module, entry.signatureArguments,
+      entry.signatureTail, entry.url, entry.inheritedFrom ?? '']);
+    assert.ok(!identities.has(identity), `Duplicate search entry: ${entry.qualifiedName}`);
+    identities.add(identity);
+    if (urls.has(entry.url)) continue;
     urls.add(entry.url);
     const url = new URL(entry.url, 'https://docs.invalid/');
     assert.ok(entry.url && !/^(?:[a-z][a-z0-9+.-]*:|[\\/])/i.test(entry.url) && url.origin === 'https://docs.invalid'
@@ -80,6 +88,24 @@ test('catalogue entries point to generated pages and the bundle is complete', ()
   assert.equal(read(join(bundle, 'search-index.json')), catalogue, 'Bundle contains a different catalogue');
   assert.deepEqual(gunzipSync(readFileSync(join(bundle, 'search-index.json.gz'))), Buffer.from(catalogue),
     'Compressed catalogue differs from plain JSON');
+});
+
+test('inherited members are contextual aliases, not arguments or universe extensions', () =>
+{
+  const entries = JSON.parse(read(join(root, 'search-index.json')));
+  const inherited = entries.find(e => e.qualifiedName === 'option.or_default');
+  const declaration = entries.find(e => e.qualifiedName === 'switch.or_default' && !e.inheritedFrom);
+  assert.equal(inherited?.inheritedFrom, 'switch');
+  assert.ok(declaration);
+  assert.equal(inherited.url, declaration.url);
+  assert.ok(entries.some(e => e.qualifiedName === 'String.split' && !e.inheritedFrom));
+  assert.ok(entries.some(e => e.qualifiedName === 'String.as_string' && !e.inheritedFrom));
+  const overloads = entries.filter(e => e.qualifiedName === 'option.as_string');
+  assert.ok(overloads.length >= 2 && new Set(overloads.map(e => e.url)).size === overloads.length);
+  assert.ok(!entries.some(e => e.qualifiedName === 'option.T' || e.qualifiedName === 'option.memoize'));
+  // An actual inherited member remains searchable even if a universe extension
+  // has the same basename (Sequence.min versus the applicable universe min).
+  assert.ok(entries.some(e => e.qualifiedName === 'option.min' && e.inheritedFrom === 'Sequence'));
 });
 
 // The generator writes index.html pages; do not scan retained bundles or parse

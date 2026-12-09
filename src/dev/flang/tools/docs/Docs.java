@@ -37,10 +37,10 @@ import java.nio.file.Path;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.LinkedList;
@@ -138,7 +138,7 @@ public class Docs extends ANY
     return result.append('"').toString();
   }
 
-  private record SearchEntry(String name, String qualifiedName, String module, String signatureArguments, String signatureTail, String url)
+  private record SearchEntry(String name, String qualifiedName, String module, String signatureArguments, String signatureTail, String url, String inheritedFrom)
   {
     String json()
     {
@@ -147,7 +147,8 @@ public class Docs extends ANY
         + ",\"module\":" + jsonString(module)
         + ",\"signatureArguments\":" + jsonString(signatureArguments)
         + ",\"signatureTail\":" + jsonString(signatureTail)
-        + ",\"url\":" + jsonString(url) + "}";
+        + ",\"url\":" + jsonString(url)
+        + (inheritedFrom.isEmpty() ? "" : ",\"inheritedFrom\":" + jsonString(inheritedFrom)) + "}";
     }
   }
 
@@ -531,8 +532,9 @@ public class Docs extends ANY
     String searchVersion = null;
     if (!config.noSearch())
       {
-        var searchEntries = new ArrayList<SearchEntry>();
+        var searchEntries = new HashSet<SearchEntry>();
         var searchRenderers = new HashMap<LibraryModule, Html>();
+        var receivers = new HashMap<AbstractFeature, LibraryModule>();
 
         // Collect before rendering so every page references the final bundle hash.
         for (var af : documentedFeatures.keySet())
@@ -544,16 +546,35 @@ public class Docs extends ANY
                     m -> new Html(config, documentedFeatures, universe, m, all_modules, ""));
                   searchEntries.add(new SearchEntry(af.baseNameHuman(), af.qualifiedNameHuman(),
                     module.name(), htmlTool.searchArguments(af),
-                    htmlTool.searchSignatureTail(af), htmlTool.searchURL(af)));
+                    htmlTool.searchSignatureTail(af), htmlTool.searchURL(af), ""));
+                  receivers.put(af, module);
                 });
               }
           }
+        // Finish declaration metadata first, then add receiver-specific names.
+        receivers.forEach((receiver, module) -> {
+          var htmlTool = searchRenderers.get(module);
+          for (var member : htmlTool.inheritedSearchFeatures(receiver))
+            {
+              // Only include members with a generated declaration page.
+              // The receiver supplies the searchable name; the link opens
+              // the canonical declaration.
+              if (!documentedFeatures.containsKey(member)) continue;
+              searchModule(lf(member), all_modules).ifPresent(declarationModule -> {
+                var declaration = searchRenderers.computeIfAbsent(declarationModule,
+                  m -> new Html(config, documentedFeatures, universe, m, all_modules, ""));
+                searchEntries.add(new SearchEntry(member.baseNameHuman(), htmlTool.searchQualifiedName(member, receiver),
+                  module.name(), htmlTool.searchArguments(member), htmlTool.searchSignatureTail(member),
+                  declaration.searchURL(member), member.outer().qualifiedNameHuman()));
+              });
+            }
+        });
         if (searchEntries.isEmpty())
           {
             throw new IllegalStateException("No searchable features found; refusing to publish an empty catalogue.");
           }
         var catalogue = searchEntries.stream()
-          .sorted(Comparator.comparing(SearchEntry::url))
+          .sorted(Comparator.comparing(SearchEntry::url).thenComparing(SearchEntry::qualifiedName).thenComparing(SearchEntry::json))
           .map(SearchEntry::json)
           .collect(Collectors.joining(",\n", "[\n", "\n]\n"));
         searchVersion = searchBundle(config.destination(), catalogue);

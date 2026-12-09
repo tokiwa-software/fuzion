@@ -5,6 +5,9 @@ Each entry contains `name`, `qualifiedName`, `module`, `signatureArguments` (dis
 Constructors display `is`, functions display `=>` followed by their result type, and fields display their type, following the documentation page's signature rules.
 By default, the catalogue includes visible declarations and overloads with generated pages, whether or not they have documentation comments.
 Each declaration has one canonical destination.
+Linked inherited members also appear under their receiver's qualified name, with an “Inherited from …” label and a link to the dedicated declaration page.
+Their optional `inheritedFrom` field names the declaring feature; argument/type-parameter entries and applicable-universe extensions do not get inherited aliases.
+Aliases may share a destination, and declarations rank ahead of inherited aliases when relevance is equal.
 Hidden enclosing features are excluded as well; `-ignoreVisibility` retains its usual meaning.
 Type features use the existing documentation URLs.
 

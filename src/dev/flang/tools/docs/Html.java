@@ -243,10 +243,13 @@ class Html extends ANY
    */
   private String typePrfx(AbstractFeature af)
   {
+    return isTypeMember(af) ? "<span class=\"fd-keyword\">type</span>." : "";
+  }
+
+  private boolean isTypeMember(AbstractFeature af)
+  {
     // NYI: BUG: does not show features that `Type` inherits but does not redefine as type features, see #3913
-    return af.outer() != null && (af.outer().isCotype() || af.outer() == Types.resolved.f_Type) && !af.isCotype()
-            ? "<span class=\"fd-keyword\">type</span>."
-            : "";
+    return af.outer() != null && (af.outer().isCotype() || af.outer() == Types.resolved.f_Type) && !af.isCotype();
   }
 
 
@@ -558,13 +561,14 @@ class Html extends ANY
   }
 
 
+  private record FeatureSection(String heading, String description, Collection<AbstractFeature> features, boolean filterAndSort) {}
+
   /**
-   * The summaries and the comments of the features, organized in categories
-   * @param map the features to be included in the summary
-   * @param outer the outer feature of the features in the summary
-   * @return
+   * Group the receiver's members for both page rendering and search. Applicable
+   * universe functions are added separately by the page renderer: they must not
+   * become inherited aliases.
    */
-  private String mainSection(Map<AbstractFeature.Kind, TreeSet<AbstractFeature>> map, AbstractFeature outer)
+  private java.util.List<FeatureSection> innerSections(Map<AbstractFeature.Kind, TreeSet<AbstractFeature>> map, AbstractFeature outer)
   {
     // Type Parameters
     var typeParameters = new List<AbstractFeature>();
@@ -623,6 +627,48 @@ class Html extends ANY
     // Choice Types
     var choices = map.getOrDefault(AbstractFeature.Kind.Choice, new TreeSet<AbstractFeature>());
 
+    return java.util.List.of(
+      new FeatureSection("Type Parameters",       null, explicitTypeParameters, false),
+      new FeatureSection("Open Type Parameter",   null, openTypeParameters,     false),
+      new FeatureSection("Free Type Parameters",  null, freeTypeParameters,     false),
+      new FeatureSection("Arguments",             null, functionArguments,      false),
+      new FeatureSection("Fields",                null, fields,                 false),
+      new FeatureSection("Constructors",          null, normalConstructors,     true),
+      new FeatureSection("Type Constructors",     null, typeConstructors,       true),
+      new FeatureSection("Functions",             null, normalFunctions,        true),
+      new FeatureSection("Type Features",         null, typeFeatures,           true),
+      new FeatureSection("Choice Types",          null, choices,                true));
+  }
+
+
+  private Stream<AbstractFeature> sectionFeatures(FeatureSection section)
+  {
+    var features = section.features().stream();
+    return section.filterAndSort()
+      ? features.filter(af -> af instanceof LibraryFeature lf && lf.showInMod(lm))
+          .sorted((a, b) -> a.baseName().compareToIgnoreCase(b.baseName()))
+      : features;
+  }
+
+
+  /** Search only exposes inherited members that the receiver's list links to. */
+  java.util.List<AbstractFeature> inheritedSearchFeatures(AbstractFeature outer)
+  {
+    return innerSections(documentedFeatures.get(outer), outer).stream()
+      .flatMap(this::sectionFeatures)
+      .filter(f -> hasDocumentationPage(f) && !isDeclared(f, outer))
+      .distinct().toList();
+  }
+
+
+  String searchQualifiedName(AbstractFeature f, AbstractFeature outer)
+  {
+    return outer.qualifiedNameHuman() + "." + (isTypeMember(f) ? "type." : "") + f.baseNameHuman();
+  }
+
+
+  private String mainSection(Map<AbstractFeature.Kind, TreeSet<AbstractFeature>> map, AbstractFeature outer)
+  {
     // Applicable universe features
     var univFuncDesc = "These are features in universe, that have an argument with a type constraint "
                       + "that matches this features type and can therefore be used with it.";
@@ -644,54 +690,31 @@ class Html extends ANY
                                                               && typeParam.constraint().constraintSatisfiedBy(outer.resultType())));
       }
 
-    return mainSection0("Type Parameters",              null,         explicitTypeParameters, outer, false)
-         + mainSection0("Open Type Parameter",          null,         openTypeParameters,     outer, false)
-         + mainSection0("Free Type Parameters",         null,         freeTypeParameters,     outer, false)
-         + mainSection0("Arguments",                    null,         functionArguments,      outer, false)
-         + mainSection0("Fields",                       null,         fields,                 outer, false)
-         + mainSection0("Constructors",                 null,         normalConstructors,     outer, true)
-         + mainSection0("Type Constructors",            null,         typeConstructors,       outer, true)
-         + mainSection0("Functions",                    null,         normalFunctions,        outer, true)
-         + mainSection0("Type Features",                null,         typeFeatures,           outer, true)
-         + mainSection0("Choice Types",                 null,         choices,                outer, true)
-         + mainSection0("Applicable universe features", univFuncDesc, universeFunctions,      outer, true);
+    return Stream.concat(innerSections(map, outer).stream(),
+        Stream.of(new FeatureSection("Applicable universe features", univFuncDesc, universeFunctions, true)))
+      .map(section -> mainSection0(section, outer)).collect(Collectors.joining());
   }
 
 
   /**
    * The summaries and the comments of the features
    *
-   * @param heading the title for this section
-   * @param description text block shown under the headline, can be null
-   * @param set the features to be included in the summary
+   * @param section the title, optional description, features and filtering policy
    * @param outer the outer feature of the features in the summary
-   * @param filterAndSort should features from other modules (including not having a module) be removed and the list sorted?
    * @return
    */
-  private String mainSection0(String heading, String description, Collection<AbstractFeature> set, AbstractFeature outer, boolean filterAndSort)
+  private String mainSection0(FeatureSection section, AbstractFeature outer)
   {
-    if (set == null) { return ""; }
-
-    var id = heading.replace(' ', '-');
-    heading = fillTemplate("""
+    var id = section.heading().replace(' ', '-');
+    var heading = fillTemplate("""
       <h2 class="f-category" id="##id##">##heading####permalink##</h2>
       """, Map.of(
       "id", id,
-      "heading", heading,
+      "heading", section.heading(),
       "permalink", permalink(id)));
-    description = (description != null && !description.isEmpty()) ? "<div>" + description + "</div>\n" : "";
-    var features = set.stream();
-
-    // e.g. don't filter or sort type parameters and fields
-    if (filterAndSort)
-      {
-        features = features
-                    // filter out features of other modules which do not need to be shown for this module
-                    .filter(af -> (af instanceof LibraryFeature lf ? lf.showInMod(lm) : false))
-                    .sorted((af1, af2) -> af1.baseName().compareToIgnoreCase(af2.baseName()));
-      }
-
-    var content = features.map(af ->
+    var description = section.description();
+    description = description != null && !description.isEmpty() ? "<div>" + description + "</div>\n" : "";
+    var content = sectionFeatures(section).map(af ->
       fillTemplate("""
         <details id='##id##' ##attributes##>
           <summary>##summary##</summary>

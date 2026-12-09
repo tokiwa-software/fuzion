@@ -49,6 +49,20 @@ const entries = [
 ];
 const search = createSearcher(entries);
 
+test('inherited receiver queries work while equally relevant declarations rank first', () =>
+{
+  const declaration = { name: 'or_default', qualifiedName: 'switch.or_default', url: 'switch/or_default/' };
+  const inherited = { ...declaration, qualifiedName: 'option.or_default', inheritedFrom: 'switch' };
+  const own = { name: 'or_else', qualifiedName: 'option.or_else', url: 'option/or_else/' };
+  const search = createSearcher([inherited, own, declaration]);
+  assert.equal(search('option.or_default')[0], inherited);
+  assert.equal(search('or_default')[0], declaration);
+  assert.ok(search('option.or').includes(inherited));
+  assert.ok(search('option.or').includes(own));
+  assert.equal(search('option.or_default')[0].url, declaration.url);
+  assert.equal(search('option.or_default')[0].inheritedFrom, 'switch');
+});
+
 test('qualified, short, prefix and abbreviated names find the encoder', () =>
 {
   for (const query of ['encodings.base64.encode_to_str', 'encode_to_str',

@@ -65,6 +65,10 @@ export function createSearcher(entries)
           : names.some(name => name.startsWith(lower)) ? 2 : 0;
         return tier + result.score;
       }
-    }).filter(result => result.score > 0).map(result => result.obj);
+    }).filter(result => result.score > 0)
+      // Prefer declarations only on equal relevance: a qualified receiver query
+      // must still rank its inherited member ahead of a weaker declaring name.
+      .sort((a, b) => b.score - a.score || Number(!!a.obj.inheritedFrom) - Number(!!b.obj.inheritedFrom))
+      .map(result => result.obj);
   };
 }
