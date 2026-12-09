@@ -315,7 +315,9 @@ class Clazz extends ANY implements Comparable<Clazz>
        type.feature().resultType().isOpenGeneric() != (select == NO_SELECT),
        type != Types.t_ERROR,
        // outer clazzes of fields must be values
-       outer == null || outer.isValue() || !type.feature().isField());
+       outer == null || outer.isValue() || !type.feature().isField(),
+       // should already be replaced by openTypesFeature
+       !type.feature().isOpenTypeParameter());
 
     _fuir = fuir;
     _select = select;
@@ -1376,7 +1378,8 @@ class Clazz extends ANY implements Comparable<Clazz>
   Clazz resultClazz()
   {
     if (PRECONDITIONS) require
-      (this != NO_CLAZZ);
+      (this != NO_CLAZZ,
+       !feature().isOpenTypeParameter());
 
     var result = _resultClazz;
     if (result == null)
@@ -1393,7 +1396,7 @@ class Clazz extends ANY implements Comparable<Clazz>
           {
             result = o.inheritedOuterRefClazz(o._outer, null, f, o.feature(), null);
           }
-        else if (f.isTypeParameter() && !f.isOpenTypeParameter())
+        else if (f.isTypeParameter())
           {
             result = _fuir.clazz(handDown(feature().asParametricType(), AbstractCall.NO_CALLS).cotypeType());
           }
@@ -1405,10 +1408,6 @@ class Clazz extends ANY implements Comparable<Clazz>
           }
         else
           {
-            if (f.isOpenTypeParameter())
-              {
-                f = f.openTypesFeature();
-              }
             result = _fuir.clazz(handDown(f.resultType(), _select, AbstractCall.NO_CALLS));
           }
         _resultClazz = result;
