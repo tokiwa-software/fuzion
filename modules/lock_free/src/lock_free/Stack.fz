@@ -21,14 +21,18 @@
 #
 # -----------------------------------------------------------------------
 
+#
+# NYI: CLEANUP: currently marked as ref since otherwise "Cyclic field nesting is not permitted"
+#
+Item(data T, next option (Item T)) ref is
+
 # lock-free stack using compare_and_set
 # invented by R. Kent Treiber
 #
-public stack(T : Any) : container.Stack T is
+public Stack(T : Any) ref : container.Stack T is
 
-  Item(data T, next option Item) ref is
 
-  top := AM.env.var (option Item) nil
+  top := AM.env.var (option Item T) nil
 
 
   # push an element to the stack
@@ -43,7 +47,7 @@ public stack(T : Any) : container.Stack T is
   #
   public redef pop option T =>
 
-    next (x option Item) =>
+    next (x option (Item T)) =>
       x.bind n->n.next
 
     for o := top.get
