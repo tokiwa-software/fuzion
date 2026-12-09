@@ -873,16 +873,16 @@ class Clazz extends ANY implements Comparable<Clazz>
         if (CHECKS) check
           (Errors.any() || !f.isTypeParameter() || fa._tp.isEmpty());  // there should not be an actual type parameters to a type parameter
 
-        var t = f.isOpenTypeParameter() // call of an open type param as in test `call_open_type_parameter`
-          ? f.openTypesFeature().selfType()
-          : f.isTypeParameter()
+        var t =
+          // call of an open type param as in test `call_open_type_parameter`
+          f.isOpenTypeParameter() ? f.openTypesFeature().selfType() :
           // type parameters do not get inherited, but replaced by the actual
           // type given in the inherits call:
-          ? f.selfType()   // e.g., {@code (Types.get T).T}
-          : _type.actualType(
-              findRedefinition(f)
-                .thisType(true /* fixed since we specialize for `Clazz.this`, but not for outer() */)
-                .applyTypePars(findRedefinition(f), fa._tp));
+          f.isTypeParameter()     ? f.selfType()   // e.g., {@code (Types.get T).T}
+                                  : _type.actualType(
+                                      findRedefinition(f)
+                                        .thisType(true /* fixed since we specialize for `Clazz.this`, but not for outer() */)
+                                        .applyTypePars(findRedefinition(f), fa._tp));
 
 /*
   We have the following possibilities when calling a feature {@code f} declared in do {@code on}
