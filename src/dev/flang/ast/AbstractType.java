@@ -1231,7 +1231,8 @@ NYI: UNDER DEVELOPMENT:
     if (PRECONDITIONS) require
       (isPlainType(),
        this instanceof ResolvedType,
-       feature().generics().sizeMatches(g));
+       feature().generics().sizeMatches(g),
+       Errors.any() || o.isParametricType() || o.feature().inheritsFrom(feature().outer()));
 
     return o == Types.t_ERROR || g.contains(Types.t_ERROR) ? Types.t_ERROR :
            o.isVoid()                                      ? o
