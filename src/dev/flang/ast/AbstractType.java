@@ -1896,41 +1896,6 @@ there is no common super type of the two types (Types.t_ERROR)
 
 
   /**
-   *
-   * @param tt the type feature we are calling
-   *
-   * @param foundRef a consumer that will be called for all the this-types found
-   * together with the ref type they are replaced with.  May be null.
-   */
-  private AbstractType replace_this_type_by_actual_outer_locally(AbstractType tt,
-                                                        BiConsumer<AbstractType, AbstractType> foundRef)
-  {
-    if (PRECONDITIONS) require
-      (tt.isPlainType());
-
-    return switch (kind())
-      {
-      case ParametricType -> this;
-      case RefType, ValueType -> applyToGenericsAndOuter(g -> g.replace_this_type_by_actual_outer_locally(tt, foundRef));
-      case ThisType ->
-        {
-          var result = this;
-          // we have abc.this with tt == abc, so use tt
-          if (tt.feature() == feature())
-            {
-              if (foundRef != null && tt.isRef())
-                {
-                  foundRef.accept(this, tt);
-                }
-              result = tt;
-            }
-          yield result;
-        }
-      };
-  }
-
-
-  /**
    * Check this and, recursively, all types contained in this' type parameters
    * and outer types if isRelayType() is true and the surrounding
    * type feature equals cotype.  Replace all matches by cotype's self
@@ -2813,11 +2778,9 @@ there is no common super type of the two types (Types.t_ERROR)
       }
     var t1 = AbstractFeature.handDownThroughInheritsCalls(t, select, inh);
     var t2 = t1.applyTypePars(feature(), generics(), select);
-    // NYI: CLEANUP: unclear why this is needed?
-    var t3 = t2.replace_this_type_by_actual_outer_locally(this, foundRef);
     return outer() != null
-      ? outer().handDownRec(t3, select, foundRef, outer().feature().findInheritanceChain(feature().outer()))
-      : t3;
+      ? outer().handDownRec(t2, select, foundRef, outer().feature().findInheritanceChain(feature().outer()))
+      : t2;
   }
 
 
