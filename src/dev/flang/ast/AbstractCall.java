@@ -303,6 +303,9 @@ public abstract class AbstractCall extends Expr
    * together with the ref type they are replaced with.  May be null.  This will
    * be used to check for AstErrors.illegalOuterRefTypeInCall.
    *
+   * NYI: BUG: logic too complicated any likely subtely wrong.
+   * There are three places where we replace this-types...
+   *
    */
   protected AbstractType adjustTypeForTarget(Resolution res,
                                              Context context,
@@ -323,18 +326,28 @@ public abstract class AbstractCall extends Expr
     // replace all types of RELAY#TYPE parameters by the target type
     var t2 = t1 == Types.t_ERROR              ? Types.t_ERROR : t1.replace_relay_type_by_parametric_target_type(target().asTypeParameterType() != null ? target().asTypeParameterType() : tt);
 
-    // NYI: BUG: weird special case calledFeature.isOuterRef? and weird target type?
-    // they do more or less the same?
+    // see #3731 for why this is necessary
+    //
+    //     x is
+    //       f      => say "x.f"
+    //     Any.me => Any.this
+    //     x.me.f  // result type of call me is adjusted from `Any.this` to `x.this`
+    //
     var t3 = t2 == Types.t_ERROR              ? Types.t_ERROR :
-      (calledFeature().isOuterRef() ? t2 : t2.replace_this_type_by_actual_outer(ResolvedNormalType.newType(calledFeature().selfType(), tt), foundRef, context));
+      target().type().isParametricType() ? t2 : t2.replace_inherited_this_type(calledFeature().outer(), target().type().feature(), foundRef);
+
+    // NYI: BUG: weird special case calledFeature.isOuterRef?
+    var t4 = t3 == Types.t_ERROR              ? Types.t_ERROR :
+      // NYI: BUG: weird target type: ResolvedNormalType.newType(calledFeature().selfType(), tt)
+      calledFeature().isOuterRef()       ? t3 : t3.replace_this_type_by_actual_outer(calledFeature().selfType().replaceGenericsAndOuter(calledFeature().genericsAsActuals(), tt), foundRef, context);
 
     // apply the type parameters of the target type
-    var t4 = t3 == Types.t_ERROR              ? Types.t_ERROR : t3.applyTypePars(tt);
+    var t5 = t4 == Types.t_ERROR              ? Types.t_ERROR : t4.applyTypePars(tt);
 
     if (POSTCONDITIONS) ensure
-      (t4 != null);
+      (t5 != null);
 
-    return t4;
+    return t5;
   }
 
 
