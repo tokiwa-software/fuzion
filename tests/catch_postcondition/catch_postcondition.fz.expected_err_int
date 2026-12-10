@@ -324,10 +324,10 @@ fuzion.type.runtime.type.post_fault.type.instate#4 (option String) at {base.fum}
 -----------------^^^^
 instate_helper (option String) (catch_postcondition.try_post (option String)).catch#1.h.lm at <source position not available>
 
-(catch_postcondition.type.try_post.type (option String)).catch#1.type.h.type.lm.type.instate#4 (option String) at {base.fum}/effect.fz:170:10
+(catch_postcondition.type.try_post.type (option String)).catch.type.h.type.lm.type.instate#4 (option String) at {base.fum}/effect.fz:170:10
     x := instate_helper R effect.this e code def
 ---------^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-(catch_postcondition.type.try_post.type (option String)).catch#1.type.h.type.lm.type.instate#3 (option String) at {base.fum}/effect.fz:190:5
+(catch_postcondition.type.try_post.type (option String)).catch.type.h.type.lm.type.instate#3 (option String) at {base.fum}/effect.fz:190:5
     instate R e code (_ -> compile_time_panic)
 ----^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 (catch_postcondition.try_post (option String)).catch#1.h.lm.instate_self#2 (option String) at {base.fum}/effect.fz:211:5
@@ -400,10 +400,10 @@ fuzion.type.runtime.type.post_fault.type.instate#4 (option String) at {base.fum}
 -----------------^^^^
 instate_helper (option String) (catch_postcondition.try_post (option String)).catch#1.h.lm at <source position not available>
 
-(catch_postcondition.type.try_post.type (option String)).catch#1.type.h.type.lm.type.instate#4 (option String) at {base.fum}/effect.fz:170:10
+(catch_postcondition.type.try_post.type (option String)).catch.type.h.type.lm.type.instate#4 (option String) at {base.fum}/effect.fz:170:10
     x := instate_helper R effect.this e code def
 ---------^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-(catch_postcondition.type.try_post.type (option String)).catch#1.type.h.type.lm.type.instate#3 (option String) at {base.fum}/effect.fz:190:5
+(catch_postcondition.type.try_post.type (option String)).catch.type.h.type.lm.type.instate#3 (option String) at {base.fum}/effect.fz:190:5
     instate R e code (_ -> compile_time_panic)
 ----^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 (catch_postcondition.try_post (option String)).catch#1.h.lm.instate_self#2 (option String) at {base.fum}/effect.fz:211:5
@@ -493,10 +493,10 @@ fuzion.type.runtime.type.post_fault.type.instate#4 String at {base.fum}/effect.f
 -----------------^^^^
 instate_helper String (catch_postcondition.try_post String).catch#1.h.lm at <source position not available>
 
-(catch_postcondition.type.try_post.type String).catch#1.type.h.type.lm.type.instate#4 String at {base.fum}/effect.fz:170:10
+(catch_postcondition.type.try_post.type String).catch.type.h.type.lm.type.instate#4 String at {base.fum}/effect.fz:170:10
     x := instate_helper R effect.this e code def
 ---------^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-(catch_postcondition.type.try_post.type String).catch#1.type.h.type.lm.type.instate#3 String at {base.fum}/effect.fz:190:5
+(catch_postcondition.type.try_post.type String).catch.type.h.type.lm.type.instate#3 String at {base.fum}/effect.fz:190:5
     instate R e code (_ -> compile_time_panic)
 ----^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 (catch_postcondition.try_post String).catch#1.h.lm.instate_self#2 String at {base.fum}/effect.fz:211:5
@@ -561,10 +561,10 @@ fuzion.type.runtime.type.post_fault.type.instate#4 String at {base.fum}/effect.f
 -----------------^^^^
 instate_helper String (catch_postcondition.try_post String).catch#1.h.lm at <source position not available>
 
-(catch_postcondition.type.try_post.type String).catch#1.type.h.type.lm.type.instate#4 String at {base.fum}/effect.fz:170:10
+(catch_postcondition.type.try_post.type String).catch.type.h.type.lm.type.instate#4 String at {base.fum}/effect.fz:170:10
     x := instate_helper R effect.this e code def
 ---------^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-(catch_postcondition.type.try_post.type String).catch#1.type.h.type.lm.type.instate#3 String at {base.fum}/effect.fz:190:5
+(catch_postcondition.type.try_post.type String).catch.type.h.type.lm.type.instate#3 String at {base.fum}/effect.fz:190:5
     instate R e code (_ -> compile_time_panic)
 ----^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 (catch_postcondition.try_post String).catch#1.h.lm.instate_self#2 String at {base.fum}/effect.fz:211:5

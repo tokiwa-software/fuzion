@@ -2,12 +2,12 @@
 
 case1: expecting 'i32 unit f64' and `...#Open_Types<n>`
 [i32, unit, f64]
-(call_open_type_parameter.case1.x i32 unit f64)._
+(call_open_type_parameter.case1.x#1 i32 unit f64)._
 ----
 
 case2: expecting 'i32 unit f64' and `...#Open_Types<n>`
 [i32, unit, f64]
-(call_open_type_parameter.case2.x i32 unit f64)._
+(call_open_type_parameter.case2.x#1 i32 unit f64)._
 ----
 
 case3: expecting 'u16' and `Type`
@@ -23,19 +23,19 @@ case5: i64 [bool unit]
 A: i64
 Type
 [bool, unit]
-(call_open_type_parameter.case5.a i64 bool unit)._
+(call_open_type_parameter.case5.a#2 i64 bool unit)._
 a.q: i64 [bool, unit]
 case5: u32 [f32]
 A: u32
 Type
 [f32]
-(call_open_type_parameter.case5.a u32 f32)._
+(call_open_type_parameter.case5.a#2 u32 f32)._
 a.q: u32 [f32]
 case5: u8 []
 A: u8
 Type
 []
-(call_open_type_parameter.case5.a u8)._
+(call_open_type_parameter.case5.a#2 u8)._
 a.q: u8 []
 ----
 
