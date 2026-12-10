@@ -313,7 +313,15 @@ public abstract class AbstractCall extends Expr
                                              BiConsumer<AbstractType, AbstractType> foundRef)
   {
     var tt = target().type();
-    var t0 = calledFeature() == Types.f_ERROR ? Types.t_ERROR : t;
+
+    // NYI: CLEANUP: ugly that we have type of  RELAY#TYPE parameters here...
+    // replace all types of RELAY#TYPE parameters by the target type
+    var t0 = calledFeature() == Types.f_ERROR ? Types.t_ERROR : t.replace_relay_type_by_parametric_target_type(target().asTypeParameterType() != null ? target().asTypeParameterType() : tt);
+
+    // NYI: BUG: this is broken...
+    // see #5569 why this is currently necessary
+    var tt2 = ResolvedNormalType.newType(calledFeature().selfType(), tt);
+    var t1 = t0.replace_this_type_by_type_parameter_constraint_outer_level(tt2, foundRef, context);
 
     // handdown our raw type along called feature outer to the target type
     // replacing type parameters and this-types along the way
@@ -321,10 +329,7 @@ public abstract class AbstractCall extends Expr
     //     R                      =>     T
     //     numeric.this           =>     property.interval.this
     //     Monoid numeric.this    =>     Monoid i64.this
-    var t1 = t0 == Types.t_ERROR              ? Types.t_ERROR : calledFeature().outer().handDownToType(t0, tt);
-
-    // replace all types of RELAY#TYPE parameters by the target type
-    var t2 = t1 == Types.t_ERROR              ? Types.t_ERROR : t1.replace_relay_type_by_parametric_target_type(target().asTypeParameterType() != null ? target().asTypeParameterType() : tt);
+    var t2 = t1 == Types.t_ERROR              ? Types.t_ERROR : calledFeature().outer().handDownToType(t1, tt);
 
     // see #3731 for why this is necessary
     //
@@ -336,18 +341,14 @@ public abstract class AbstractCall extends Expr
     var t3 = t2 == Types.t_ERROR              ? Types.t_ERROR :
       target().type().isParametricType() ? t2 : t2.replace_inherited_this_type(calledFeature().outer(), target().type().feature(), foundRef);
 
+    // NYI: CLEANUP: why not just handDownAndApply instead of the last two steps?
+
     // NYI: BUG: weird special case calledFeature.isOuterRef?
     var t4 = t3 == Types.t_ERROR              ? Types.t_ERROR :
-      // NYI: BUG: weird target type: ResolvedNormalType.newType(calledFeature().selfType(), tt)
-      calledFeature().isOuterRef()       ? t3 : t3.replace_this_type_by_actual_outer(calledFeature().selfType().replaceGenericsAndOuter(calledFeature().genericsAsActuals(), tt), foundRef, context);
+      calledFeature().isOuterRef()       ? t3 : t3.replace_this_type_by_actual_outer(tt2, foundRef, context);
 
     // apply the type parameters of the target type
-    var t5 = t4 == Types.t_ERROR              ? Types.t_ERROR : t4.applyTypePars(tt);
-
-    if (POSTCONDITIONS) ensure
-      (t5 != null);
-
-    return t5;
+    return t4.applyTypePars(tt);
   }
 
 
