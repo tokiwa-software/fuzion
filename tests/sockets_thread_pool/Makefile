@@ -21,5 +21,5 @@
 #
 # -----------------------------------------------------------------------
 
-override NAME = sockets_test
+override NAME = sockets_thread_pool_test
 include ../simple.mk

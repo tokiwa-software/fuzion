@@ -29,7 +29,7 @@
 # Since void can never be produced, we are sure that we can use it for anything
 # we like, it fits everywhere
 #
-test_issue1274 =>
+test_issue1724 =>
 
   x1(a void) => a.this_feature_does_not_exist
   x2(a void) => a.this_feature_does_not_exist and_this_args_also_does_not

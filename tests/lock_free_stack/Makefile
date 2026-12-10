@@ -23,5 +23,5 @@
 #
 # -----------------------------------------------------------------------
 
-override NAME = test
+override NAME = lock_free_stack
 include ../simple.mk
