@@ -74,16 +74,18 @@ class Html extends ANY
   private final LibraryModule lm;
 
   private final List<LibraryModule> libModules;
+  private final String searchVersion;
 
   /**
    * the constructor taking the options
    */
-  public Html(DocsOptions config, Map<AbstractFeature, Map<AbstractFeature.Kind,TreeSet<AbstractFeature>>> documentedFeatures, AbstractFeature universe, LibraryModule lm, List<LibraryModule> libModules)
+  public Html(DocsOptions config, Map<AbstractFeature, Map<AbstractFeature.Kind,TreeSet<AbstractFeature>>> documentedFeatures, AbstractFeature universe, LibraryModule lm, List<LibraryModule> libModules, String searchVersion)
   {
     this.config = config;
     this.documentedFeatures = documentedFeatures;
     this.lm = lm;
     this.libModules = libModules;
+    this.searchVersion = searchVersion;
 
     // cache navigation if URLs absolute to webserver root are used
     navigationBareHTML = config.bare() ? navigation(universe, null) : null;
@@ -184,13 +186,13 @@ class Html extends ANY
 
 
   /**
-   * Render a type in a feature signature, with an ellipsis for open type parameters and a documentation link when available.
+   * Render a model type with an ellipsis and documentation link when applicable.
    */
-  private String signatureType(AbstractType type, AbstractFeature relativeTo)
+  private String anchorType(SignatureType type, AbstractFeature relativeTo)
   {
-    var href = type.isParametricType() ? null : featureRelativeURL(type.feature(), relativeTo);
+    var href = type.link() == null ? null : featureRelativeURL(type.link(), relativeTo);
     return signatureMarkup("fd-type",
-      htmlEncodeNbsp(type.toString(true)) + openTypeMarker(type.isOpenGeneric()), href);
+      htmlEncodeNbsp(type.name()) + openTypeMarker(type.open()), href);
   }
 
 
@@ -241,10 +243,13 @@ class Html extends ANY
    */
   private String typePrfx(AbstractFeature af)
   {
+    return isTypeMember(af) ? "<span class=\"fd-keyword\">type</span>." : "";
+  }
+
+  private boolean isTypeMember(AbstractFeature af)
+  {
     // NYI: BUG: does not show features that `Type` inherits but does not redefine as type features, see #3913
-    return af.outer() != null && (af.outer().isCotype() || af.outer() == Types.resolved.f_Type) && !af.isCotype()
-            ? "<span class=\"fd-keyword\">type</span>."
-            : "";
+    return af.outer() != null && (af.outer().isCotype() || af.outer() == Types.resolved.f_Type) && !af.isCotype();
   }
 
 
@@ -292,15 +297,17 @@ class Html extends ANY
    */
   private String signature(AbstractFeature af, AbstractFeature outer, AbstractFeature relativeTo)
   {
-    var args = arguments(af, relativeTo);
+    var model = signatureModel(af);
+    var args = arguments(model, relativeTo);
     var tail =
-      (af.isRef() ? "<span class='fd-keyword'>&nbsp;ref</span>" : "")
-      + (af.isTypeParameter() ? typeParameterConstraint(af, relativeTo) : inherited(af, relativeTo))
-      + (signatureWithArrow(af) ? "<span class='fd-keyword'>" + htmlEncodeNbsp(" => ") + "</span>"
-                                  + signatureType(af.resultType(), relativeTo)
-         : af.isConstructor()   ? "<span class='fd-keyword'>" + htmlEncodeNbsp(" is") + "</span>"
-         : af.isField()         ? "&nbsp;" + signatureType(af.resultType(), relativeTo)
-                                : "")
+      (model.ref() ? "<span class='fd-keyword'>&nbsp;ref</span>" : "")
+      + (af.isTypeParameter() ? typeParameterConstraint(signatureParameter(af), relativeTo) : inherited(af, relativeTo))
+      + switch (model.kind()) {
+          case FUNCTION -> "<span class='fd-keyword'>" + htmlEncodeNbsp(" => ") + "</span>" + anchorType(model.result(), relativeTo);
+          case CONSTRUCTOR -> "<span class='fd-keyword'>" + htmlEncodeNbsp(" is") + "</span>";
+          case FIELD -> "&nbsp;" + anchorType(model.result(), relativeTo);
+          case OTHER -> "";
+        }
       + annotateUnitType(af)
       + annotateInherited(af, outer)
       + annotateRedef(af, outer)
@@ -554,13 +561,14 @@ class Html extends ANY
   }
 
 
+  private record FeatureSection(String heading, String description, Collection<AbstractFeature> features, boolean filterAndSort) {}
+
   /**
-   * The summaries and the comments of the features, organized in categories
-   * @param map the features to be included in the summary
-   * @param outer the outer feature of the features in the summary
-   * @return
+   * Group the receiver's members for both page rendering and search. Applicable
+   * universe functions are added separately by the page renderer: they must not
+   * become inherited aliases.
    */
-  private String mainSection(Map<AbstractFeature.Kind, TreeSet<AbstractFeature>> map, AbstractFeature outer)
+  private java.util.List<FeatureSection> innerSections(Map<AbstractFeature.Kind, TreeSet<AbstractFeature>> map, AbstractFeature outer)
   {
     // Type Parameters
     var typeParameters = new List<AbstractFeature>();
@@ -619,6 +627,48 @@ class Html extends ANY
     // Choice Types
     var choices = map.getOrDefault(AbstractFeature.Kind.Choice, new TreeSet<AbstractFeature>());
 
+    return java.util.List.of(
+      new FeatureSection("Type Parameters",       null, explicitTypeParameters, false),
+      new FeatureSection("Open Type Parameter",   null, openTypeParameters,     false),
+      new FeatureSection("Free Type Parameters",  null, freeTypeParameters,     false),
+      new FeatureSection("Arguments",             null, functionArguments,      false),
+      new FeatureSection("Fields",                null, fields,                 false),
+      new FeatureSection("Constructors",          null, normalConstructors,     true),
+      new FeatureSection("Type Constructors",     null, typeConstructors,       true),
+      new FeatureSection("Functions",             null, normalFunctions,        true),
+      new FeatureSection("Type Features",         null, typeFeatures,           true),
+      new FeatureSection("Choice Types",          null, choices,                true));
+  }
+
+
+  private Stream<AbstractFeature> sectionFeatures(FeatureSection section)
+  {
+    var features = section.features().stream();
+    return section.filterAndSort()
+      ? features.filter(af -> af instanceof LibraryFeature lf && lf.showInMod(lm))
+          .sorted((a, b) -> a.baseName().compareToIgnoreCase(b.baseName()))
+      : features;
+  }
+
+
+  /** Search only exposes inherited members that the receiver's list links to. */
+  java.util.List<AbstractFeature> inheritedSearchFeatures(AbstractFeature outer)
+  {
+    return innerSections(documentedFeatures.get(outer), outer).stream()
+      .flatMap(this::sectionFeatures)
+      .filter(f -> hasDocumentationPage(f) && !isDeclared(f, outer))
+      .distinct().toList();
+  }
+
+
+  String searchQualifiedName(AbstractFeature f, AbstractFeature outer)
+  {
+    return outer.qualifiedNameHuman() + "." + (isTypeMember(f) ? "type." : "") + f.baseNameHuman();
+  }
+
+
+  private String mainSection(Map<AbstractFeature.Kind, TreeSet<AbstractFeature>> map, AbstractFeature outer)
+  {
     // Applicable universe features
     var univFuncDesc = "These are features in universe, that have an argument with a type constraint "
                       + "that matches this features type and can therefore be used with it.";
@@ -640,54 +690,31 @@ class Html extends ANY
                                                               && typeParam.constraint().constraintSatisfiedBy(outer.resultType())));
       }
 
-    return mainSection0("Type Parameters",              null,         explicitTypeParameters, outer, false)
-         + mainSection0("Open Type Parameter",          null,         openTypeParameters,     outer, false)
-         + mainSection0("Free Type Parameters",         null,         freeTypeParameters,     outer, false)
-         + mainSection0("Arguments",                    null,         functionArguments,      outer, false)
-         + mainSection0("Fields",                       null,         fields,                 outer, false)
-         + mainSection0("Constructors",                 null,         normalConstructors,     outer, true)
-         + mainSection0("Type Constructors",            null,         typeConstructors,       outer, true)
-         + mainSection0("Functions",                    null,         normalFunctions,        outer, true)
-         + mainSection0("Type Features",                null,         typeFeatures,           outer, true)
-         + mainSection0("Choice Types",                 null,         choices,                outer, true)
-         + mainSection0("Applicable universe features", univFuncDesc, universeFunctions,      outer, true);
+    return Stream.concat(innerSections(map, outer).stream(),
+        Stream.of(new FeatureSection("Applicable universe features", univFuncDesc, universeFunctions, true)))
+      .map(section -> mainSection0(section, outer)).collect(Collectors.joining());
   }
 
 
   /**
    * The summaries and the comments of the features
    *
-   * @param heading the title for this section
-   * @param description text block shown under the headline, can be null
-   * @param set the features to be included in the summary
+   * @param section the title, optional description, features and filtering policy
    * @param outer the outer feature of the features in the summary
-   * @param filterAndSort should features from other modules (including not having a module) be removed and the list sorted?
    * @return
    */
-  private String mainSection0(String heading, String description, Collection<AbstractFeature> set, AbstractFeature outer, boolean filterAndSort)
+  private String mainSection0(FeatureSection section, AbstractFeature outer)
   {
-    if (set == null) { return ""; }
-
-    var id = heading.replace(' ', '-');
-    heading = fillTemplate("""
+    var id = section.heading().replace(' ', '-');
+    var heading = fillTemplate("""
       <h2 class="f-category" id="##id##">##heading####permalink##</h2>
       """, Map.of(
       "id", id,
-      "heading", heading,
+      "heading", section.heading(),
       "permalink", permalink(id)));
-    description = (description != null && !description.isEmpty()) ? "<div>" + description + "</div>\n" : "";
-    var features = set.stream();
-
-    // e.g. don't filter or sort type parameters and fields
-    if (filterAndSort)
-      {
-        features = features
-                    // filter out features of other modules which do not need to be shown for this module
-                    .filter(af -> (af instanceof LibraryFeature lf ? lf.showInMod(lm) : false))
-                    .sorted((af1, af2) -> af1.baseName().compareToIgnoreCase(af2.baseName()));
-      }
-
-    var content = features.map(af ->
+    var description = section.description();
+    description = description != null && !description.isEmpty() ? "<div>" + description + "</div>\n" : "";
+    var content = sectionFeatures(section).map(af ->
       fillTemplate("""
         <details id='##id##' ##attributes##>
           <summary>##summary##</summary>
@@ -1143,6 +1170,15 @@ class Html extends ANY
   }
 
 
+  /** Escape a double-quoted attribute without changing spaces or adding markup. */
+  private static String htmlAttribute(String s)
+  {
+    return s.replace("&", "&amp;").replace("\"", "&quot;")
+      .replace("<", "&lt;").replace(">", "&gt;")
+      .replace("\r", "&#13;").replace("\n", "&#10;").replace("\t", "&#9;");
+  }
+
+
   /**
    * get full html with doctype, head and body
    * @param qualifiedName the human-readable qualified name
@@ -1313,6 +1349,51 @@ class Html extends ANY
     return config.docsRoot() + "/" + module.name() + featureAbsoluteURL0(f) + "/";
   }
 
+
+  /** A search destination relative to the documentation root. */
+  String searchURL(AbstractFeature f)
+  {
+    return lm.name() + featureAbsoluteURL0(f) + "/index.html";
+  }
+
+
+  /**
+   * Derive depth from the canonical URL, which already maps cotypes to their
+   * origin's directory. Include the module directory, but not a page filename.
+   */
+  private static String rootRelativeTo(AbstractFeature feature)
+  {
+    return upDirs(feature == null ? 0
+      : 1 + (int) featureAbsoluteURL0(feature).chars().filter(c -> c == '/').count());
+  }
+
+
+  /** Shared search control for feature pages and the module overview. */
+  private String searchControl(AbstractFeature relativeTo)
+  {
+    if (searchVersion == null) return "";
+    var root = config.bare() ? config.docsRoot() + "/" : rootRelativeTo(relativeTo);
+    var assets = (config.bare() ? config.docsRoot() + "-search/" : root + "search/") + searchVersion + "/";
+    var index = assets + (config.bare() ? "search-index.json.gz" : "search-index.json");
+    return fillTemplate("""
+      <div class="fd-search" hidden data-docs-root="##root##" data-search-index="##index##">
+        <input type="search" autocomplete="off" spellcheck="false"
+               role="combobox" aria-autocomplete="list" aria-expanded="false"
+               aria-label="Search for features"
+               placeholder="Search for features">
+        <div class="fd-search-popup" hidden>
+          <p class="fd-search-status" role="status"></p>
+          <ul class="fd-search-results" role="listbox"
+              aria-label="Matching features"></ul>
+        </div>
+      </div>
+      <script src="##assets##"></script>
+      """, Map.of(
+        "root", htmlAttribute(root),
+        "index", htmlAttribute(index),
+        "assets", htmlAttribute(assets + "search.js")));
+  }
+
   /**
    * Build the URL path after the module name, encoding each feature segment.
    */
@@ -1333,49 +1414,101 @@ class Html extends ANY
       }
   }
 
-  /**
-   * arguments of this feature, rendered as a list of HTML strings
-   * @param f
-   * @return
-   */
-  private java.util.List<String> arguments(AbstractFeature f, AbstractFeature relativeTo)
-  {
-    // free type parameters are inferred from the type of the value argument
-    // they are used in, so they are not shown as separate arguments but
-    // directly after that argument.
-    var freeTypes = f.typeArguments()
-      .filter(AbstractFeature::isFreeTypeParameter);
+  private enum SignatureKind { FUNCTION, CONSTRUCTOR, FIELD, OTHER }
 
-    return f.arguments()
-      .stream()
-      .filter(a -> !freeTypes.contains(a))
-      .filter(a -> a.isTypeParameter() || (f.visibility().eraseTypeVisibility() == Visi.PUB))
-      .map(a -> {
-        var renderedArgument = signatureMarkup("fd-feature", htmlEncodedBasename(a), null);
-        if (a.isTypeParameter())
-          {
-            renderedArgument += typeParameterConstraint(a, relativeTo);
-          }
-        else
-          {
-            var type = a.resultType();
-            renderedArgument += "&nbsp;" + signatureType(type, relativeTo);
-            if (type.isParametricType() && type.typeParameter().isFreeTypeParameter())
-              {
-                renderedArgument += typeParameterConstraint(type.typeParameter(), relativeTo);
-              }
-          }
-        return renderedArgument;
-      })
-      .collect(Collectors.toList());
+  // Keep link targets alongside text so HTML and search share naming decisions
+  // without deriving plain text from markup or losing the page's type links.
+  private record SignatureType(String name, boolean open, AbstractFeature link)
+  {
+    String text()
+    {
+      return name + (open ? "..." : "");
+    }
+  }
+  private record SignatureParameter(boolean open, SignatureType constraint) {}
+  private record SignatureArgument(String name, SignatureParameter parameter, SignatureType valueType) {}
+  private record Signature(java.util.List<SignatureArgument> arguments, boolean ref, SignatureKind kind, SignatureType result) {}
+
+
+  private SignatureType signatureType(AbstractType type)
+  {
+    return new SignatureType(type.toString(true), type.isOpenGeneric(),
+      type.isParametricType() ? null : type.feature());
   }
 
 
-  private String typeParameterConstraint(AbstractFeature f, AbstractFeature relativeTo)
+  private SignatureParameter signatureParameter(AbstractFeature parameter)
   {
-    return openTypeMarker(f.isOpenTypeParameter())
+    return new SignatureParameter(parameter.isOpenTypeParameter(), signatureType(parameter.constraint()));
+  }
+
+
+  /**
+   * Decide signature semantics once for both renderers.
+   */
+  private Signature signatureModel(AbstractFeature f)
+  {
+    // Inferred type parameters belong after their value argument, not in a
+    // separate argument slot. Retain the page renderer's visibility policy.
+    var freeTypes = f.typeArguments().filter(AbstractFeature::isFreeTypeParameter);
+    var args = f.arguments().stream()
+      .filter(a -> !freeTypes.contains(a))
+      .filter(a -> a.isTypeParameter() || f.visibility().eraseTypeVisibility() == Visi.PUB)
+      .map(a -> {
+        var type = a.isTypeParameter() ? null : a.resultType();
+        var parameter = a.isTypeParameter() ? a
+          : type.isParametricType() && type.typeParameter().isFreeTypeParameter()
+            ? type.typeParameter() : null;
+        return new SignatureArgument(a.baseNameHuman(), parameter == null ? null : signatureParameter(parameter),
+          type == null ? null : signatureType(type));
+      }).toList();
+    var kind = signatureWithArrow(f) ? SignatureKind.FUNCTION
+      : f.isConstructor() ? SignatureKind.CONSTRUCTOR : f.isField() ? SignatureKind.FIELD : SignatureKind.OTHER;
+    var result = kind == SignatureKind.FUNCTION || kind == SignatureKind.FIELD
+      ? signatureType(f.resultType()) : null;
+    return new Signature(args, f.isRef(), kind, result);
+  }
+
+
+  /** Arguments as HTML; filtering and type selection belong to the model. */
+  private java.util.List<String> arguments(Signature signature, AbstractFeature relativeTo)
+  {
+    return signature.arguments().stream().map(a ->
+      signatureMarkup("fd-feature", htmlEncodeNbsp(a.name()), null)
+      + (a.valueType() == null ? "" : "&nbsp;" + anchorType(a.valueType(), relativeTo))
+      + (a.parameter() == null ? "" : typeParameterConstraint(a.parameter(), relativeTo))).toList();
+  }
+
+
+  /** Plain-text signature ending for search results. */
+  String searchSignatureTail(AbstractFeature f)
+  {
+    var signature = signatureModel(f);
+    return (signature.ref() ? " ref" : "") + switch (signature.kind()) {
+      case FUNCTION -> " => " + signature.result().text();
+      case CONSTRUCTOR -> " is";
+      case FIELD -> " " + signature.result().text();
+      case OTHER -> "";
+    };
+  }
+
+
+  /** Plain-text arguments for search results; these are display-only metadata. */
+  String searchArguments(AbstractFeature f)
+  {
+    return signatureModel(f).arguments().stream()
+      .map(a -> a.name()
+        + (a.valueType() == null ? "" : " " + a.valueType().text())
+        + (a.parameter() == null ? "" : (a.parameter().open() ? " ..." : "") + " : " + a.parameter().constraint().text()))
+      .collect(Collectors.joining(", ", "(", ")"));
+  }
+
+
+  private String typeParameterConstraint(SignatureParameter parameter, AbstractFeature relativeTo)
+  {
+    return openTypeMarker(parameter.open())
       + "<span class='fd-keyword mx-5'>:</span>"
-      + "<span class='fd-constraint'>" + signatureType(f.constraint(), relativeTo) + "</span>";
+      + "<span class='fd-constraint'>" + anchorType(parameter.constraint(), relativeTo) + "</span>";
   }
 
 
@@ -1530,6 +1663,7 @@ class Html extends ANY
           <div class='fd'>
         ##sidebar##
             <div class="container">
+              ##search##
               <section>##heading##</section>
               <section>
                 ##main##
@@ -1551,7 +1685,8 @@ class Html extends ANY
                             ">Toggle hidden features</button>
                             """
                           : "",
-          "version", Tool.fullVersion()));
+          "version", Tool.fullVersion(),
+          "search", searchControl(af)));
 
     return config.bare()
       ? bareHtml
@@ -1571,9 +1706,10 @@ class Html extends ANY
       <div class="fd">
       ##sidebar##
       <div class="container">
+        ##search##
         <section><h1 hidden>Library Modules</h1><h1>Fuzion Library Modules</h1></section>
         <section>
-      """, Map.of("sidebar", sidebar(navigationModules(null)))));
+      """, Map.of("sidebar", sidebar(navigationModules(null)), "search", searchControl(null))));
 
     for (LibraryModule mod : libModules)
       {
