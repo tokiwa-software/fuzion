@@ -1698,11 +1698,9 @@ public class Call extends AbstractCall
       }
     else if (isTypeAsValueCall())
       {
-        var typeArg = actualTypeParameters().get(0);
-        // we are using `.this.type` inside a type feature, see #2295
-        result = typeArg.isRelayType()
-          ? typeArg.typeParameter().outer().thisType()
-          : typeArg.cotypeType(res);
+        if (CHECKS) check
+          (t.feature() == Types.resolved.f_Type);
+        result = actualTypeParameters().get(0).cotypeType(res);
       }
     return result;
   }
@@ -2284,7 +2282,7 @@ public class Call extends AbstractCall
    */
   private static AbstractType typeForTypeAsValue(Expr actual, AbstractType actualType)
   {
-    return actualType.isParametricType() && actual instanceof Call c && c.isTypeAsValueCall()
+    return actualType.isParametricType() && actual.isTypeAsValueCall()
       ? Types.resolved.f_Type.selfType()
       : actualType;
   }
