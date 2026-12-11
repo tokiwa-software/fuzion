@@ -2715,11 +2715,13 @@ there is no common super type of the two types (Types.t_ERROR)
     // particularly it is unclear to me how the order in which
     // we do these things affects t
 
+    var t0 = t.isThisType() && t.feature() == feature() ? this : t;
+
     for (AbstractCall c : inh)
       {
-        t = t.replace_inherited_this_type(c.calledFeature(), feature(), foundRef);
+        t0 = t0.replace_inherited_this_type(c.calledFeature(), feature(), foundRef);
       }
-    var t1 = AbstractFeature.handDownThroughInheritsCalls(t, select, inh);
+    var t1 = AbstractFeature.handDownThroughInheritsCalls(t0, select, inh);
 
     var t2 = outer() != null
       ? outer().handDown(t1, select, foundRef, outer().feature().findInheritanceChain(feature().outer()))
