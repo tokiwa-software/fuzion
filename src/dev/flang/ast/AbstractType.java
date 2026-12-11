@@ -2748,53 +2748,24 @@ there is no common super type of the two types (Types.t_ERROR)
        Errors.any() || (t.isOpenGeneric() == (select >= 0)));
 
     var t0 = handDownRec(t, select, foundRef, inh);
-    // NYI: BUG: remove replaceThisType, should be done by handDown
-    // but this types that refer to inheritance call targets are not
-    // properly replaced yet as in e.g.
-    //   o is
-    //     a is
-    //       (_ : i is).a
-    //     i is
-    //       a => say "a"
-    //   b : o.a is
-    //   ignore b
-    return replaceThisType(t0);
+    var rt = relayedType();
+    return rt != null
+      ? rt.actualType(actualType(t0))
+      : actualType(t0);
   }
 
 
   /**
-   * In given type t, replace occurrences of 'X.this.type' by the actual type
-   * from this Clazz.
-   *
-   * @param t a type
-   * @param inh
+   * @return the relayed type in a cotype or null if not
+   * inside of a cotype
    */
-  private AbstractType replaceThisType(AbstractType t)
+  private AbstractType relayedType()
   {
-    return switch (t.kind())
-      {
-        case ParametricType -> t;
-        case ThisType -> {
-          var result = actualType(t);
-          /**
-           *  NYI: BUG: this logic is only a workaround, also this should be integrated into actualtype/replace_this_type_by_actual_outer IMHO?
-           */
-          yield switch (result.kind())
-            {
-              case ThisType ->
-                {
-                  var tt = this;
-                  while (tt != null && !tt.feature().isCotype())
-                    {
-                      tt = tt.outer();
-                    }
-                  yield tt.generics().get(0).actualType(t);
-                }
-              default -> result;
-          };
-        }
-        case RefType, ValueType -> t.applyToGenericsAndOuter(g -> replaceThisType(g));
-      };
+    return isCotypeType()
+      ? generics().get(0)
+      : outer() == null
+      ? null
+      : outer().relayedType();
   }
 
 
