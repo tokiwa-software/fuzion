@@ -26,12 +26,54 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
 
 package dev.flang.tools.docs;
 
+import java.util.function.UnaryOperator;
+import java.util.regex.Pattern;
+
 import dev.flang.ast.AbstractFeature;
 import dev.flang.ast.Visi;
+import dev.flang.fe.LibraryModule;
 import dev.flang.util.ANY;
 
 public class Util extends ANY
 {
+  private static final Pattern NON_ASCII = Pattern.compile("[^\\x00-\\x7F]");
+  private static final Pattern FEATURE_PATH_ESCAPE = Pattern.compile("[^\\x00-\\x7F]|/");
+
+
+  static String asciiName(String name)
+  {
+    return escapeCodePoints(name, NON_ASCII);
+  }
+
+
+  private static String escapeCodePoints(String name, Pattern pattern)
+  {
+    return pattern.matcher(name)
+      .replaceAll(match -> String.format("U+%04X", match.group().codePointAt(0)));
+  }
+
+
+  /**
+   * Directory below the documentation root, with feature names formatted for
+   * either the filesystem or a URL. Cotypes share their origin's page.
+   */
+  static String pageDirectory(AbstractFeature feature, LibraryModule module, UnaryOperator<String> formatName)
+  {
+    if (feature.isUniverse())
+      {
+        return module.name();
+      }
+    if (feature.isCotype())
+      {
+        return pageDirectory(feature.cotypeOrigin(), module, formatName);
+      }
+    var outer = feature.outer();
+    var prefix = outer.isCotype() ? "type." : "";
+    return pageDirectory(outer, module, formatName) + "/" + prefix
+      + formatName.apply(escapeCodePoints(feature.featureName().toString(), FEATURE_PATH_ESCAPE));
+  }
+
+
 
   /**
    * Is the feature an argument?
