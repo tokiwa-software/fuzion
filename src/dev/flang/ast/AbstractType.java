@@ -2761,7 +2761,7 @@ there is no common super type of the two types (Types.t_ERROR)
     // particularly it is unclear to me how the order in which
     // we do these things affects t
 
-    var t0 = t.isThisType() && t.feature() == feature() ? this : t;
+    var t0 = t;
 
     for (AbstractCall c : inh)
       {
@@ -2769,15 +2769,17 @@ there is no common super type of the two types (Types.t_ERROR)
       }
     var t1 = AbstractFeature.handDownThroughInheritsCalls(t0, select, inh);
 
-    var t2 = outer() != null
-      ? outer().handDown(t1, select, foundRef, outer().feature().findInheritanceChain(feature().outer()))
-      : t1;
+    var t2 = t1.isThisType() && t1.feature() == feature() ? this : t1;
+
+    var t3 = outer() != null
+      ? outer().handDown(t2, select, foundRef, outer().feature().findInheritanceChain(feature().outer()))
+      : t2;
 
     var tt = isCotypeType()
       ? generics().get(0)
       : this;
 
-    return t2
+    return t3
       .applyTypePars(feature(), generics(), select)
       .replace_this_type_by_actual_outer(tt, isCotypeType() ? null : foundRef, Context.NONE);
   }
