@@ -2123,7 +2123,7 @@ public class Call extends AbstractCall
                         if (t.isParametricType())
                           {
                             res.resolveTypes(g);
-                            var c = adjustTypeForTarget(res, context, g.constraint(), null);  // constraint with actual generics replaced, see #7415
+                            var c = adjustType(res, context, g.constraint(), null);  // constraint with actual generics replaced, see #7415
                             if (actualType != null)
                               { /* infer via constraint of type parameter:
                                  *
@@ -2140,7 +2140,6 @@ public class Call extends AbstractCall
                                  *     _ := a %%2
                                  */
                                 actual = propagateForPartial(res, context, argnum, c);
-                                var ac = c.applyTypePars(calledFeature(), actualTypeParameters());
                                 /* ac may contain undefined for code from #6849 as follows
 
                                      x(F : ()->unit, G : F, f G) => {}
@@ -2151,9 +2150,9 @@ public class Call extends AbstractCall
                                    `F` cannot be inferred such that `ac` is
                                    `UNDEFINED`, which should not be propagated.
                                  */
-                                if (!ac.containsUndefined())
+                                if (!c.containsUndefined())
                                   {
-                                    actual = actual.propagateExpectedType(res, context, ac,
+                                    actual = actual.propagateExpectedType(res, context, c,
                                                                           () -> "formal argument type in call to " + AstErrors.s(_calledFeature));
                                   }
 
