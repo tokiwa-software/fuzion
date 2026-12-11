@@ -2,8 +2,8 @@
 reg_issue5263.fz:39:11: error 1: Illegal forward or cyclic type inference
   say |<| .byte_count |<| "hi"  # 1. should flag an error
 ----------^^^^^^^^^^^^^^^^^^^^
-The definition of a field using ':=', or of a feature or function
-using '=>' must not create cyclic type dependencies.
+The definition of a field using ':=', or of a function using '=>'
+must not create cyclic type dependencies.
 Referenced feature: 'reg_issue5263.infix |<|' at reg_issue5263.fz:38:3
   infix |<| (sink T->R, source T) R => source |> sink
 --^^^^^^^^^

@@ -18,8 +18,8 @@ Type inference failed for 2 type parameters 'V', 'T'
 reg_issue8084.fz:37:11: error 3: Illegal forward or cyclic type inference
   y2 => x y2.as_string
 ----------^^
-The definition of a field using ':=', or of a feature or function
-using '=>' must not create cyclic type dependencies.
+The definition of a field using ':=', or of a function using '=>'
+must not create cyclic type dependencies.
 Referenced feature: 'reg_issue8084.y2' at reg_issue8084.fz:37:3
   y2 => x y2.as_string
 --^^
