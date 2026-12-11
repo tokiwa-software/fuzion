@@ -1286,7 +1286,8 @@ NYI: UNDER DEVELOPMENT:
       (!isParametricType(),
        !t.isOpenGeneric());
 
-    return t.applyTypePars(this)
+    return t
+      .applyTypePars(this)
       .replace_this_type_by_actual_outer(this, null, context);
   }
 
@@ -1833,19 +1834,8 @@ there is no common super type of the two types (Types.t_ERROR)
       {
         var target_type = tt;
         result = result.replaceType
-          (t ->
-              // we have abc.this.type with tt inheriting from abc, so use tt
-              t.isThisType() && (!target_type.isParametricType() && target_type.feature().inheritsFrom(t.feature())
-                              ||
-                              // we have a,b,c.this.type and tt is type parameter with constraint x.y.z: So replace it if
-                              // any of `a.b.c`, `a.b`, or `a` inherits from this. During monomorphization, when the type
-                              // parameter will be replaced, we will find that actual outer type that fits here.
-                              //
-                              // NYI: CLEANUP: instead of returning `tt` here, we might create a new type that refers to the n`th outer type
-                              // of the actual type parameter, i.e., `Outer(1,tt)` in case `a.b` inherits from this, and `Outer(2,tt)` and in
-                              // case `a` inherits from this.
-                              target_type.isParametricType() && target_type.typeParameter().constraint(context).whichOuterInheritsFrom(t.feature()) >= 0
-                              ),
+          // we have abc.this.type with tt inheriting from abc, so use tt
+          (t -> t.isThisType() && target_type.selfOrConstraint(context).feature().inheritsFrom(t.feature()),
            t ->
            {
              if (foundRef != null && target_type.isRef())
@@ -1858,6 +1848,62 @@ there is no common super type of the two types (Types.t_ERROR)
       }
     while (tt != null);
     return result;
+  }
+
+
+  /**
+   * NYI: BUG: documentation missing!
+   *
+   * @param tt the type feature we are calling ({@code list a.this.type} in the example)
+   * above).
+   *
+   * @param foundRef a consumer that will be called for all the this-types found
+   * together with the ref type they are replaced with.  May be null.  This will
+   * be used to check for AstErrors.illegalOuterRefTypeInCall.
+   *
+   * @param context the source code context where this Type is used
+   *
+   * @return the actual type, i.e.{@code list a} or {@code list b} in the example above.
+   */
+  AbstractType replace_this_type_by_type_parameter_constraint_outer_level(
+                                                 AbstractType tt,
+                                                 BiConsumer<AbstractType, AbstractType> foundRef,
+                                                 Context context)
+  {
+    if (PRECONDITIONS) require
+      (tt != null,
+       context != null);
+
+    do
+      {
+        tt = tt.isPlainType() ? tt.outer() : null;
+      }
+    while (tt != null && !tt.isParametricType());
+
+    var target_type = tt;
+    return target_type == null
+      ? this
+      : replaceType
+        // we have a,b,c.this.type and tt is type parameter with constraint x.y.z: So replace it if
+        // any of `a.b.c`, `a.b`, or `a` inherits from this. During monomorphization, when the type
+        // parameter will be replaced, we will find that actual outer type that fits here.
+        //
+        // NYI: CLEANUP: instead of returning `tt` here, we might create a new type that refers to the n`th outer type
+        // of the actual type parameter, i.e., `Outer(1,tt)` in case `a.b` inherits from this, and `Outer(2,tt)` and in
+        // case `a` inherits from this.
+        (t -> t.isThisType() && target_type.typeParameter().constraint(context).whichOuterInheritsFrom(t.feature()) >= 0,
+         t ->
+          {
+            if (foundRef != null && target_type.isRef())
+              {
+                foundRef.accept(t, target_type);
+              }
+            // NYI: BUG: see #5569
+            // need to return a special type here
+            // that denotes which outer of the type constraint
+            // this needs to be replaced for in fuir.
+            return target_type;
+          });
   }
 
 
@@ -1986,7 +2032,7 @@ there is no common super type of the two types (Types.t_ERROR)
    *
    * @return the inherited type.
    */
-  public AbstractType replace_inherited_this_type(AbstractFeature declF, AbstractFeature heir, BiConsumer<AbstractType, AbstractType> foundRef)
+  AbstractType replace_inherited_this_type(AbstractFeature declF, AbstractFeature heir, BiConsumer<AbstractType, AbstractType> foundRef)
   {
     if (PRECONDITIONS) require
       (Errors.any() || declF == Types.f_ERROR || heir == Types.f_ERROR || heir.inheritsFrom(declF));
