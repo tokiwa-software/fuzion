@@ -1876,8 +1876,8 @@ public class AstErrors extends ANY
       {
         error(pos,
               "Illegal forward or cyclic type inference",
-              "The definition of a field using " + ss(":=") + ", or of a feature or function\n" +
-              "using " + ss("=>") + " must not create cyclic type dependencies.\n"+
+              "The definition of a field using " + ss(":=") + ", or of a function using " + ss("=>") + "\n" +
+              "must not create cyclic type dependencies.\n"+
               (cf == Types.f_ERROR ? ""
                                    : "Referenced feature: " + s(cf) + " at " + cf.pos().show()));
       }
