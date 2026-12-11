@@ -2709,20 +2709,8 @@ there is no common super type of the two types (Types.t_ERROR)
   {
     if (PRECONDITIONS) require
       (t != null,
-       Errors.any() || t != Types.t_ERROR,
-       Errors.any() || (t.isOpenGeneric() == (select >= 0)));
+       Errors.any() || t != Types.t_ERROR);
 
-    return handDownRec(t, select, foundRef, inh);
-  }
-
-
-
-  /**
-   * recursively handdown {@code t} to outer clazzes starting at {@code this}.
-   */
-  private AbstractType handDownRec(AbstractType t, int select, BiConsumer<AbstractType, AbstractType> foundRef,
-    List<AbstractCall> inh)
-  {
     // NYI: UNDER DEVELOPMENT: this code needs documentation / motivation
     // particularly it is unclear to me how the order in which
     // we do these things affects t
@@ -2734,7 +2722,7 @@ there is no common super type of the two types (Types.t_ERROR)
     var t1 = AbstractFeature.handDownThroughInheritsCalls(t, select, inh);
 
     var t2 = outer() != null
-      ? outer().handDownRec(t1, select, foundRef, outer().feature().findInheritanceChain(feature().outer()))
+      ? outer().handDown(t1, select, foundRef, outer().feature().findInheritanceChain(feature().outer()))
       : t1;
 
     var tt = isCotypeType()
@@ -2743,7 +2731,7 @@ there is no common super type of the two types (Types.t_ERROR)
 
     return t2
       .applyTypePars(feature(), generics(), select)
-      .replace_this_type_by_actual_outer(tt, foundRef, Context.NONE);
+      .replace_this_type_by_actual_outer(tt, isCotypeType() ? null : foundRef, Context.NONE);
   }
 
 
