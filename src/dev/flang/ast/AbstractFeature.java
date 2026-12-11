@@ -1459,7 +1459,7 @@ public abstract class AbstractFeature extends Expr implements Comparable<Abstrac
    * in case of previous errors.
    */
   AbstractType handDownToType(AbstractType t,
-                                     AbstractType heirType)
+                              AbstractType heirType)
   {
     if (PRECONDITIONS) require
       (Errors.any() || !t.isOpenGeneric());
