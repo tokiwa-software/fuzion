@@ -139,15 +139,70 @@ $(BUILD_DIR)/generated/doc/stringEscapes.adoc: $(CLASS_FILES_PARSER)
 	$(JAVA) --class-path $(CLASSES_DIR) dev.flang.parser.Lexer -stringLiteralEscapes >$@
 
 # NYI: UNDER DEVELOPMENT: integrate into fz: fz -docs
-$(BUILD_DIR)/apidocs_web/index.html: $(FUZION_BASE) $(CLASS_FILES_TOOLS_DOCS) $(FUZION_FILES) $(MOD_FZ_CMD)
+DOC_SEARCH_FILES = search.js search-core.js fuzzysort.js fuzzysort.LICENSE
+DOC_SEARCH_ASSETS = $(addprefix $(BUILD_DIR)/apidocs_web/search/,$(DOC_SEARCH_FILES))
+FUZZYSORT_VERSION = 4.0.2
+FUZZYSORT_DIR = $(BUILD_DIR)/downloads/fuzzysort-$(FUZZYSORT_VERSION)
+FUZZYSORT_URL = https://cdn.jsdelivr.net/npm/fuzzysort@$(FUZZYSORT_VERSION)
+# macOS provides shasum; Linux usually provides sha256sum. Resolve only when used.
+DOC_SEARCH_SHA256 = $(shell command -v sha256sum 2>/dev/null || echo 'shasum -a 256')
+
+# Verify downloads before publishing them. Failed downloads leave no target file.
+$(FUZZYSORT_DIR)/fuzzysort.js: $(FZ_SRC)/docs.mk
+	mkdir -p $(@D)
+	set -eu; tmp=$$(mktemp "$@.XXXXXX"); trap 'rm -f "$$tmp"' EXIT; \
+	  wget --tries=3 -O "$$tmp" '$(FUZZYSORT_URL)/fuzzysort.min.js'; \
+	  echo "42ff4ca9327e099983adba294d9fefb76079068d9afc438177dd99030ad61781  $$tmp" | $(DOC_SEARCH_SHA256) -c -; \
+	  chmod 0644 "$$tmp"; \
+	  mv "$$tmp" "$@"
+
+$(FUZZYSORT_DIR)/fuzzysort.LICENSE: $(FZ_SRC)/docs.mk
+	mkdir -p $(@D)
+	set -eu; tmp=$$(mktemp "$@.XXXXXX"); trap 'rm -f "$$tmp"' EXIT; \
+	  wget --tries=3 -O "$$tmp" '$(FUZZYSORT_URL)/LICENSE'; \
+	  echo "626c3f57d6c312eb777f144bf8e255ece53a9bd081daf75fb12584584f75791c  $$tmp" | $(DOC_SEARCH_SHA256) -c -; \
+	  chmod 0644 "$$tmp"; \
+	  mv "$$tmp" "$@"
+
+$(BUILD_DIR)/apidocs_web/search/fuzzysort.js: $(FUZZYSORT_DIR)/fuzzysort.js
+	mkdir -p $(@D)
+	install -m 0644 $< $@
+
+$(BUILD_DIR)/apidocs_web/search/fuzzysort.LICENSE: $(FUZZYSORT_DIR)/fuzzysort.LICENSE
+	mkdir -p $(@D)
+	install -m 0644 $< $@
+
+.PHONY: docs_search_assets test_docs_search validate_docs_search
+docs_search_assets: $(DOC_SEARCH_ASSETS)
+
+test_docs_search: docs_search_assets
+	DOC_SEARCH_CORE=$(abspath $(BUILD_DIR)/apidocs_web/search/search-core.js) node --test $(FZ_SRC)/assets/docs/search.test.mjs
+
+# Deliberately no build prerequisites: validate existing output without fetching
+# dependencies or unexpectedly starting a complete documentation build.
+validate_docs_search:
+	DOC_SEARCH_DOCS=$(abspath $(BUILD_DIR)/apidocs_web) node --test $(FZ_SRC)/assets/docs/search-index.test.mjs
+
+$(BUILD_DIR)/apidocs_web/search/%: $(FZ_SRC)/assets/docs/%
+	mkdir -p $(@D)
+	install -m 0644 $< $@
+
+# The generator writes both files; serialize through index.html without requiring
+# grouped targets, which are unavailable in older GNU Make versions.
+$(BUILD_DIR)/apidocs_web/index.html: $(FUZION_BASE) $(CLASS_FILES_TOOLS_DOCS) $(FUZION_FILES) $(MOD_FZ_CMD) $(DOC_SEARCH_ASSETS)
 	$(JAVA) --class-path $(CLASSES_DIR) -Xss64m -Dfuzion.home=$(BUILD_DIR) dev.flang.tools.docs.Docs -bare -api-src=/api $(@D)
+
+$(BUILD_DIR)/apidocs_web/search-index.json: $(BUILD_DIR)/apidocs_web/index.html
+	@test -f $@ || { echo "Missing $@; remove $< and rebuild." >&2; exit 1; }
 
 # NYI: UNDER DEVELOPMENT: integrate into fz: fz -docs
 .PHONY: standalone_api_docs
-standalone_api_docs: $(FUZION_BASE) $(CLASS_FILES_TOOLS_DOCS) $(CLASS_FILES_TOOLS) $(BUILD_DIR)/generated/doc/ace.js
+standalone_api_docs: $(FUZION_BASE) $(CLASS_FILES_TOOLS_DOCS) $(CLASS_FILES_TOOLS) $(BUILD_DIR)/generated/doc/ace.js $(DOC_SEARCH_ASSETS)
 	mkdir -p $(BUILD_DIR)/apidocs_standalone
 	cp assets/docs/style.css assets/docs/standalone.css assets/docs/32.png assets/docs/standalone.js $(BUILD_DIR)/apidocs_standalone/
 	cp $(BUILD_DIR)/generated/doc/ace.js $(BUILD_DIR)/apidocs_standalone/
+	mkdir -p $(BUILD_DIR)/apidocs_standalone/search
+	cp $(DOC_SEARCH_ASSETS) $(BUILD_DIR)/apidocs_standalone/search/
 	$(FZ) -acemode > $(BUILD_DIR)/apidocs_standalone/ace-mode-fuzion.js
 	$(JAVA) --class-path $(CLASSES_DIR) -Xss64m -Dfuzion.home=$(BUILD_DIR) dev.flang.tools.docs.Docs $(BUILD_DIR)/apidocs_standalone
 	@echo "Open file://$(abspath $(BUILD_DIR))/apidocs_standalone/index.html to start browsing standalone docs."

@@ -34,16 +34,25 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Queue;
 import java.util.TreeSet;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import java.util.zip.GZIPOutputStream;
 
 import dev.flang.ast.AbstractFeature;
 import dev.flang.fe.FrontEnd;
@@ -59,6 +68,89 @@ import dev.flang.util.List;
 
 public class Docs extends ANY
 {
+
+  /**
+   * Version scripts and catalogue together: module-relative imports then stay
+   * within one immutable bundle, including across dynamic website navigation.
+   * A separate, unversioned marker lets old tabs recognize a retired bundle.
+   */
+  private static String searchBundle(Path destination, String catalogue) throws IOException
+  {
+    var files = new LinkedHashMap<String, byte[]>();
+    for (var name : java.util.List.of("search.js", "search-core.js", "fuzzysort.js", "fuzzysort.LICENSE"))
+      {
+        files.put(name, Files.readAllBytes(destination.resolve("search").resolve(name)));
+      }
+    files.put("search-index.json", catalogue.getBytes(StandardCharsets.UTF_8));
+    try
+      {
+        var digest = MessageDigest.getInstance("SHA-256");
+        files.forEach((name, bytes) -> {
+          digest.update(name.getBytes(StandardCharsets.UTF_8));
+          digest.update(java.nio.ByteBuffer.allocate(Long.BYTES).putLong(bytes.length).array());
+          digest.update(bytes);
+        });
+        var version = HexFormat.of().formatHex(digest.digest());
+        var bundle = destination.resolve("search").resolve(version);
+        Files.createDirectories(bundle);
+        for (var entry : files.entrySet())
+          {
+            Files.write(bundle.resolve(entry.getKey()), entry.getValue());
+            // The website requests this representation explicitly; standalone
+            // docs use plain JSON without needing server compression support.
+            if (entry.getKey().equals("search-index.json"))
+              {
+                try (var gzip = new GZIPOutputStream(Files.newOutputStream(bundle.resolve(entry.getKey() + ".gz"))))
+                  {
+                    gzip.write(entry.getValue());
+                  }
+              }
+          }
+        Files.writeString(destination.resolve("search/current.txt"), version + "\n");
+        return version;
+      }
+    catch (NoSuchAlgorithmException e)
+      {
+        throw new AssertionError(e);
+      }
+  }
+
+  /** Escape a string for the generated UTF-8 search catalogue. */
+  private static String jsonString(String text)
+  {
+    var result = new StringBuilder("\"");
+    for (int i = 0; i < text.length(); i++)
+      {
+        var c = text.charAt(i);
+        if (c == '"' || c == '\\')
+          {
+            result.append('\\').append(c);
+          }
+        else if (c < 0x20)
+          {
+            result.append(String.format("\\u%04x", (int) c));
+          }
+        else
+          {
+            result.append(c);
+          }
+      }
+    return result.append('"').toString();
+  }
+
+  private record SearchEntry(String name, String qualifiedName, String module, String signatureArguments, String signatureTail, String url, String inheritedFrom)
+  {
+    String json()
+    {
+      return "{\"name\":" + jsonString(name)
+        + ",\"qualifiedName\":" + jsonString(qualifiedName)
+        + ",\"module\":" + jsonString(module)
+        + ",\"signatureArguments\":" + jsonString(signatureArguments)
+        + ",\"signatureTail\":" + jsonString(signatureTail)
+        + ",\"url\":" + jsonString(url)
+        + (inheritedFrom.isEmpty() ? "" : ",\"inheritedFrom\":" + jsonString(inheritedFrom)) + "}";
+    }
+  }
 
 
   /** Matches non-ASCII code points in module names and anchor IDs. */
@@ -144,7 +236,7 @@ public class Docs extends ANY
 
     if (Stream.of(args).anyMatch(arg -> arg.equals("-styles")))
       {
-        return new DocsOptions(null, null, null, false, true, false);
+        return new DocsOptions(null, null, null, false, true, false, true);
       }
 
     String apiSrcDir = null;
@@ -179,7 +271,8 @@ public class Docs extends ANY
 
     var bare = Stream.of(args).anyMatch(arg -> arg.equals("-bare"));
     var ignoreVisibility = Stream.of(args).anyMatch(arg -> arg.equals("-ignoreVisibility"));
-    return new DocsOptions(destination, docsRoot, apiSrcDir, bare, false, ignoreVisibility);
+    var noSearch = Stream.of(args).anyMatch(arg -> arg.equals("-no-search"));
+    return new DocsOptions(destination, docsRoot, apiSrcDir, bare, false, ignoreVisibility, noSearch);
   }
 
 
@@ -222,7 +315,7 @@ public class Docs extends ANY
   private static String usage()
   {
     return """
-      Usage: fzdoc [-bare] [-api-src=<path>] <destination>
+      Usage: fzdoc [-bare] [-no-search] [-api-src=<path>] <destination>
       or     fzdoc -styles
       """;
   }
@@ -247,6 +340,21 @@ public class Docs extends ANY
       || af.isCotype()
       || (Util.isArgument(af) && !Util.isConstructorArgument(af))
       || af.baseName().equals(FuzionConstants.RESULT_NAME);
+  }
+
+
+  /** Do not expose implementation helpers nested in hidden features in search. */
+  private static boolean searchableFeature(AbstractFeature af, boolean ignoreVisibility)
+  {
+    for (var f = af; !f.isUniverse(); f = f.outer())
+      {
+        var visible = f.isCotype() ? f.cotypeOrigin() : f;
+        if (ignoreFeature(visible, ignoreVisibility))
+          {
+            return false;
+          }
+      }
+    return !af.isUniverse();
   }
 
 
@@ -304,13 +412,31 @@ public class Docs extends ANY
 
 
   /**
-   * Cast an AbstractFeature to LibraryFeature, requires that this is possible
-   * @param af an AbstractFeature that can be casted to LibraryFeature
-   * @return
+   * Documentation is built from library features; report a broken frontend
+   * assumption with the feature's identity rather than an unexplained cast.
    */
   private static final LibraryFeature lf(AbstractFeature af)
   {
-    return (LibraryFeature) af;
+    if (af instanceof LibraryFeature feature)
+      {
+        return feature;
+      }
+    throw new IllegalStateException("Expected a library feature for documentation: "
+      + af.qualifiedNameHuman() + " (" + af.getClass().getName() + ")");
+  }
+
+
+  /**
+   * Prefer the owner if it has a generated page; otherwise choose a stable
+   * destination, including when the owner is excluded from documentation.
+   * Features exposed by no generated module have no search entry.
+   */
+  private static Optional<LibraryModule> searchModule(LibraryFeature feature, Collection<LibraryModule> modules)
+  {
+    return modules.stream()
+      .filter(feature::showInMod)
+      .min(Comparator.comparing((LibraryModule module) -> module != feature._libModule)
+        .thenComparing(LibraryModule::name));
   }
 
 
@@ -403,10 +529,62 @@ public class Docs extends ANY
     }, universe);
 
 
+    String searchVersion = null;
+    if (!config.noSearch())
+      {
+        var searchEntries = new HashSet<SearchEntry>();
+        var searchRenderers = new HashMap<LibraryModule, Html>();
+        var receivers = new HashMap<AbstractFeature, LibraryModule>();
+
+        // Collect before rendering so every page references the final bundle hash.
+        for (var af : documentedFeatures.keySet())
+          {
+            if (searchableFeature(af, config.ignoreVisibility()))
+              {
+                searchModule(lf(af), all_modules).ifPresent(module -> {
+                  var htmlTool = searchRenderers.computeIfAbsent(module,
+                    m -> new Html(config, documentedFeatures, universe, m, all_modules, ""));
+                  searchEntries.add(new SearchEntry(af.baseNameHuman(), af.qualifiedNameHuman(),
+                    module.name(), htmlTool.searchArguments(af),
+                    htmlTool.searchSignatureTail(af), htmlTool.searchURL(af), ""));
+                  receivers.put(af, module);
+                });
+              }
+          }
+        // Finish declaration metadata first, then add receiver-specific names.
+        receivers.forEach((receiver, module) -> {
+          var htmlTool = searchRenderers.get(module);
+          for (var member : htmlTool.inheritedSearchFeatures(receiver))
+            {
+              // Only include members with a generated declaration page.
+              // The receiver supplies the searchable name; the link opens
+              // the canonical declaration.
+              if (!documentedFeatures.containsKey(member)) continue;
+              searchModule(lf(member), all_modules).ifPresent(declarationModule -> {
+                var declaration = searchRenderers.computeIfAbsent(declarationModule,
+                  m -> new Html(config, documentedFeatures, universe, m, all_modules, ""));
+                searchEntries.add(new SearchEntry(member.baseNameHuman(), htmlTool.searchQualifiedName(member, receiver),
+                  module.name(), htmlTool.searchArguments(member), htmlTool.searchSignatureTail(member),
+                  declaration.searchURL(member), member.outer().qualifiedNameHuman()));
+              });
+            }
+        });
+        if (searchEntries.isEmpty())
+          {
+            throw new IllegalStateException("No searchable features found; refusing to publish an empty catalogue.");
+          }
+        var catalogue = searchEntries.stream()
+          .sorted(Comparator.comparing(SearchEntry::url).thenComparing(SearchEntry::qualifiedName).thenComparing(SearchEntry::json))
+          .map(SearchEntry::json)
+          .collect(Collectors.joining(",\n", "[\n", "\n]\n"));
+        searchVersion = searchBundle(config.destination(), catalogue);
+        Files.writeString(config.destination().resolve("search-index.json"), catalogue);
+      }
+
     // generate documentation per module
     for (var module : all_modules)
       {
-        var htmlTool = new Html(config, documentedFeatures, universe, module, all_modules);
+        var htmlTool = new Html(config, documentedFeatures, universe, module, all_modules, searchVersion);
 
         documentedFeatures
           .keySet()
@@ -435,7 +613,7 @@ public class Docs extends ANY
     // generate overview page of modules
     var path = config.destination();
     path.toFile().mkdirs();
-    var htmlTool = new Html(config, documentedFeatures, universe, all_modules.getFirst(), all_modules);
+    var htmlTool = new Html(config, documentedFeatures, universe, all_modules.getFirst(), all_modules, searchVersion);
 
     var file = new File(path.toFile(), "index.html");
     try (FileWriter writer = new FileWriter(file))

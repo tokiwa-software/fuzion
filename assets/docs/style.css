@@ -428,3 +428,136 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
 .f-category {
   font-size: 1em;
 }
+
+.fd-search {
+  position: relative;
+  width: min(100%, 25rem);
+  margin: 0 0 1rem auto;
+  color: #243746;
+}
+
+.fd-search[hidden] {
+  display: none;
+}
+
+.fd-search input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: .65rem .9rem;
+  font: inherit;
+  color: inherit;
+  background: #fff;
+  border: 1px solid #aab8c2;
+  border-radius: .45rem;
+}
+
+.fd-search input:focus {
+  outline: none;
+  border-color: #426e8c;
+  box-shadow: 0 0 0 2px #426e8c26;
+}
+
+.fd-search input:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.fd-search.is-open input {
+  border-radius: .45rem .45rem 0 0;
+  border-bottom-color: transparent;
+}
+
+.fd-search-popup {
+  display: flex;
+  flex-direction: column;
+  position: absolute;
+  z-index: 100;
+  top: 100%;
+  right: 0;
+  width: min(60rem, calc(100vw - 2rem));
+  min-width: 100%;
+  box-sizing: border-box;
+  background: #fff;
+  border: 1px solid #426e8c;
+  border-radius: .45rem 0 .45rem .45rem;
+  box-shadow: 0 .5rem 1.5rem #24374626;
+  overflow: hidden;
+}
+
+.fd-search-popup[hidden] {
+  display: none;
+}
+
+.fd-search-status {
+  flex-shrink: 0;
+  margin: 0;
+  padding: .55rem .9rem;
+  font-size: .85rem;
+  color: #526574;
+  border-bottom: 1px solid #dce3e8;
+}
+
+.fd-search-results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+}
+
+.fd-search-results li {
+  margin: 0;
+  padding: 0;
+}
+
+.fd-search-results li:nth-child(even) {
+  background: #f2f5f7;
+}
+
+.fd-search .fd-search-results a {
+  display: block;
+  padding: .65rem .9rem;
+  border-left: 3px solid transparent;
+  color: #243746;
+  text-decoration: none;
+  font-family: 'Fira Mono', monospace;
+  font-size: .9rem;
+  line-height: 1.5;
+  cursor: pointer;
+  font-weight: normal;
+  text-shadow: none;
+}
+
+/* Site-wide link hover styles must not compete with the selected result. */
+.fd-search .fd-search-results a:hover,
+.fd-search .fd-search-results a:focus,
+.fd-search .fd-search-results a:active {
+  color: #243746;
+  text-decoration: none;
+  font-weight: normal;
+  text-shadow: none;
+}
+
+.fd-search .fd-search-results a[aria-selected="true"],
+.fd-search .fd-search-results a:focus {
+  background: #dcebf5;
+  border-left-color: #426e8c;
+  outline: none;
+}
+
+.fd-search-arguments, .fd-search-signature-tail {
+  color: #526574;
+}
+
+.fd-search-module {
+  display: block;
+  margin-top: .15rem;
+  font: .75rem sans-serif;
+  color: #526574;
+}
+
+.fd-search-status:empty, .fd-search-results:empty {
+  display: none;
+}

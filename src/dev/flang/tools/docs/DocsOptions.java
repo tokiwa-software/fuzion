@@ -36,8 +36,9 @@ import java.nio.file.Path;
  * @param bare
  * @param printCSSStyles
  * @param ignoreVisibility
+ * @param noSearch omit search controls and assets
  */
-record DocsOptions(Path destination, String docsRoot, String apiSrcDir, boolean bare, boolean printCSSStyles, boolean ignoreVisibility)
+record DocsOptions(Path destination, String docsRoot, String apiSrcDir, boolean bare, boolean printCSSStyles, boolean ignoreVisibility, boolean noSearch)
 {
 
   public String apiSrcDir()
