@@ -2761,17 +2761,19 @@ there is no common super type of the two types (Types.t_ERROR)
     // particularly it is unclear to me how the order in which
     // we do these things affects t
 
-    var t0 = t;
+    var t0 = replace_inherited_this_type(t, inh, foundRef);
 
-    for (AbstractCall c : inh)
-      {
-        t0 = t0.replace_inherited_this_type(c.calledFeature(), feature(), foundRef);
-      }
     var t1 = AbstractFeature.handDownThroughInheritsCalls(t0, select, inh);
 
     var t2 = t1.replaceType
         (x -> x.isThisType() && x.feature() == feature(),
-         x -> this);
+         x -> {
+          if (foundRef != null && feature().isRef())
+            {
+              foundRef.accept(x, this);
+            }
+          return this;
+         });
 
     var t3 = outer() != null
       ? outer().handDown(t2, select, foundRef, outer().feature().findInheritanceChain(feature().outer()))
@@ -2784,6 +2786,27 @@ there is no common super type of the two types (Types.t_ERROR)
     return t3
       .applyTypePars(feature(), generics(), select)
       .replace_this_type_by_actual_outer(tt, isCotypeType() ? null : foundRef, Context.NONE);
+  }
+
+
+  private AbstractType replace_inherited_this_type(AbstractType t, List<AbstractCall> inh,
+    BiConsumer<AbstractType, AbstractType> foundRef)
+  {
+    for (AbstractCall c : inh)
+      {
+        var parent = c.calledFeature();
+        t = t.replaceType
+          (x -> x.isThisType() && x.feature() == parent,
+          x ->
+          {
+            if (foundRef != null && feature().isRef())
+              {
+                foundRef.accept(x, this);
+              }
+            return this;
+          });
+      }
+    return t;
   }
 
 
