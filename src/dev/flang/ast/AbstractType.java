@@ -1943,41 +1943,6 @@ there is no common super type of the two types (Types.t_ERROR)
 
 
   /**
-   *
-   * @param tt the type feature we are calling
-   *
-   * @param foundRef a consumer that will be called for all the this-types found
-   * together with the ref type they are replaced with.  May be null.
-   */
-  private AbstractType replace_this_type_by_actual_outer_locally(AbstractType tt,
-                                                                 BiConsumer<AbstractType, AbstractType> foundRef)
-  {
-    if (PRECONDITIONS) require
-      (tt.isPlainType());
-
-    return switch (kind())
-      {
-      case ParametricType -> this;
-      case RefType, ValueType -> applyToGenericsAndOuter(g -> g.replace_this_type_by_actual_outer_locally(tt, foundRef));
-      case ThisType ->
-        {
-          var result = this;
-          // we have abc.this with tt == abc, so use tt
-          if (tt.feature() == feature())
-            {
-              if (foundRef != null && tt.isRef())
-                {
-                  foundRef.accept(this, tt);
-                }
-              result = tt;
-            }
-          yield result;
-        }
-      };
-  }
-
-
-  /**
    * Check this and, recursively, all types contained in this' type parameters
    * and outer types if isRelayType() is true and the surrounding
    * type feature equals cotype.  Replace all matches by cotype's self
@@ -2790,52 +2755,35 @@ there is no common super type of the two types (Types.t_ERROR)
   {
     if (PRECONDITIONS) require
       (t != null,
-       Errors.any() || t != Types.t_ERROR,
-       Errors.any() || (t.isOpenGeneric() == (select >= 0)));
+       Errors.any() || t != Types.t_ERROR);
 
-    var t0 = handDownRec(t, select, foundRef, inh);
-    var rt = relayedType();
-    return rt != null
-      ? rt.actualType(actualType(t0))
-      : actualType(t0);
-  }
-
-
-  /**
-   * @return the relayed type in a cotype or null if not
-   * inside of a cotype
-   */
-  private AbstractType relayedType()
-  {
-    return isCotypeType()
-      ? generics().get(0)
-      : outer() == null
-      ? null
-      : outer().relayedType();
-  }
-
-
-  /**
-   * recursively handdown {@code t} to outer clazzes starting at {@code this}.
-   */
-  private AbstractType handDownRec(AbstractType t, int select, BiConsumer<AbstractType, AbstractType> foundRef,
-    List<AbstractCall> inh)
-  {
     // NYI: UNDER DEVELOPMENT: this code needs documentation / motivation
     // particularly it is unclear to me how the order in which
     // we do these things affects t
 
+    var t0 = t;
+
     for (AbstractCall c : inh)
       {
-        t = t.replace_inherited_this_type(c.calledFeature(), feature(), foundRef);
+        t0 = t0.replace_inherited_this_type(c.calledFeature(), feature(), foundRef);
       }
-    var t1 = AbstractFeature.handDownThroughInheritsCalls(t, select, inh);
-    var t2 = t1.applyTypePars(feature(), generics(), select);
-    // NYI: CLEANUP: unclear why this is needed?
-    var t3 = t2.replace_this_type_by_actual_outer_locally(this, foundRef);
-    return outer() != null
-      ? outer().handDownRec(t3, select, foundRef, outer().feature().findInheritanceChain(feature().outer()))
-      : t3;
+    var t1 = AbstractFeature.handDownThroughInheritsCalls(t0, select, inh);
+
+    var t2 = t1.replaceType
+        (x -> x.isThisType() && x.feature() == feature(),
+         x -> this);
+
+    var t3 = outer() != null
+      ? outer().handDown(t2, select, foundRef, outer().feature().findInheritanceChain(feature().outer()))
+      : t2;
+
+    var tt = isCotypeType()
+      ? generics().get(0)
+      : this;
+
+    return t3
+      .applyTypePars(feature(), generics(), select)
+      .replace_this_type_by_actual_outer(tt, isCotypeType() ? null : foundRef, Context.NONE);
   }
 
 
