@@ -94,6 +94,9 @@ class Html extends ANY
 
   private static final Pattern TEMPLATE_TOKEN = Pattern.compile("##([A-Za-z_0-9]+)##");
 
+  private static final Comparator<AbstractFeature> BY_BASE_NAME =
+    Comparator.comparing(AbstractFeature::baseName, String.CASE_INSENSITIVE_ORDER);
+
   static final String RUNCODE_BOX_HTML = """
     <div class="runcode-wrapper">
       <i class="far fa-spinner fa-spin"></i>
@@ -460,10 +463,16 @@ class Html extends ANY
    */
   private String annotatePrivateConstructor(AbstractFeature af)
   {
-    return af.visibility().eraseTypeVisibility() != Visi.PUB && af.isConstructor()
+    return af.isConstructor() && !isPubliclyCallable(af)
              ? "<span class='fd-parent ml-10' title='This feature can not be called to construct a new instance of itself, " +
                "only the type it defines is visible.'>[Private constructor]</span>" // NYI: replace title attribute with proper tooltip
              : "";
+  }
+
+
+  private static boolean isPubliclyCallable(AbstractFeature af)
+  {
+    return af.visibility().eraseTypeVisibility() == Visi.PUB;
   }
 
 
@@ -578,21 +587,22 @@ class Html extends ANY
                                                .filter(AbstractFeature::isFreeTypeParameter)
                                                .collect(Collectors.toCollection(List::new));
 
-    // Fields
-    var fields =  new List<AbstractFeature>();
-    // it's not possible to get an instance of a function feature, so no fields can not be accessed from outside
-    if (!signatureWithArrow(outer))
-      {
-        fields.addAll(map.getOrDefault(AbstractFeature.Kind.Field, new TreeSet<AbstractFeature>()));
-      }
+    // Include arguments of publicly callable features in declaration order.
+    // Callers need to supply those arguments regardless of argument visibility.
+    var arguments = isPubliclyCallable(outer) || config.ignoreVisibility()
+      ? outer.valueArguments()
+      : java.util.List.<AbstractFeature>of();
 
-    // Value arguments of function features
-    // List them independent of visibility, they can not be called,
-    // but they might contain a comment which otherwise is not shown..
-    var functionArguments = signatureWithArrow(outer)
-                              ? outer.valueArguments().clone()
-                              : new List<AbstractFeature>();
-
+    // Functions cannot be instantiated, so their fields are not accessible.
+    // When only the constructor's type is public, list its public arguments here instead of
+    // in a separate Arguments section. They behave like any other public field. External
+    // users never pass them as arguments because the constructor is not publicly callable.
+    var fields = signatureWithArrow(outer)
+      ? java.util.List.<AbstractFeature>of()
+      : map.getOrDefault(AbstractFeature.Kind.Field, new TreeSet<AbstractFeature>()).stream()
+           .filter(field -> !arguments.contains(field))
+           .sorted(BY_BASE_NAME)
+           .toList();
 
     // Constructors
     var allConstructors =  new TreeSet<AbstractFeature>();
@@ -643,7 +653,7 @@ class Html extends ANY
     return mainSection0("Type Parameters",              null,         explicitTypeParameters, outer, false)
          + mainSection0("Open Type Parameter",          null,         openTypeParameters,     outer, false)
          + mainSection0("Free Type Parameters",         null,         freeTypeParameters,     outer, false)
-         + mainSection0("Arguments",                    null,         functionArguments,      outer, false)
+         + mainSection0("Arguments",                    null,         arguments,              outer, false)
          + mainSection0("Fields",                       null,         fields,                 outer, false)
          + mainSection0("Constructors",                 null,         normalConstructors,     outer, true)
          + mainSection0("Type Constructors",            null,         typeConstructors,       outer, true)
@@ -678,17 +688,18 @@ class Html extends ANY
     description = (description != null && !description.isEmpty()) ? "<div>" + description + "</div>\n" : "";
     var features = set.stream();
 
-    // e.g. don't filter or sort type parameters and fields
     if (filterAndSort)
       {
         features = features
                     // filter out features of other modules which do not need to be shown for this module
                     .filter(af -> (af instanceof LibraryFeature lf ? lf.showInMod(lm) : false))
-                    .sorted((af1, af2) -> af1.baseName().compareToIgnoreCase(af2.baseName()));
+                    .sorted(BY_BASE_NAME);
       }
 
-    var content = features.map(af ->
-      fillTemplate("""
+    var content = features.map(af -> {
+      var isPublicArgument = outer != null && isPubliclyCallable(outer) && outer.valueArguments().contains(af);
+      var hidden = config.ignoreVisibility() && !Util.isVisible(af) && !isPublicArgument;
+      return fillTemplate("""
         <details id='##id##' ##attributes##>
           <summary>##summary##</summary>
           ##comment##
@@ -697,11 +708,11 @@ class Html extends ANY
         """, Map.of(
         "id", htmlID(af),
         // NYI: UNDER DEVELOPMENT: rename fd-private?
-        "attributes", (config.ignoreVisibility() && !Util.isVisible(af)) ? "class='fd-private cursor-pointer' hidden" : "class='cursor-pointer'",
+        "attributes", hidden ? "class='fd-private cursor-pointer' hidden" : "class='cursor-pointer'",
         "summary", summary(af, outer),
         "comment", wrapIfPresent("fd-comment", commentHtml(af, outer, false)),
-        "redefines", redefines(af, (outer != null ? outer : af))))
-    )
+        "redefines", redefines(af, (outer != null ? outer : af))));
+    })
     .collect(Collectors.joining(System.lineSeparator()));
 
     return content.equals("") ? "" : heading + description + content;
@@ -1349,7 +1360,7 @@ class Html extends ANY
     return f.arguments()
       .stream()
       .filter(a -> !freeTypes.contains(a))
-      .filter(a -> a.isTypeParameter() || (f.visibility().eraseTypeVisibility() == Visi.PUB))
+      .filter(a -> a.isTypeParameter() || isPubliclyCallable(f))
       .map(a -> {
         var renderedArgument = signatureMarkup("fd-feature", htmlEncodedBasename(a), null);
         if (a.isTypeParameter())
