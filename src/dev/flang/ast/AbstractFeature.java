@@ -1084,13 +1084,12 @@ public abstract class AbstractFeature extends Expr implements Comparable<Abstrac
   public AbstractFeature cotype()
   {
     if (PRECONDITIONS) require
-      (isCotype() || hasCotype());
+      (!isCotype(),
+       hasCotype());
 
-    var result =
-      this == Types.f_ERROR ? this
-                            : isCotype()
-                              ? Types.resolved.f_Type
-                              : _cotype;
+    var result = this == Types.f_ERROR
+      ? this
+      : _cotype;
 
     if (POSTCONDITIONS) ensure
       (result != null);
