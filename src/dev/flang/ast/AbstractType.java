@@ -2009,52 +2009,6 @@ there is no common super type of the two types (Types.t_ERROR)
 
 
   /**
-   * replace {@code x.this} types along inheritance chain from {@code declF} to {@code heir}.
-   *
-   * find outer that inherits this clazz, e.g.
-   *
-   *   x.me x.this => ...
-   *   y : x is
-   *     _ := y.me
-   *
-   * a the call {@code y.me}, type {@code x.this} is declared in {@code x} ({@code declF}) and used in
-   * {@code y} ({@code heir}), the type will be replaced by {@code y.this}.
-   *
-   * @param declF the parent feature that contains the inherited feature where
-   * this type is used
-   *
-   * @param heir the child feature that inherits from {@code declF} and uses this type
-   * in the new context
-   *
-   * @param foundRef a consumer that will be called for all the this-types found
-   * together with the ref type they are replaced with.  May be null.  This will
-   * be used to check for AstErrors.illegalOuterRefTypeInCall.
-   *
-   * @return the inherited type.
-   */
-  AbstractType replace_inherited_this_type(AbstractFeature declF, AbstractFeature heir, BiConsumer<AbstractType, AbstractType> foundRef)
-  {
-    if (PRECONDITIONS) require
-      (Errors.any() || declF == Types.f_ERROR || heir == Types.f_ERROR || heir.inheritsFrom(declF));
-
-    var t = this;
-    var inh = heir.tryFindInheritanceChain(declF);
-    if (CHECKS) check
-      (Errors.any() || inh != null);
-    if (inh != null)
-      {
-        for (AbstractCall c : inh)
-          {
-            var parent = c.calledFeature();
-            t = t.replace_this_type(parent, heir, foundRef);
-          }
-      }
-    return t;
-  }
-
-
-
-  /**
    * For a given type t, get the type of t's type feature. E.g., for t==string,
    * this will return the type of string.type.
    *
@@ -2789,7 +2743,7 @@ there is no common super type of the two types (Types.t_ERROR)
   }
 
 
-  private AbstractType replace_inherited_this_type(AbstractType t, List<AbstractCall> inh,
+  AbstractType replace_inherited_this_type(AbstractType t, List<AbstractCall> inh,
     BiConsumer<AbstractType, AbstractType> foundRef)
   {
     for (AbstractCall c : inh)
