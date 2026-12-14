@@ -93,7 +93,7 @@ void * fzE_malloc_safe(size_t size) {
   void *p = malloc(size);
 #endif
   if (p == NULL) {
-    fprintf(stderr, "*** malloc(%zu) failed ***\n", size);
+    fprintf(stderr, "*** malloc(%llu) failed ***\n", (unsigned long long) size);
     exit(EXIT_FAILURE);
   }
   return p;
