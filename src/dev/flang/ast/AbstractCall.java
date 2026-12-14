@@ -380,7 +380,8 @@ public abstract class AbstractCall extends Expr
         var declF = cf.outer();
         if (!tt.isParametricType() && declF != tt.feature())
           {
-            t = tt.replace_inherited_this_type(t, tt.feature().findInheritanceChain(declF), foundRef);
+            var inh = tt.feature().tryFindInheritanceChain(declF);
+            t = inh == null ? Types.t_ERROR : tt.replace_inherited_this_type(t, inh, foundRef);
           }
         var inner = ResolvedNormalType.newType(cf.selfType(),
                                                tt);
