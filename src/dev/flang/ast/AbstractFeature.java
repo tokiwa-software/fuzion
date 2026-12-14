@@ -1084,13 +1084,12 @@ public abstract class AbstractFeature extends Expr implements Comparable<Abstrac
   public AbstractFeature cotype()
   {
     if (PRECONDITIONS) require
-      (isCotype() || hasCotype());
+      (!isCotype(),
+       hasCotype());
 
-    var result =
-      this == Types.f_ERROR ? this
-                            : isCotype()
-                              ? Types.resolved.f_Type
-                              : _cotype;
+    var result = this == Types.f_ERROR
+      ? this
+      : _cotype;
 
     if (POSTCONDITIONS) ensure
       (result != null);
@@ -1464,8 +1463,8 @@ public abstract class AbstractFeature extends Expr implements Comparable<Abstrac
    * @return the type t as seen this by heirType.  Result may be Types.t_ERROR
    * in case of previous errors.
    */
-  public AbstractType handDownToType(AbstractType t,
-                                     AbstractType heirType)
+  AbstractType handDownToType(AbstractType t,
+                              AbstractType heirType)
   {
     if (PRECONDITIONS) require
       (Errors.any() || !t.isOpenGeneric(),
@@ -1534,7 +1533,7 @@ public abstract class AbstractFeature extends Expr implements Comparable<Abstrac
    *
    * @return the type {@code t} as seen after inheritance
    */
-  public static AbstractType handDownThroughInheritsCalls(AbstractType t, int select, List<AbstractCall> inh)
+  static AbstractType handDownThroughInheritsCalls(AbstractType t, int select, List<AbstractCall> inh)
   {
     if (PRECONDITIONS) require
       (t != null,
@@ -1553,7 +1552,7 @@ public abstract class AbstractFeature extends Expr implements Comparable<Abstrac
    *
    * @param inh the inheritance chain along which types should be handed down.
    */
-  public static List<AbstractType> handDownListThroughInheritsCalls(List<AbstractType> l, List<AbstractCall> inh)
+  static List<AbstractType> handDownListThroughInheritsCalls(List<AbstractType> l, List<AbstractCall> inh)
   {
     return handDownListThroughInheritsCalls1(l, inh, NO_SELECT);
   }
@@ -1579,7 +1578,7 @@ public abstract class AbstractFeature extends Expr implements Comparable<Abstrac
                  // first, apply type pars using target type
                  (t.isOpenGeneric() || c.target().typeForInferencing() == null
                     ? t
-                    : t.applyTypePars(c.target().type()))
+                    : c.target().type().actualType(t))
                  // then apply type pars using the call
                  .applyTypeParsMaybeOpen(c.calledFeature(), c.actualTypeParameters(), select)
                );
@@ -1602,7 +1601,7 @@ public abstract class AbstractFeature extends Expr implements Comparable<Abstrac
    * first index down to the last inheritance call within this.  Empty list in
    * case this == ancestor, null in case this does not inherit from ancestor.
    */
-  public List<AbstractCall> tryFindInheritanceChain(AbstractFeature ancestor)
+  List<AbstractCall> tryFindInheritanceChain(AbstractFeature ancestor)
   {
     List<AbstractCall> result;
     if (this == ancestor)
@@ -1640,7 +1639,7 @@ public abstract class AbstractFeature extends Expr implements Comparable<Abstrac
    * first index down to the last inheritance call within this.  Empty list in
    * case this == ancestor, never null.
    */
-  public List<AbstractCall> findInheritanceChain(AbstractFeature ancestor)
+  List<AbstractCall> findInheritanceChain(AbstractFeature ancestor)
   {
     if (PRECONDITIONS) require
       (ancestor != null,

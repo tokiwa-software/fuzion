@@ -22,8 +22,8 @@
 # -----------------------------------------------------------------------
 
 test(T : property.equatable, a T) =>
-  a1 := concur.atomic T .new a
-  _ := a1.read = a
+  a1 := am.env.var a
+  _ := a1.get = a
 
   on is
   off is
@@ -31,4 +31,9 @@ test(T : property.equatable, a T) =>
     public redef type.equality(a, b my_switch.this) bool => true
   test my_switch on
 
-_ := test 42
+
+# define atomic mutate
+am : concur.atomic_mutate is
+# instate it and run our test
+am ! ()->
+  _ := test 42

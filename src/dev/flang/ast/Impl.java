@@ -434,6 +434,7 @@ public class Impl extends ANY
           case Abstract          -> {} // ok, must be checked by redefinitions
           case Intrinsic         -> {} // Errors.fatal("NYI: UNDER DEVELOPMENT #3105 postcondition for intrinsic");
           case Native            -> {} // Errors.fatal("NYI: UNDER DEVELOPMENT #3105 postcondition for native");
+          case Choice            -> throw new UnsupportedOperationException("Unimplemented case: " + outer.kind());
           }
       }
   }
@@ -685,13 +686,7 @@ public class Impl extends ANY
            result != Types.t_FORWARD_CYCLIC &&
            result != Types.t_ERROR          &&
            result.isCotypeType()            &&
-           _expr != null                    &&
-           /**
-            * this allows code like:
-            * p := codepoint.type
-            * p.some_type_feature
-            */
-           !_expr.isTypeAsValueCall()
+           _expr != null
       ? Types.resolved.f_Type.selfType()
       : result;
   }

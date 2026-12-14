@@ -21,7 +21,7 @@
 #
 # -----------------------------------------------------------------------
 
-world_exception : flow.exception_tag is
+world_exception is
 
 say <| (flow.exception world_exception .try String "hello" || (s->s.msg))
 say <| (flow.exception world_exception .try String (() -> flow.exception world_exception .env .cause (error "world")) || (s->s.msg))

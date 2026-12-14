@@ -2,8 +2,8 @@
 reg_issues4992_5001_negative.fz:64:14: error 1: Constraint for type parameter must not be a type parameter
       type.i(U : x.this) =>  # 1. should flag an error: .this-type not allowed directly
 -------------^
-Affected type parameter: 'reg_issues4992_5000.case3.x.type.i.U'
-constraint: 'reg_issues4992_5000.case3.x.this'
+Affected type parameter: 'reg_issues4992_5001_negative.case3.x.type.i.U'
+constraint: 'reg_issues4992_5001_negative.case3.x.this'
 To solve this, change the type provided, e.g. to the unconstrained 'type'.
 
 
@@ -20,10 +20,10 @@ assignable to constraint: 'Any',
                           'tuple i64 bool'
 
 
-reg_issues4992_5001_negative.fz:97:11: error 3: Incompatible type parameter 'tuple unit true_' for 'U : tuple unit reg_issues4992_5000.case5.x.this'
+reg_issues4992_5001_negative.fz:97:11: error 3: Incompatible type parameter 'tuple unit true_' for 'U : tuple unit reg_issues4992_5001_negative.case5.x.this'
       X.i (tuple unit true_) # 3. should flag an error: wrong type parameter `true_` instead of `X`
 ----------^^^^^^^^^^^^^^^^^^
-formal type parameter 'U : tuple unit reg_issues4992_5000.case5.x.this' with constraint 'tuple unit X'
+formal type parameter 'U : tuple unit reg_issues4992_5001_negative.case5.x.this' with constraint 'tuple unit X'
 actual type parameter 'tuple unit true_'
 assignable to constraint: 'Any',
                           'property.equatable',
@@ -46,12 +46,12 @@ assignable to constraint: 'Any',
                           'tuple i64 i64 i64'
 
 
-reg_issues4992_5001_negative.fz:162:15: error 5: Incompatible type parameter 'reg_issues4992_5000.case7.this.box i64' for 'U : reg_issues4992_5000.case7.this.box A'
+reg_issues4992_5001_negative.fz:162:15: error 5: Incompatible type parameter 'reg_issues4992_5001_negative.case7.this.box i64' for 'U : reg_issues4992_5001_negative.case7.this.box A'
     (x f32).i (box i64)  # 5. should flag an error: wrong type parameter `box i64` instead of `box f32`
 --------------^^^^^^^^^
-formal type parameter 'U : reg_issues4992_5000.case7.this.box A' with constraint 'reg_issues4992_5000.case7.this.box f32'
-actual type parameter 'reg_issues4992_5000.case7.this.box i64'
+formal type parameter 'U : reg_issues4992_5001_negative.case7.this.box A' with constraint 'reg_issues4992_5001_negative.case7.this.box f32'
+actual type parameter 'reg_issues4992_5001_negative.case7.this.box i64'
 assignable to constraint: 'Any',
-                          'reg_issues4992_5000.case7.this.box i64'
+                          'reg_issues4992_5001_negative.case7.this.box i64'
 
 5 errors.

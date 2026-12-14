@@ -94,6 +94,9 @@ class Html extends ANY
 
   private static final Pattern TEMPLATE_TOKEN = Pattern.compile("##([A-Za-z_0-9]+)##");
 
+  private static final Comparator<AbstractFeature> BY_BASE_NAME =
+    Comparator.comparing(AbstractFeature::baseName, String.CASE_INSENSITIVE_ORDER);
+
   static final String RUNCODE_BOX_HTML = """
     <div class="runcode-wrapper">
       <i class="far fa-spinner fa-spin"></i>
@@ -166,24 +169,20 @@ class Html extends ANY
       {
         return "";
       }
-    else
-      {
-        var parents = af.inherits()
-          .stream()
-          .filter(c -> canReference(c.calledFeature()))
-          .<String>map(c -> {
-            var f = c.calledFeature();
-            return fillTemplate("<a class='fd-type fd-inherited' href='##url##'>##name##</a>", Map.of(
-              "url", featureRelativeURL(f, relativeTo),
-              "name", htmlEncodedBasename(f)
-                      + (c.actualTypeParameters().size() > 0 ? "&nbsp;" : "")
-                      +  c.actualTypeParameters().stream()
-                          .map(at -> htmlEncodeNbsp(at.toString(true)))
-                          .collect(Collectors.joining(", "))));
-          })
-          .collect(Collectors.joining("<span class='mr-2'>,</span>"));
-        return parents.isEmpty() ? "" : "<span class='fd-keyword mx-5'>:</span>" + parents;
-      }
+
+    var parents = af.inherits()
+      .stream()
+      .filter(c -> canReference(c.calledFeature()))
+      .map(c -> {
+        var f = c.calledFeature();
+        var typeArguments = c.actualTypeParameters().stream()
+          .map(t -> htmlEncodeNbsp(t.toStringWrapped(true)))
+          .collect(Collectors.joining(" "));
+        var call = htmlEncodedBasename(f) + (typeArguments.isEmpty() ? "" : "&nbsp;" + typeArguments);
+        return signatureMarkup("fd-type fd-inherited", call, featureRelativeURL(f, relativeTo));
+      })
+      .collect(Collectors.joining("<span class='mr-2'>,</span>"));
+    return parents.isEmpty() ? "" : "<span class='fd-keyword mx-5'>:</span>" + parents;
   }
 
 
@@ -312,7 +311,7 @@ class Html extends ANY
       + annotateContainsAbstract(af)
       + annotatePrivateConstructor(af)
       + annotateModule(af)
-      + "<a class='fd-anchor-sign mr-2' href='#" + htmlID(af) + "'>¶</a>";
+      + permalink(htmlID(af));
 
     if (args.isEmpty())
       {
@@ -328,6 +327,13 @@ class Html extends ANY
       + "</span>"
       + "<span class='fd-signature-col3'>)" + tail + "</span>";
   }
+
+
+  private static String permalink(String id)
+  {
+    return "<a class='fd-anchor-sign mr-2' href='#" + id + "'>#</a>";
+  }
+
 
   /**
    * Returns an HTML-formatted annotation for features the frontend knows
@@ -457,10 +463,16 @@ class Html extends ANY
    */
   private String annotatePrivateConstructor(AbstractFeature af)
   {
-    return af.visibility().eraseTypeVisibility() != Visi.PUB && af.isConstructor()
+    return af.isConstructor() && !isPubliclyCallable(af)
              ? "<span class='fd-parent ml-10' title='This feature can not be called to construct a new instance of itself, " +
                "only the type it defines is visible.'>[Private constructor]</span>" // NYI: replace title attribute with proper tooltip
              : "";
+  }
+
+
+  private static boolean isPubliclyCallable(AbstractFeature af)
+  {
+    return af.visibility().eraseTypeVisibility() == Visi.PUB;
   }
 
 
@@ -525,28 +537,28 @@ class Html extends ANY
    */
   private String redefines(AbstractFeature af, AbstractFeature relativeTo)
   {
-    var entries = redefines0(af, relativeTo);
+    var entries = redefines0(af, relativeTo, new TreeSet<>());
     return entries.isEmpty() ? ""
-      : "<div class='fd-redefines'><br />redefines: <br /><ul>" + entries + "</ul><br /></div>";
+      : "<p class='fd-redefines'>redefines:</p><ul>" + entries + "</ul>";
   }
 
 
   /**
-   * helper for redefines. returns the list of features that are redefined by feature
-   * af. unlike redefine, which wraps the result of this in a {@code <div></div>} container, this
-   * just wraps the redefined features in {@code <li><a></a></li>} tags.
+   * Render list items for the features redefined by af.
    *
    * @param af
+   * @param seen the features already rendered in this list
    * @return list of redefined features, wrapped in {@code <li>} and {@code <a>} HTML tags
    */
-  private String redefines0(AbstractFeature af, AbstractFeature relativeTo)
+  private String redefines0(AbstractFeature af, AbstractFeature relativeTo, TreeSet<AbstractFeature> seen)
   {
     return af
       .redefines()
       .stream()
       .filter(this::canReference)
+      .filter(seen::add)
       .map(f -> "<li>" + relativeAnchor(f, relativeTo) + "</li>"
-        + redefines0(f, relativeTo))
+        + redefines0(f, relativeTo, seen))
       .collect(Collectors.joining());
   }
 
@@ -575,21 +587,22 @@ class Html extends ANY
                                                .filter(AbstractFeature::isFreeTypeParameter)
                                                .collect(Collectors.toCollection(List::new));
 
-    // Fields
-    var fields =  new List<AbstractFeature>();
-    // it's not possible to get an instance of a function feature, so no fields can not be accessed from outside
-    if (!signatureWithArrow(outer))
-      {
-        fields.addAll(map.getOrDefault(AbstractFeature.Kind.Field, new TreeSet<AbstractFeature>()));
-      }
+    // Include arguments of publicly callable features in declaration order.
+    // Callers need to supply those arguments regardless of argument visibility.
+    var arguments = isPubliclyCallable(outer) || config.ignoreVisibility()
+      ? outer.valueArguments()
+      : java.util.List.<AbstractFeature>of();
 
-    // Value arguments of function features
-    // List them independent of visibility, they can not be called,
-    // but they might contain a comment which otherwise is not shown..
-    var functionArguments = signatureWithArrow(outer)
-                              ? outer.valueArguments().clone()
-                              : new List<AbstractFeature>();
-
+    // Functions cannot be instantiated, so their fields are not accessible.
+    // When only the constructor's type is public, list its public arguments here instead of
+    // in a separate Arguments section. They behave like any other public field. External
+    // users never pass them as arguments because the constructor is not publicly callable.
+    var fields = signatureWithArrow(outer)
+      ? java.util.List.<AbstractFeature>of()
+      : map.getOrDefault(AbstractFeature.Kind.Field, new TreeSet<AbstractFeature>()).stream()
+           .filter(field -> !arguments.contains(field))
+           .sorted(BY_BASE_NAME)
+           .toList();
 
     // Constructors
     var allConstructors =  new TreeSet<AbstractFeature>();
@@ -640,7 +653,7 @@ class Html extends ANY
     return mainSection0("Type Parameters",              null,         explicitTypeParameters, outer, false)
          + mainSection0("Open Type Parameter",          null,         openTypeParameters,     outer, false)
          + mainSection0("Free Type Parameters",         null,         freeTypeParameters,     outer, false)
-         + mainSection0("Arguments",                    null,         functionArguments,      outer, false)
+         + mainSection0("Arguments",                    null,         arguments,              outer, false)
          + mainSection0("Fields",                       null,         fields,                 outer, false)
          + mainSection0("Constructors",                 null,         normalConstructors,     outer, true)
          + mainSection0("Type Constructors",            null,         typeConstructors,       outer, true)
@@ -665,34 +678,41 @@ class Html extends ANY
   {
     if (set == null) { return ""; }
 
-    heading = "<h2 class=\"f-category\">" + heading + "</h2>\n";
+    var id = heading.replace(' ', '-');
+    heading = fillTemplate("""
+      <h2 class="f-category" id="##id##">##heading####permalink##</h2>
+      """, Map.of(
+      "id", id,
+      "heading", heading,
+      "permalink", permalink(id)));
     description = (description != null && !description.isEmpty()) ? "<div>" + description + "</div>\n" : "";
     var features = set.stream();
 
-    // e.g. don't filter or sort type parameters and fields
     if (filterAndSort)
       {
         features = features
                     // filter out features of other modules which do not need to be shown for this module
                     .filter(af -> (af instanceof LibraryFeature lf ? lf.showInMod(lm) : false))
-                    .sorted((af1, af2) -> af1.baseName().compareToIgnoreCase(af2.baseName()));
+                    .sorted(BY_BASE_NAME);
       }
 
-    var content = features.map(af ->
-      fillTemplate("""
+    var content = features.map(af -> {
+      var isPublicArgument = outer != null && isPubliclyCallable(outer) && outer.valueArguments().contains(af);
+      var hidden = config.ignoreVisibility() && !Util.isVisible(af) && !isPublicArgument;
+      return fillTemplate("""
         <details id='##id##' ##attributes##>
           <summary>##summary##</summary>
-          <div class='fd-comment'>##comment##</div>
+          ##comment##
           ##redefines##
         </details>
         """, Map.of(
         "id", htmlID(af),
         // NYI: UNDER DEVELOPMENT: rename fd-private?
-        "attributes", (config.ignoreVisibility() && !Util.isVisible(af)) ? "class='fd-private cursor-pointer' hidden" : "class='cursor-pointer'",
+        "attributes", hidden ? "class='fd-private cursor-pointer' hidden" : "class='cursor-pointer'",
         "summary", summary(af, outer),
-        "comment", commentHtml(af),
-        "redefines", redefines(af, (outer != null ? outer : af))))
-    )
+        "comment", wrapIfPresent("fd-comment", commentHtml(af, outer, false)),
+        "redefines", redefines(af, (outer != null ? outer : af))));
+    })
     .collect(Collectors.joining(System.lineSeparator()));
 
     return content.equals("") ? "" : heading + description + content;
@@ -709,9 +729,9 @@ class Html extends ANY
     return fillTemplate("""
       <h1 hidden>##title##</h1>
       <h1>##heading##</h1>
-      <div class='heading-summary'>##summary##</div>
-      <div class='fd-comment'>##comment##</div>
-      <div class='fd-contract'>##contract##</div>
+      ##summary##
+      ##comment##
+      ##contract##
       ##redefines##
       """, Map.of(
       "title",     f.isUniverse() ? lm.name() : htmlEncodedBasename(f), // short version of title for nav-title
@@ -719,10 +739,20 @@ class Html extends ANY
         API-Documentation: module \
         <code class="fd-module-name">""" + lm.name() + "</code>"
         : anchorTags(f),
-      "summary",   f.isUniverse() ? "" : summary(f),
-      "comment",   commentHtml(f),
-      "contract",  contractOf(f),
+      "summary",   f.isUniverse() ? "" : wrapIfPresent("heading-summary", summary(f)),
+      "comment",   wrapIfPresent("fd-comment", commentHtml(f, f, false)),
+      "contract",  wrapIfPresent("fd-contract", contractOf(f)),
       "redefines", redefines(f, f)));
+  }
+
+
+  /**
+   * Wrap the HTML in a div with the given CSS class, or return an empty
+   * string if the content is blank.
+   */
+  private static String wrapIfPresent(String cssClass, String content)
+  {
+    return content.isBlank() ? "" : "<div class='" + cssClass + "'>" + content + "</div>";
   }
 
 
@@ -759,14 +789,15 @@ class Html extends ANY
       .filter(t->t.snd != null && startsWithKeyword(keyword, t.snd.sourceText()))
       // Keep applicable contracts even when their origins cannot be referenced.
       .map(t->(t.fst != null && canReference(t.fst)
-                ? "<br>Inherited from <span class=fd-fname>" + relativeAnchor(t.fst, af) + "</span><br>" : "")
-                + "<div class=fz-code><pre>" + contractSrc(t.snd)
-                + "</pre></div>")
+                 ? "<p class='fd-contract-origin'>Inherited from <span class='fd-fname'>"
+                   + relativeAnchor(t.fst, af) + "</span></p>" : "")
+                 + "<pre class='fz-code'><code>" + escapePreformattedText(contractSrc(t.snd))
+                 + "</code></pre>")
       .collect(Collectors.joining());
 
     return res.isBlank() ? "" : fillTemplate("""
       <details class="cursor-pointer" open>
-        <summary><span class=fd-contract-title>##title##</span></summary>
+        <summary class="fd-contract-title">##title##</summary>
         ##content##
       </details>
       """, Map.of(
@@ -819,9 +850,11 @@ class Html extends ANY
    * comment, use available documentation from the features it redefines.
    *
    * @param af the feature being documented
+   * @param relativeTo the feature whose page contains this comment
+   * @param inherited whether to attribute this feature's local comment
    * @return the documentation as HTML, or an empty string if there is none to display
    */
-  String commentHtml(AbstractFeature af)
+  private String commentHtml(AbstractFeature af, AbstractFeature relativeTo, boolean inherited)
   {
     // Redefinition targets come from the frontend and may include internal
     // implementations, even though those were excluded from page collection.
@@ -840,29 +873,17 @@ class Html extends ANY
       }
     var commentLines = sourceCommentLines(af);
 
-    if (commentLines.stream().allMatch(l -> l.isBlank()))
+    if (commentLines.stream().allMatch(String::isBlank))
       {
-        if (!af.redefines().isEmpty())
-          {
-            return af.redefines().stream().flatMap(r ->
-              {
-                // Keep inherited content without naming an ineligible origin.
-                var c = commentHtml(r);
-                return c.isBlank()
-                  ? Stream.empty()
-                  : !canReference(r) || c.startsWith("<details open>")
-                  ? Stream.of(c)
-                  : Stream.of(
-                    "<details class=\"cursor-pointer\" open><summary>Comment of <span class=fd-fname>" +
-                    relativeAnchor(r, af.outer())
-                    + "</span></summary>" + c + "</details>"
-                  );
-              }
-            )
-            .collect(Collectors.joining());
-          }
         // NYI: UNDER DEVELOPMENT: need to find a way that does not spam the terminal with 2500 lines when just building the docs
-        // say_err("Warning: No comment found for " + af.qualifiedNameHuman());
+        // if (af.redefines().isEmpty())
+        //   {
+        //     say_err("Warning: No comment found for " + af.qualifiedNameHuman());
+        //   }
+
+        return af.redefines().stream()
+          .map(origin -> commentHtml(origin, relativeTo, true))
+          .collect(Collectors.joining());
       }
 
     var result = Html.processComment(af.qualifiedNameHuman() + af.featureName().argCount() + "_", commentLines
@@ -872,7 +893,12 @@ class Html extends ANY
         .replaceAll("^#", "")
         .replaceAll("^ ", ""))
       .collect(Collectors.joining(System.lineSeparator())));
-    return result;
+
+    // Attribute only the feature that supplied the comment, when it can be linked.
+    return inherited && !result.isBlank() && canReference(af)
+      ? "<details class=\"cursor-pointer\" open><summary>Comment of <span class=fd-fname>"
+        + relativeAnchor(af, relativeTo) + "</span></summary>" + result + "</details>"
+      : result;
   }
 
 
@@ -988,6 +1014,11 @@ class Html extends ANY
    */
   static String processComment(String name, String s)
   {
+    if (s.isBlank())
+      {
+        return "";
+      }
+
     var codeNo = new Integer[]{0};
     var codeLines = new ArrayList<String>();
     var resultLines = new ArrayList<String>();
@@ -1052,10 +1083,16 @@ class Html extends ANY
         resultLines.add(fillTemplate(RUNCODE_BOX_HTML, Map.of(
           "id", id,
           "rows", Integer.toString(Math.max(3, codeLines.size())),
-          "code", code.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))));
+          "code", escapePreformattedText(code))));
         codeLines.clear();
         codeNo[0]++;
       }
+  }
+
+
+  private static String escapePreformattedText(String text)
+  {
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
   }
 
 
@@ -1135,6 +1172,7 @@ class Html extends ANY
         <title>##name## | Fuzion Docs</title>
         <link rel="icon" sizes="32x32" href="##root##32.png">
         <link rel="stylesheet" type="text/css" href="##root##style.css" />
+        <link rel="stylesheet" type="text/css" href="##root##standalone.css" />
         <script defer src="##root##ace.js"></script>
         <script defer src="##root##ace-mode-fuzion.js"></script>
         <script defer src="##root##standalone.js"></script>
@@ -1149,13 +1187,12 @@ class Html extends ANY
 
 
   /**
-   * the unique id used in html for feature af
-   * @param f
-   * @return
+   * Build the feature's HTML anchor ID from its qualified name and argument
+   * count, converting non-ASCII code points to {@code U+} notation before encoding.
    */
   private static String htmlID(AbstractFeature f)
   {
-    return urlEncode(f.qualifiedNameHuman() + "_" + f.arguments().size());
+    return urlEncode(Docs.escapeNonAscii(f.qualifiedNameHuman() + "_" + f.arguments().size()));
   }
 
 
@@ -1174,17 +1211,11 @@ class Html extends ANY
 
 
   /**
-   * url encode this string
-   * @param s
-   * @return
+   * URL-encode a prepared path segment or anchor string using UTF-8.
    */
   private static String urlEncode(String s)
   {
-    var tmp = Docs.nonAsciiPattern
-      .matcher(s)
-      .replaceAll(match ->String.format("U+%04X", match.group().codePointAt(0)));
-    return URLEncoder
-      .encode(tmp, StandardCharsets.UTF_8);
+    return URLEncoder.encode(s, StandardCharsets.UTF_8);
   }
 
   /**
@@ -1293,6 +1324,9 @@ class Html extends ANY
     return config.docsRoot() + "/" + module.name() + featureAbsoluteURL0(f) + "/";
   }
 
+  /**
+   * Build the URL path after the module name, encoding each feature segment.
+   */
   private static String featureAbsoluteURL0(AbstractFeature f)
   {
     if (f.isUniverse())
@@ -1306,7 +1340,7 @@ class Html extends ANY
     else
       {
         String prefix = f.outer().isCotype() ? "type.": "";
-        return featureAbsoluteURL0(f.outer()) + "/" + prefix + urlEncode(f.featureName().toString());
+        return featureAbsoluteURL0(f.outer()) + "/" + prefix + urlEncode(Docs.featurePathSegment(f));
       }
   }
 
@@ -1326,7 +1360,7 @@ class Html extends ANY
     return f.arguments()
       .stream()
       .filter(a -> !freeTypes.contains(a))
-      .filter(a -> a.isTypeParameter() || (f.visibility().eraseTypeVisibility() == Visi.PUB))
+      .filter(a -> a.isTypeParameter() || isPubliclyCallable(f))
       .map(a -> {
         var renderedArgument = signatureMarkup("fd-feature", htmlEncodedBasename(a), null);
         if (a.isTypeParameter())
@@ -1367,6 +1401,31 @@ class Html extends ANY
       ? navigationBareHTML  // cached navigation if absolute URLs are used
       : navigationModules(relativeTo) + "\n<ul class=\"fd-nav-tree white-space-no-wrap\">"
         + navigationFeatures(java.util.List.of(start), relativeTo) + "\n</ul>";
+  }
+
+
+  private static String sidebar(String navigation)
+  {
+    return fillTemplate("""
+      <div class="sidenav">
+        <button
+          type="button"
+          class="toggle-nav"
+          aria-expanded="false"
+          aria-controls="sidenav"
+          aria-label="Toggle navigation"
+          onclick="
+            const nav = document.getElementById(this.getAttribute('aria-controls'));
+            const hidden = nav.hidden;
+            nav.hidden = !hidden;
+            this.textContent = hidden ? '«' : '»';
+            this.setAttribute('aria-expanded', hidden);
+          "
+        >
+          »
+        </button>
+        <nav id="sidenav" hidden>##navigation##</nav>
+      </div>""".indent(4), Map.of("navigation", navigation));
   }
 
 
@@ -1480,24 +1539,7 @@ class Html extends ANY
       fillTemplate("""
           <!-- GENERATED BY FZDOCS -->
           <div class='fd'>
-            <div class="sidenav" id="sidenav">
-              <button
-                class="toggle-nav"
-                aria-expanded="false"
-                aria-controls="sidenav"
-                aria-label="Toggle navigation"
-                onclick="
-                  const nav = document.querySelector('.fd .sidenav nav');
-                  const hidden = nav.hidden;
-                  nav.hidden = !hidden;
-                  this.textContent = hidden ? '«' : '»';
-                  this.setAttribute('aria-expanded', hidden);
-                "
-              >
-                »
-              </button>
-              <nav hidden>##navigation##</nav>
-            </div>
+        ##sidebar##
             <div class="container">
               <section>##heading##</section>
               <section>
@@ -1510,7 +1552,7 @@ class Html extends ANY
         """, Map.of(
           "heading",    headingSection(af),
           "main",       toggleFeatureDetails + main,
-          "navigation", navigation(lm.universe(), af),
+          "sidebar",    sidebar(navigation(lm.universe(), af)),
           "expand_btn", config.ignoreVisibility()
                           ? """
                             <button onclick="
@@ -1538,30 +1580,11 @@ class Html extends ANY
     modPage.append(fillTemplate("""
       <!-- GENERATED BY FZDOCS -->
       <div class="fd">
-      <div class="sidenav" id="sidenav">
-        <button
-        class="toggle-nav"
-        aria-expanded="false"
-        aria-controls="sidenav"
-        aria-label="Toggle navigation"
-        onclick="
-          const nav = document.querySelector('.fd .sidenav nav');
-          const hidden = nav.hidden;
-          nav.hidden = !hidden;
-          this.textContent = hidden ? '«' : '»';
-          this.setAttribute('aria-expanded', hidden);
-        "
-        >
-          »
-        </button>
-        <nav hidden>##navigation##</nav>
-      </div>
+      ##sidebar##
       <div class="container">
-        <section><h1 hidden>Library Modules</h1><h1>Fuzion Library Modules</h1>
-          <div class='fd-comment'></div>
-        </section>
+        <section><h1 hidden>Library Modules</h1><h1>Fuzion Library Modules</h1></section>
         <section>
-      """, Map.of("navigation", navigationModules(null))));
+      """, Map.of("sidebar", sidebar(navigationModules(null)))));
 
     for (LibraryModule mod : libModules)
       {
@@ -1570,7 +1593,7 @@ class Html extends ANY
             <summary>
               <span class="overflow-wrap-break-word fz-code fd-signature">
                 <a class="fd-feature font-weight-600 ml-2" href="##url##">##name##</a>
-                <a class="fd-anchor-sign mr-2" href="###name##">¶</a>
+                <a class="fd-anchor-sign mr-2" href="###name##">#</a>
               </span>
             </summary>
           </details>

@@ -23,6 +23,6 @@
 #
 # -----------------------------------------------------------------------
 
-override NAME = calls
+override NAME = calls_on_ref_and_val_target_negative
 
 include ../simple_and_negative.mk

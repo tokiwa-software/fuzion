@@ -33,9 +33,8 @@
 # usage example:
 #
 # human(age i32) is
-# td := (transducer (Sequence i32) i32 human).type
-# ages := td.map (x -> x.age)
-# gt_ten := td.filter (x -> x > 10)
+# ages := (transducer (Sequence i32) i32 human).map (x -> x.age)
+# gt_ten := (transducer (Sequence i32) i32 human).filter (x -> x > 10)
 # xf := ages ∘ gt_ten
 # say <| [human 4, human 12, human 30].into xf # [12,30]
 #

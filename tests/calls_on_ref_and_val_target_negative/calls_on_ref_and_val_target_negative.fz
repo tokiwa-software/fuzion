@@ -26,7 +26,7 @@
 # This tests calls to functions and constructors declared in value or ref
 # features that are called on targets that are value, ref or boxed types.
 #
-calls is
+calls_on_ref_and_val_target_negative is
 
   passed := mut 0
   failed := mut 0

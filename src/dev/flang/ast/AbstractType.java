@@ -1231,7 +1231,8 @@ NYI: UNDER DEVELOPMENT:
     if (PRECONDITIONS) require
       (isPlainType(),
        this instanceof ResolvedType,
-       feature().generics().sizeMatches(g));
+       feature().generics().sizeMatches(g),
+       Errors.any() || o.isParametricType() || o.feature().inheritsFrom(feature().outer()));
 
     return o == Types.t_ERROR || g.contains(Types.t_ERROR) ? Types.t_ERROR :
            o.isVoid()                                      ? o
@@ -1285,7 +1286,8 @@ NYI: UNDER DEVELOPMENT:
       (!isParametricType(),
        !t.isOpenGeneric());
 
-    return t.applyTypePars(this)
+    return t
+      .applyTypePars(this)
       .replace_this_type_by_actual_outer(this, null, context);
   }
 
@@ -1770,6 +1772,30 @@ there is no common super type of the two types (Types.t_ERROR)
 
 
   /**
+   * NYI: CLEANUP: we should maybe have replaced those RELAY#TYPES by cotype-this-types already?
+   *
+   * @param tt the target type.
+   */
+  AbstractType replace_relay_type_by_parametric_target_type(AbstractType tt)
+  {
+    if (PRECONDITIONS) require
+      (tt != null);
+
+    while (tt != null && !tt.isParametricType())
+      {
+        tt = tt.isPlainType() ? tt.outer() : null;
+      }
+    var target_type = tt;
+    return target_type == null
+      ? this
+      : replaceType
+        // t is e.g. property.hashable.type.RELAY#TYPE, which is equal to TT
+        (t -> t.isRelayType(),
+         t -> target_type);
+  }
+
+
+  /**
    * This must be called on a call result type to replace {@code this.type} used in
    * the result type by the actual type dictated by the target of the call
    *
@@ -1808,22 +1834,8 @@ there is no common super type of the two types (Types.t_ERROR)
       {
         var target_type = tt;
         result = result.replaceType
-          (t ->
-              // we have a type parameter TT.THIS#TYPE, which is equal to TT
-              t.isRelayType() && target_type.isParametricType()
-              ||
-              // we have abc.this.type with tt inheriting from abc, so use tt
-              t.isThisType() && (!target_type.isParametricType() && target_type.feature().inheritsFrom(t.feature())
-                              ||
-                              // we have a,b,c.this.type and tt is type parameter with constraint x.y.z: So replace it if
-                              // any of `a.b.c`, `a.b`, or `a` inherits from this. During monomorphization, when the type
-                              // parameter will be replaced, we will find that actual outer type that fits here.
-                              //
-                              // NYI: CLEANUP: instead of returning `tt` here, we might create a new type that refers to the n`th outer type
-                              // of the actual type parameter, i.e., `Outer(1,tt)` in case `a.b` inherits from this, and `Outer(2,tt)` and in
-                              // case `a` inherits from this.
-                              target_type.isParametricType() && target_type.typeParameter().constraint(context).whichOuterInheritsFrom(t.feature()) >= 0
-                              ),
+          // we have abc.this.type with tt inheriting from abc, so use tt
+          (t -> t.isThisType() && target_type.selfOrConstraint(context).feature().inheritsFrom(t.feature()),
            t ->
            {
              if (foundRef != null && target_type.isRef())
@@ -1836,6 +1848,62 @@ there is no common super type of the two types (Types.t_ERROR)
       }
     while (tt != null);
     return result;
+  }
+
+
+  /**
+   * NYI: BUG: documentation missing!
+   *
+   * @param tt the type feature we are calling ({@code list a.this.type} in the example)
+   * above).
+   *
+   * @param foundRef a consumer that will be called for all the this-types found
+   * together with the ref type they are replaced with.  May be null.  This will
+   * be used to check for AstErrors.illegalOuterRefTypeInCall.
+   *
+   * @param context the source code context where this Type is used
+   *
+   * @return the actual type, i.e.{@code list a} or {@code list b} in the example above.
+   */
+  AbstractType replace_this_type_by_type_parameter_constraint_outer_level(
+                                                 AbstractType tt,
+                                                 BiConsumer<AbstractType, AbstractType> foundRef,
+                                                 Context context)
+  {
+    if (PRECONDITIONS) require
+      (tt != null,
+       context != null);
+
+    do
+      {
+        tt = tt.isPlainType() ? tt.outer() : null;
+      }
+    while (tt != null && !tt.isParametricType());
+
+    var target_type = tt;
+    return target_type == null
+      ? this
+      : replaceType
+        // we have a,b,c.this.type and tt is type parameter with constraint x.y.z: So replace it if
+        // any of `a.b.c`, `a.b`, or `a` inherits from this. During monomorphization, when the type
+        // parameter will be replaced, we will find that actual outer type that fits here.
+        //
+        // NYI: CLEANUP: instead of returning `tt` here, we might create a new type that refers to the n`th outer type
+        // of the actual type parameter, i.e., `Outer(1,tt)` in case `a.b` inherits from this, and `Outer(2,tt)` and in
+        // case `a` inherits from this.
+        (t -> t.isThisType() && target_type.typeParameter().constraint(context).whichOuterInheritsFrom(t.feature()) >= 0,
+         t ->
+          {
+            if (foundRef != null && target_type.isRef())
+              {
+                foundRef.accept(t, target_type);
+              }
+            // NYI: BUG: see #5569
+            // need to return a special type here
+            // that denotes which outer of the type constraint
+            // this needs to be replaced for in fuir.
+            return target_type;
+          });
   }
 
 
@@ -1881,26 +1949,31 @@ there is no common super type of the two types (Types.t_ERROR)
    * @param foundRef a consumer that will be called for all the this-types found
    * together with the ref type they are replaced with.  May be null.
    */
-  public AbstractType replace_this_type_by_actual_outer_locally(AbstractType tt,
-                                                        BiConsumer<AbstractType, AbstractType> foundRef)
+  private AbstractType replace_this_type_by_actual_outer_locally(AbstractType tt,
+                                                                 BiConsumer<AbstractType, AbstractType> foundRef)
   {
     if (PRECONDITIONS) require
       (tt.isPlainType());
-    var result = this;
-    // we have abc.this with tt == abc, so use tt
-    if (isThisType() && tt.feature() == feature())
+
+    return switch (kind())
       {
-        if (foundRef != null && tt.isRef())
-          {
-            foundRef.accept(this, tt);
-          }
-        result = tt;
-      }
-    else
-      {
-        result = applyToGenericsAndOuter(g -> g.replace_this_type_by_actual_outer_locally(tt, foundRef));
-      }
-    return result;
+      case ParametricType -> this;
+      case RefType, ValueType -> applyToGenericsAndOuter(g -> g.replace_this_type_by_actual_outer_locally(tt, foundRef));
+      case ThisType ->
+        {
+          var result = this;
+          // we have abc.this with tt == abc, so use tt
+          if (tt.feature() == feature())
+            {
+              if (foundRef != null && tt.isRef())
+                {
+                  foundRef.accept(this, tt);
+                }
+              result = tt;
+            }
+          yield result;
+        }
+      };
   }
 
 
@@ -1994,7 +2067,7 @@ there is no common super type of the two types (Types.t_ERROR)
    *
    * @return the inherited type.
    */
-  public AbstractType replace_inherited_this_type(AbstractFeature declF, AbstractFeature heir, BiConsumer<AbstractType, AbstractType> foundRef)
+  AbstractType replace_inherited_this_type(AbstractFeature declF, AbstractFeature heir, BiConsumer<AbstractType, AbstractType> foundRef)
   {
     if (PRECONDITIONS) require
       (Errors.any() || declF == Types.f_ERROR || heir == Types.f_ERROR || heir.inheritsFrom(declF));
@@ -2084,49 +2157,6 @@ there is no common super type of the two types (Types.t_ERROR)
     return isThisType()
       ? feature().outer().selfType().cotypeType(res)
       : outer().cotypeType(res);
-  }
-
-
-  /**
-   * This should be called on a formal argument in call with given {@code target}.  If
-   * {@code target} is a type parameter and the formal argument type {@code this} depends on
-   * a type features {@code this.type}, then replace {@code this.type} by the type parameter
-   * {@code target}.
-   *
-   * example:
-   *
-   *   equatable is
-   *
-   *     type.equality(a, b equatable.this.type) bool is abstract
-   *
-   *   equals(T : equatable, x, y T) => T.equality x y
-   *
-   * For the call {@code T.equality x y} this will be called on the formal argument
-   * type for {@code a} (and {@code b}).
-   *
-   * The type of the formal arguments {@code a} and {@code b} is {@code equatable.this.type},
-   * which was replaced by the implicit first generic argument of
-   * {@code equatable.type}.  This method will replaced it by {@code T} in the call
-   * {@code T.equality x y}, such that actual arguments of the same type are
-   * assignment compatible to it.
-   *
-   * @param tf the type feature we are calling ({@code equatable.type} in the example
-   * above).
-   *
-   * @param tpt the type parameters type that is the target of the call ({@code T} in the example above).
-   */
-  AbstractType replace_type_parameter_used_for_relay_type_in_cotype(AbstractFeature tf, AbstractType tpt)
-  {
-    if (PRECONDITIONS) require
-      (tpt.isParametricType());
-
-    // a call of the form `T.f x` where `f` is declared as
-    // `abc.type.f(arg abc.this.type)`, so replace
-    // `abc.this.type` by `T`.
-    return replaceType(t -> t.isParametricType() &&
-                            tf.isCotype() &&
-                            t.typeParameter() == tf.arguments().get(0),
-                       t -> tpt);
   }
 
 
@@ -2319,8 +2349,7 @@ there is no common super type of the two types (Types.t_ERROR)
           }
         case ThisType:
           {
-            yield (feature().outer().isUniverse() ? "" : feature().outer().qualifiedName(humanReadable) + ".")
-              + featureName(humanReadable) + ".this" + (feature().isCotype() ? ".type" : "");
+            yield feature().qualifiedName(humanReadable) + ".this" + (feature().isCotype() ? ".type" : "");
           }
         case RefType, ValueType:
           {
@@ -2744,6 +2773,116 @@ there is no common super type of the two types (Types.t_ERROR)
 
     return o == null;
   }
+
+
+  /**
+   * Hand down the given type along the given inheritance chain and along all
+   * inheritance chains of outer clazzes such that it has the actual type
+   * parameters in this clazz.
+   *
+   * @param t the original type
+   *
+   * @param select in case t is an open generic, the variant of the actual type
+   * that is to be chosen. NO_SELECT otherwise.
+   *
+   */
+  public AbstractType handDown(AbstractType t, int select, BiConsumer<AbstractType, AbstractType> foundRef, List<AbstractCall> inh)
+  {
+    if (PRECONDITIONS) require
+      (t != null,
+       Errors.any() || t != Types.t_ERROR,
+       Errors.any() || (t.isOpenGeneric() == (select >= 0)));
+
+    var t0 = handDownRec(t, select, foundRef, inh);
+    var rt = relayedType();
+    return rt != null
+      ? rt.actualType(actualType(t0))
+      : actualType(t0);
+  }
+
+
+  /**
+   * @return the relayed type in a cotype or null if not
+   * inside of a cotype
+   */
+  private AbstractType relayedType()
+  {
+    return isCotypeType()
+      ? generics().get(0)
+      : outer() == null
+      ? null
+      : outer().relayedType();
+  }
+
+
+  /**
+   * recursively handdown {@code t} to outer clazzes starting at {@code this}.
+   */
+  private AbstractType handDownRec(AbstractType t, int select, BiConsumer<AbstractType, AbstractType> foundRef,
+    List<AbstractCall> inh)
+  {
+    // NYI: UNDER DEVELOPMENT: this code needs documentation / motivation
+    // particularly it is unclear to me how the order in which
+    // we do these things affects t
+
+    for (AbstractCall c : inh)
+      {
+        t = t.replace_inherited_this_type(c.calledFeature(), feature(), foundRef);
+      }
+    var t1 = AbstractFeature.handDownThroughInheritsCalls(t, select, inh);
+    var t2 = t1.applyTypePars(feature(), generics(), select);
+    // NYI: CLEANUP: unclear why this is needed?
+    var t3 = t2.replace_this_type_by_actual_outer_locally(this, foundRef);
+    return outer() != null
+      ? outer().handDownRec(t3, select, foundRef, outer().feature().findInheritanceChain(feature().outer()))
+      : t3;
+  }
+
+
+
+  /**
+   * For an open generic type ft find the actual type parameters within this
+   * type.  The resulting list could be empty.
+   *
+   * @param ft the type that is an open generic
+   */
+  public List<AbstractType> replaceOpen(AbstractType ft)
+  {
+    if (PRECONDITIONS) require
+      (Errors.any() || ft.isOpenGeneric());
+
+    var declaredIn = ft.typeParameter().outer();
+
+    // NYI: CLEANUP: Would be nice to use `findInheritanceChain`, i.e., not to cluelessly try every `_outer`
+    var inh = feature().tryFindInheritanceChain(declaredIn);
+
+    if (CHECKS) check
+      (Errors.any() || inh != null || outer() != null);
+
+    return
+      inh != null     ? actualGenerics(new List<>(ft), inh) :
+      outer() != null ? outer().replaceOpen(ft)
+                      : new List<>();
+  }
+
+
+  /**
+   * Convert the given generics to the actual generics of this type.
+   *
+   * @param generics a list of generic arguments that might itself consist of
+   * formal generics
+   * @param inh
+   *
+   * @return The list of actual generics after replacing the generics of this
+   * class or its outer types.
+   */
+  public List<AbstractType> actualGenerics(List<AbstractType> generics, List<AbstractCall> inh)
+  {
+    return replaceGenerics(generics)
+      // Replace any {@code a.this.type} actual generics by the actual outer clazz:
+      .map(t -> handDown(t, NO_SELECT, null, inh));
+  }
+
 
 }
 

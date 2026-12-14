@@ -23,7 +23,7 @@
 #
 # -----------------------------------------------------------------------
 
-choice_negative is
+choice_negative2 is
 
   cyclic7 is
     A is

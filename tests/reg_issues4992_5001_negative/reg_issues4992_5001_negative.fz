@@ -23,7 +23,7 @@
 
 # Test that constraint on type parameter may contain `.this` type
 #
-reg_issues4992_5000 =>
+reg_issues4992_5001_negative =>
 
   # original code from #4992 of failing case
   #

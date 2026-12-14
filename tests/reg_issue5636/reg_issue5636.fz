@@ -21,7 +21,7 @@
 #
 # -----------------------------------------------------------------------
 
-test : flow.exception_tag is
+test is
 match flow.exception test
         .try ()->
           (flow.exception test).env.cause (error "bla")

@@ -146,7 +146,7 @@ $(BUILD_DIR)/apidocs_web/index.html: $(FUZION_BASE) $(CLASS_FILES_TOOLS_DOCS) $(
 .PHONY: standalone_api_docs
 standalone_api_docs: $(FUZION_BASE) $(CLASS_FILES_TOOLS_DOCS) $(CLASS_FILES_TOOLS) $(BUILD_DIR)/generated/doc/ace.js
 	mkdir -p $(BUILD_DIR)/apidocs_standalone
-	cp assets/docs/style.css assets/docs/32.png assets/docs/standalone.js $(BUILD_DIR)/apidocs_standalone/
+	cp assets/docs/style.css assets/docs/standalone.css assets/docs/32.png assets/docs/standalone.js $(BUILD_DIR)/apidocs_standalone/
 	cp $(BUILD_DIR)/generated/doc/ace.js $(BUILD_DIR)/apidocs_standalone/
 	$(FZ) -acemode > $(BUILD_DIR)/apidocs_standalone/ace-mode-fuzion.js
 	$(JAVA) --class-path $(CLASSES_DIR) -Xss64m -Dfuzion.home=$(BUILD_DIR) dev.flang.tools.docs.Docs $(BUILD_DIR)/apidocs_standalone

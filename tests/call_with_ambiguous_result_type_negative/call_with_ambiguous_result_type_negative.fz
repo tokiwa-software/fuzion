@@ -26,7 +26,7 @@
 # This tests a tricky call situation where the result type of a call is ambiguous
 # since the outer type is a ref this.type that could be a boxed value type.
 #
-call_with_ambiguous_result_type is
+call_with_ambiguous_result_type_negative is
 
   r ref is
     e is

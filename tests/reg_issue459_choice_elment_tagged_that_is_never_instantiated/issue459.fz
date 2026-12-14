@@ -22,8 +22,8 @@
 # -----------------------------------------------------------------------
 
 issue459 =>
-  t1 : flow.exception_tag is
-  t2 : flow.exception_tag is
+  t1 is
+  t2 is
   say (flow.exception t1 .try unit (()->) .or_outcome)
   say (flow.exception t1
          .try unit ()->

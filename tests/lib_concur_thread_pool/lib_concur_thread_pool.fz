@@ -28,20 +28,24 @@ lib_concur_thread_pool =>
   # that add `i` to sum. print result of sum.
   #
   test_1 =>
-    sum := concur.atomic i64 .new 0
+    sum := am.env.var 0
 
     _ := concur.thread_pool 3 ()->
 
       for i in 1..49 do
         check concur.thread_pool.env.submit ()->
           do
-            c := sum.read
+            c := sum.get
           until sum.compare_and_set c c+i
 
 
-    say sum.read
+    say sum.get
 
-  test_1
+
+  # define atomic mutate
+  am : concur.atomic_mutate is
+  # instate it and run our test
+  am ! ()->test_1
 
 
   # sum using futures

@@ -26,8 +26,7 @@ n is
   type.z n.this => abstract
 
   u unit =>
-    y := n.this.type
-    _ := y.z
+    _ := n.this.z
 
 i : n is
   fixed redef type.z => i

@@ -322,7 +322,7 @@ public class GeneratingFUIR extends FUIR
 
          return codeForTypeFold(call,
                                 currentClazz,
-                                currentClazz.replaceOpen(openType));   // for all actual types assigned to the open type parameter
+                                currentClazz._type.replaceOpen(openType));   // for all actual types assigned to the open type parameter
        });
 
     _removedIntrinsics_.put
@@ -956,7 +956,7 @@ public class GeneratingFUIR extends FUIR
         // the correct t0.outer() within this clazz. see #5653 for an example
         var t1 = t0.outer().isRef()
           ? t0
-          : t0.replaceGenericsAndOuter(t0.generics(), outer._type.actualType(f.outer().thisType(false)));
+          : t0.replaceGenericsAndOuter(t0.generics(), outer.handDown(f.outer().thisType(false)));
         result = clazz(f.handDownAndApply(t1, outer._type));
         result._isNormalized = true;
       }
@@ -1165,7 +1165,7 @@ public class GeneratingFUIR extends FUIR
 
     else if (e instanceof Box b)
       {
-        result = outerClazz.handDown(b.type(), inh);
+        result = clazz(outerClazz.handDown(b.type(), inh));
       }
 
     else if (e instanceof AbstractCall c)
@@ -1173,7 +1173,7 @@ public class GeneratingFUIR extends FUIR
         var tclazz = clazz(c.target(), outerClazz, inh);
         if (!tclazz.isVoidType())
           {
-            var typePars = outerClazz.actualGenerics(c.actualTypeParameters(), inh);
+            var typePars = outerClazz._type.actualGenerics(c.actualTypeParameters(), inh);
             result = tclazz.lookupCall(c, typePars).resultClazz();
           }
         else
@@ -1189,7 +1189,7 @@ public class GeneratingFUIR extends FUIR
 
     else if (e instanceof AbstractMatch m)
       {
-        result = outerClazz.handDown(m.type(), inh);
+        result = clazz(outerClazz.handDown(m.type(), inh));
       }
 
     else if (e instanceof Universe)
@@ -1199,17 +1199,17 @@ public class GeneratingFUIR extends FUIR
 
     else if (e instanceof Constant c)
       {
-        result = outerClazz.handDown(c.type(), inh);
+        result = clazz(outerClazz.handDown(c.type(), inh));
       }
 
     else if (e instanceof Tag tg)
       {
-        result = outerClazz.handDown(tg._taggedType, inh);
+        result = clazz(outerClazz.handDown(tg._taggedType, inh));
       }
 
     else if (e instanceof InlineArray ia)
       {
-        result = outerClazz.handDown(ia.type(), inh);
+        result = clazz(outerClazz.handDown(ia.type(), inh));
       }
 
     else
@@ -2183,7 +2183,7 @@ public class GeneratingFUIR extends FUIR
                     @Override public SourcePosition     pos()                  { return call.pos(); }
                     @Override public Expr               target()               { return ft; }
                     @Override public AbstractFeature    calledFeature()        { return op; }
-                    @Override public AbstractType       type()                 { return fcur.replaceThisType(op.resultType()); }
+                    @Override public AbstractType       type()                 { return fcur.handDown(op.resultType()); }
                   };
                 stack.push(() -> toStack(stack, l, replacement, dumpResult));
                 stack.push(() -> toStack(stack, l, t, true));   // we must evaluate `t` since strange code structure like #5816 could have side-effects
@@ -2410,7 +2410,7 @@ public class GeneratingFUIR extends FUIR
         var outerClazz = clazz(cl);
         var t = (Tag) getExpr(s);
         Clazz vc = clazz(t._value, outerClazz, _inh.get(s - SITE_BASE));
-        var tc = outerClazz.handDown(t._taggedType, _inh.get(s - SITE_BASE));
+        var tc = clazz(outerClazz.handDown(t._taggedType, _inh.get(s - SITE_BASE)));
         tc.instantiatedChoice(t);
         res = new Pair<>(vc, tc);
         _siteClazzCache.put(s, res);
@@ -2619,7 +2619,7 @@ public class GeneratingFUIR extends FUIR
         var cf      = c.calledFeature();
         var dynamic = c.isDynamic() && tclazz.isRef();
         var needsCode = (!dynamic || explicitTarget != null) && !c.calledFeature().isTypeParameter();
-        var typePars = outerClazz.actualGenerics(c.actualTypeParameters(), inh);
+        var typePars = outerClazz._type.actualGenerics(c.actualTypeParameters(), inh);
         innerClazz = tclazz.lookup(new FeatureAndActuals((FuirFeature) cf, typePars), c.select(), c.isInheritanceCall());
         if (innerClazz._type.isSelfRecursive())
           {
@@ -2961,7 +2961,7 @@ public class GeneratingFUIR extends FUIR
           {
           case Constant     c -> clazz(c, outerClazz, _inh.get(s - SITE_BASE));
           case AbstractCall c -> calledInner(c, outerClazz, null, _inh.get(s - SITE_BASE));
-          case InlineArray  ia -> outerClazz.handDown(ia.type(),  _inh.get(s - SITE_BASE));
+          case InlineArray  ia -> clazz(outerClazz.handDown(ia.type(),  _inh.get(s - SITE_BASE)));
           default -> throw new Error("constClazz origin of unknown class " + ac.origin().getClass());
           };
         _siteClazzCache.put(s, res);

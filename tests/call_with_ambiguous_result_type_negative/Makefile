@@ -23,6 +23,6 @@
 #
 # -----------------------------------------------------------------------
 
-override NAME = call
+override NAME = call_with_ambiguous_result_type_negative
 
 include ../simple.mk

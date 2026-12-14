@@ -23,5 +23,5 @@
 #
 # -----------------------------------------------------------------------
 
-override NAME = choice_negative
+override NAME = choice_negative2
 include ../simple_and_negative.mk
