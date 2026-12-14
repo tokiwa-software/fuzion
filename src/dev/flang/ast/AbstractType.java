@@ -2844,13 +2844,31 @@ there is no common super type of the two types (Types.t_ERROR)
     if (PRECONDITIONS) require
       (Errors.any() || ft.isOpenGeneric());
 
+    try {
     List<AbstractType> types;
-    var inh = outer() == null ? null : outer().feature().tryFindInheritanceChain(fouter.outer());
     var declaredIn = ft.typeParameter().outer();
-    if (inh != null &&
-        inh.stream().anyMatch(c -> c.calledFeature() == declaredIn))
+    var inh = !true ? feature().tryFindInheritanceChain(declaredIn) :
+              outer() == null ? null : outer().feature().tryFindInheritanceChain(fouter.outer());
+    if (false)
       {
-        types = fouter.outer().handDown(new List<>(ft), outer().feature());
+    if (inh == null)
+      {
+        inh = feature().tryFindInheritanceChain(declaredIn);
+        System.out.println("for "+this+" declaredIn "+declaredIn.qualifiedName()+" inh 2 is "+inh);
+      }
+    else
+      {
+      System.out.println("for "+this+" outer() "+outer()+" founter "+fouter.qualifiedName()+" inh 1 is "+inh);
+        var inhnew = feature().tryFindInheritanceChain(declaredIn);
+        System.out.println("for "+this+" declaredIn "+declaredIn.qualifiedName()+" inh new is "+inhnew);
+        inh = inhnew;
+      }
+      }
+    if (inh != null &&
+        (!true || inh.stream().anyMatch(c -> c.calledFeature() == declaredIn)))
+      {
+        types = !true ? actualGenerics(new List<>(ft), inh) :
+          fouter.outer().handDown(new List<>(ft), outer().feature());
       }
     else if (feature() == declaredIn)
       {
@@ -2867,6 +2885,10 @@ there is no common super type of the two types (Types.t_ERROR)
         types = new List<>();
       }
     return types;
+    }
+    catch (Error e) {
+      return replaceOpenNew(ft);
+    }
   }
 
 
