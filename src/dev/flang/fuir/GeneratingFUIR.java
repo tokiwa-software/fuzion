@@ -322,7 +322,9 @@ public class GeneratingFUIR extends FUIR
 
          return codeForTypeFold(call,
                                 currentClazz,
-                                currentClazz._type.replaceOpen(openType));   // for all actual types assigned to the open type parameter
+                                true
+                                ? currentClazz._type.replaceOpenOld(openType, openTypePar)
+                                : currentClazz._type.replaceOpenNew(openType));   // for all actual types assigned to the open type parameter
        });
 
     _removedIntrinsics_.put

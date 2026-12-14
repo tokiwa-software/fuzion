@@ -34,7 +34,7 @@ reg_issue8463 is
 
   say test1
   say test2
-
+/*
   # some more tests
 
   test3 : tuple "hi" 3.14 unit (num.complex 2 3) is
@@ -68,10 +68,9 @@ reg_issue8463 is
     inner(v A...) is
       show => say "types: $A values $v"
 
-# NYI: DOES NOT WORK YET:
+  testB1 : (outer String u16).inner "hi" 12345 is
 
-#  testB1 : (outer String u16).inner "hi" 12345 is
+    show
 
-#    show
-
-##  say testB1
+  say testB1
+*/

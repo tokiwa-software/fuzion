@@ -2839,6 +2839,36 @@ there is no common super type of the two types (Types.t_ERROR)
   }
 
 
+  public List<AbstractType> replaceOpenOld(AbstractType ft, AbstractFeature fouter)
+  {
+    if (PRECONDITIONS) require
+      (Errors.any() || ft.isOpenGeneric());
+
+    List<AbstractType> types;
+    var inh = outer() == null ? null : outer().feature().tryFindInheritanceChain(fouter.outer());
+    var declaredIn = ft.typeParameter().outer();
+    if (inh != null &&
+        inh.stream().anyMatch(c -> c.calledFeature() == declaredIn))
+      {
+        types = fouter.outer().handDown(new List<>(ft), outer().feature());
+      }
+    else if (feature() == declaredIn)
+      {
+        types = ft.typeParameter().replaceOpen(generics());
+      }
+    else if (outer() != null)
+      {
+        types = outer().replaceOpenOld(ft, fouter);
+      }
+    else
+      {
+        if (CHECKS) check
+          (Errors.any());
+        types = new List<>();
+      }
+    return types;
+  }
+
 
   /**
    * For an open generic type ft find the actual type parameters within this
@@ -2846,7 +2876,7 @@ there is no common super type of the two types (Types.t_ERROR)
    *
    * @param ft the type that is an open generic
    */
-  public List<AbstractType> replaceOpen(AbstractType ft)
+  public List<AbstractType> replaceOpenNew(AbstractType ft)
   {
     if (PRECONDITIONS) require
       (Errors.any() || ft.isOpenGeneric());
@@ -2861,7 +2891,7 @@ there is no common super type of the two types (Types.t_ERROR)
 
     return
       inh != null     ? actualGenerics(new List<>(ft), inh) :
-      outer() != null ? outer().replaceOpen(ft)
+      outer() != null ? outer().replaceOpenNew(ft)
                       : new List<>();
   }
 
