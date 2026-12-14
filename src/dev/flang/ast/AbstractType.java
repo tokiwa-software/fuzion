@@ -2789,6 +2789,20 @@ there is no common super type of the two types (Types.t_ERROR)
   }
 
 
+  /**
+   * Use this type as the target type to replace
+   * any matching this-types in t with this.
+   *
+   * @param t the type where to replace the this-type(s)
+   *
+   * @param inh the inheritance chain along which types should be handed down.
+   *
+   * @param foundRef a consumer that will be called for all the this-types found
+   * together with the ref type they are replaced with.  May be null.  This will
+   * be used to check for AstErrors.illegalOuterRefTypeInCall.
+   *
+   * @return
+   */
   private AbstractType replace_inherited_this_type(AbstractType t, List<AbstractCall> inh,
     BiConsumer<AbstractType, AbstractType> foundRef)
   {
