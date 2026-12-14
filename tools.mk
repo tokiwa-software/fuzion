@@ -127,7 +127,6 @@ regenerated_header_files:
 	$(FZ) -jvm -modules=clang -JLibraries=clang ./bin/fzextract.fz /usr/include/sqlite3.h > modules/sqlite/src/native.fz
 # NYI: ENHANCEMENT: do not assume clang 19 and debian location
 	C_INCLUDE_PATH="/usr/lib/llvm-19/include:$(C_INCLUDE_PATH)" $(FZ) -jvm -modules=clang -JLibraries=clang ./bin/fzextract.fz /usr/lib/llvm-19/include/clang-c/Index.h > modules/clang/src/native.fz
-	$(FZ) -jvm -modules=clang -JLibraries=clang ./bin/fzextract.fz /usr/lib/llvm-19/include/clang-c/Index.h > modules/clang/src/native.fz
 
 # check that the C runtime used on Windows compiles, without a Windows
 # machine. Requires 'sudo apt install gcc-mingw-w64-x86-64'.
