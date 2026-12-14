@@ -26,12 +26,8 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
 
 package dev.flang.tools.docs;
 
-import java.io.BufferedReader;
-import java.io.File;
-import java.io.FileNotFoundException;
-import java.io.FileReader;
-import java.io.FileWriter;
 import java.io.IOException;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collection;
@@ -41,7 +37,6 @@ import java.util.Map;
 import java.util.Queue;
 import java.util.TreeSet;
 import java.util.function.Consumer;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -59,15 +54,6 @@ import dev.flang.util.List;
 
 public class Docs extends ANY
 {
-
-
-  /** Matches non-ASCII code points in module names and anchor IDs. */
-  private static final Pattern nonAsciiPattern = Pattern
-    .compile("[^\\x00-\\x7F]");
-
-  /** Matches non-ASCII code points and slashes within a feature name. */
-  private static final Pattern featurePathEscapePattern = Pattern
-    .compile("[^\\x00-\\x7F]|/");
 
 
   /*--------------------------  constructors  ---------------------------*/
@@ -132,85 +118,69 @@ public class Docs extends ANY
    * parse arguments passed to fzdocs
    * @param args
    * @return
-   * @throws FileNotFoundException
-   * @throws IOException
    */
-  private static DocsOptions parseArgs(String[] args) throws FileNotFoundException, IOException
+  private static DocsOptions parseArgs(String[] args)
   {
-    if (args.length < 1)
-      {
-        Errors.fatal(usage());
-      }
-
-    if (Stream.of(args).anyMatch(arg -> arg.equals("-styles")))
+    if (args.length == 1 && args[0].equals("-styles"))
       {
         return new DocsOptions(null, null, null, false, true, false);
       }
 
-    String apiSrcDir = null;
-    var apiSrcDirArg = Stream.of(args).filter(s->s.startsWith("-api-src=")).collect(Collectors.toList());
-    if (apiSrcDirArg.size() >= 1)
+    var options = new HashMap<String, String>();
+    Path destination = null;
+    for (var arg : args)
       {
-        if (apiSrcDirArg.size() == 1)
+        if (!arg.startsWith("-"))
           {
-            apiSrcDir = apiSrcDirArg.getFirst().replace("-api-src=", "");
+            if (destination != null || arg.isBlank())
+              {
+                Errors.fatal("Specify exactly one output destination.", usage());
+              }
+            try
+              {
+                destination = Path.of(arg);
+              }
+            catch (InvalidPathException e)
+              {
+                Errors.fatal("Invalid output destination: " + e.getMessage(), usage());
+              }
+            continue;
           }
-        else
+
+        var option = arg.split("=", 2);
+        var name = option[0];
+        switch (name)
           {
-            Errors.fatal("option '-api-src' specified multiple times");
+          case "-api-src", "-docs-root" ->
+            {
+              if (option.length != 2 || option[1].isBlank())
+                {
+                  Errors.fatal("Specify a value as " + name + "=<path>.", usage());
+                }
+            }
+          case "-bare", "-ignoreVisibility" ->
+            {
+              if (option.length != 1)
+                {
+                  Errors.fatal("Option '" + name + "' does not take a value.", usage());
+                }
+            }
+          case "-styles" -> Errors.fatal("Use '-styles' on its own.", usage());
+          default -> Errors.fatal("Unknown option '" + name + "'.", usage());
+          }
+
+        if (options.putIfAbsent(name, option.length == 2 ? option[1] : "") != null)
+          {
+            Errors.fatal("Option '" + name + "' specified multiple times.", usage());
           }
       }
 
-    String docsRoot = null;
-    var docsRootArg = Stream.of(args).filter(s->s.startsWith("-docs-root=")).collect(Collectors.toList());
-    if (docsRootArg.size() >= 1)
+    if (destination == null)
       {
-        if (docsRootArg.size() == 1)
-          {
-            docsRoot = docsRootArg.getFirst().replace("-docs-root=", "");
-          }
-        else
-          {
-            Errors.fatal("option '-docs-root' specified multiple times");
-          }
+        Errors.fatal("Missing output destination.", usage());
       }
-
-    var destination = parseDestination(args);
-
-    var bare = Stream.of(args).anyMatch(arg -> arg.equals("-bare"));
-    var ignoreVisibility = Stream.of(args).anyMatch(arg -> arg.equals("-ignoreVisibility"));
-    return new DocsOptions(destination, docsRoot, apiSrcDir, bare, false, ignoreVisibility);
-  }
-
-
-  /**
-   * parse destination for fzdocs
-   * @param args
-   * @return
-   */
-  private static Path parseDestination(String[] args)
-  {
-    var outputPath = Stream.of(args).reduce((first, second) -> second).get();
-    return Path.of(".").resolve(outputPath);
-  }
-
-
-  /**
-   * print file to stdout
-   * @param file
-   * @throws FileNotFoundException
-   * @throws IOException
-   */
-  private static void echoFile(String file) throws FileNotFoundException, IOException
-  {
-    try (BufferedReader br = new BufferedReader(new FileReader(file)))
-      {
-        String line;
-        while ((line = br.readLine()) != null)
-          {
-            say(line);
-          }
-      }
+    return new DocsOptions(destination, options.get("-docs-root"), options.get("-api-src"),
+                           options.containsKey("-bare"), false, options.containsKey("-ignoreVisibility"));
   }
 
 
@@ -218,11 +188,10 @@ public class Docs extends ANY
    * get usage info
    * @return
    */
-  @Deprecated
   private static String usage()
   {
     return """
-      Usage: fzdoc [-bare] [-api-src=<path>] <destination>
+      Usage: fzdoc [-bare] [-api-src=<path>] [-docs-root=<path>] [-ignoreVisibility] <destination>
       or     fzdoc -styles
       """;
   }
@@ -251,59 +220,6 @@ public class Docs extends ANY
 
 
   /**
-   * Replace non-ASCII code points with their {@code U+} hexadecimal notation.
-   */
-  static String escapeNonAscii(String text)
-  {
-    return escapeCodePoints(text, nonAsciiPattern);
-  }
-
-
-  /**
-   * Convert non-ASCII code points and slashes in a feature name to {@code U+}
-   * notation for use in both filesystem paths and links.
-   */
-  static String featurePathSegment(AbstractFeature f)
-  {
-    return escapeCodePoints(f.featureName().toString(), featurePathEscapePattern);
-  }
-
-
-  /**
-   * Replace each code point matched by the pattern with its {@code U+} notation.
-   */
-  private static String escapeCodePoints(String text, Pattern pattern)
-  {
-    return pattern.matcher(text)
-      .replaceAll(match -> String.format("U+%04X", match.group().codePointAt(0)));
-  }
-
-
-  /**
-   * Build the feature's output directory path relative to the docs root.
-   * @param f the feature for which to get the path for
-   * @param module the module for which the docs are created
-   * @param modulePrefix whether the module prefix should be included in the path
-   */
-  private static String featurePath(AbstractFeature f, LibraryModule module, boolean modulePrefix)
-  {
-    if (f.isUniverse())
-      {
-        return "";
-      }
-
-      // docs are generated per module, for features in universe add the module's folder
-      String path = (modulePrefix && f.outer().isUniverse()) ? escapeNonAscii(module.name()) + "/" : "";
-
-      path += f.isCotype() ? (featurePath(f.cotypeOrigin(), module, false) + "/" + "type.")
-                           : (featurePath(f.outer(), module, true) + featurePathSegment(f)) + "/";
-
-    return path
-      .replace(" ", "+");
-  }
-
-
-  /**
    * Cast an AbstractFeature to LibraryFeature, requires that this is possible
    * @param af an AbstractFeature that can be casted to LibraryFeature
    * @return
@@ -317,13 +233,12 @@ public class Docs extends ANY
   /**
    * Generate a list of all fuzion modules available in build/modules
    */
-  private static List<String> allModules()
+  private static List<String> allModules() throws IOException
   {
-    List<String> modules = null;
-    try
+    var directory = FuzionHome._fuzionHome.resolve("modules");
+    try (var files = Files.list(directory))
       {
-        modules = Files
-          .list(FuzionHome._fuzionHome.resolve("modules"))
+        var modules = files
           .filter(Files::isRegularFile)
           .map(Path::getFileName)
           .map(Path::toString)
@@ -336,16 +251,19 @@ public class Docs extends ANY
           // NYI: BUG: this pulls in java.base
           .filter(name -> !name.equals("fz_cmd"))
           .collect(List.collector());
+        if (modules.isEmpty())
+          {
+            throw new IOException("No documentation modules found in " + directory);
+          }
+        return modules;
       }
-    catch (Exception e)
-      {
-        e.printStackTrace();
-      }
+  }
 
-    if (POSTCONDITIONS) ensure
-      (!modules.isEmpty());
 
-    return modules;
+  private static void writePage(Path directory, String html) throws IOException
+  {
+    Files.createDirectories(directory);
+    Files.writeString(directory.resolve("index.html"), html);
   }
 
 
@@ -357,8 +275,7 @@ public class Docs extends ANY
     var config = parseArgs(args);
     if (config.printCSSStyles())
       {
-        echoFile("./assets/docs/style.css");
-        System.exit(0);
+        Files.copy(Path.of("assets/docs/style.css"), System.out);
         return;
       }
 
@@ -408,44 +325,19 @@ public class Docs extends ANY
       {
         var htmlTool = new Html(config, documentedFeatures, universe, module, all_modules);
 
-        documentedFeatures
-          .keySet()
-          .stream()
-          .filter(af -> af.isUniverse() || lf(af).showInMod(module))
-          .forEach(af -> {
-            var path = af.isUniverse()
-                                        ? config.destination().resolve(module.name())
-                                        : config.destination().resolve(featurePath(af, module, true));
-            path.toFile().mkdirs();
-
-            var file = new File(path.toFile(), "index.html");
-            try (FileWriter writer = new FileWriter(file))
+        for (var af : documentedFeatures.keySet())
+          {
+            if (af.isUniverse() || lf(af).showInMod(module))
               {
-                var directoryDepth = config.destination().relativize(path).getNameCount();
-                var output = htmlTool.content(af, directoryDepth);
-                writer.write(output);
+                var directory = Path.of(Util.pageDirectory(af, module, name -> name.replace(' ', '+')));
+                writePage(config.destination().resolve(directory), htmlTool.content(af, directory.getNameCount()));
               }
-            catch (IOException e)
-              {
-                throw new Error("file not writable: " + file.getPath());
-              }
-          });
+          }
       }
 
     // generate overview page of modules
-    var path = config.destination();
-    path.toFile().mkdirs();
     var htmlTool = new Html(config, documentedFeatures, universe, all_modules.getFirst(), all_modules);
-
-    var file = new File(path.toFile(), "index.html");
-    try (FileWriter writer = new FileWriter(file))
-      {
-        writer.write(htmlTool.modulePage());
-      }
-    catch (IOException e)
-      {
-        throw new Error("file not writable: " + file.getPath());
-      }
+    writePage(config.destination(), htmlTool.modulePage());
 
   }
 
