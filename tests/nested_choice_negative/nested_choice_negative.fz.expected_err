@@ -4,4 +4,10 @@ nested_choice_negative.fz:38:18: error 1: Ambiguous assignment to 'nested_choice
 -----------------^^^
 'nil' is assignable to 'choice nil String', 'choice nil unit'
 
-one error.
+
+nested_choice_negative.fz:54:32: error 2: Ambiguous assignment to 'choice nested_choice_negative.this.p nested_choice_negative.this.q' from 'nested_choice_negative.this.r'
+  d choice (choice p q) i32 := r # 2. should flag an error: ambiguous assignment to nested choice
+-------------------------------^
+'nested_choice_negative.this.r' is assignable to 'nested_choice_negative.this.p', 'nested_choice_negative.this.q'
+
+2 errors.
