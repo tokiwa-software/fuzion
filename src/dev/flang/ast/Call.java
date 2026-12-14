@@ -594,11 +594,9 @@ public class Call extends AbstractCall
       : result.selfOrConstraint(res, context);
 
     // NYI: CLEANUP: the whole method should probably be moved to sth. like Expr.effectiveType
-    if (result != null && result != Types.t_ERROR && target().isTypeAsValueCall() && !result.feature().isCotype())
+    if (result != null && target().isTypeAsValueCall() && !result.feature().isCotype())
       {
-        result = (res != null
-          ? res.cotype(result.feature())
-          : result.feature().cotype()).selfType();
+        result = result.cotypeType(res);
       }
 
     if (POSTCONDITIONS) ensure
