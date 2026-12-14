@@ -216,7 +216,7 @@ public abstract class Expr extends ANY implements HasSourcePosition
    * if we do not get one.
    *
    * @return the union of exprs result type, null if no expression can be
-   * inferred yet, Types.resolved.t_void if exprs.isEmpty() && urgent.
+   * inferred yet, Types.resolved.t_void if {@code exprs.isEmpty() && urgent}.
    */
   static AbstractType union(List<Expr> exprs, Context context, boolean urgent)
   {

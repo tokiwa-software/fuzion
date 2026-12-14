@@ -228,12 +228,8 @@ public class C extends ANY
      *
      * @param d the serialized data to use for creating the constant
      *
-     * @param onHeap should this constant be cloned to heap?
-     *               Constants initialized by means of compound literals
-     *               need to be allocated on heap because we may use the address
-     *               of the constant and thus the constant may outlive the function
-     *               it was created in.
-     * @return
+     * @return the expression for the constant and the statement needed to
+     * initialize it.
      */
     private Pair<CExpr, CStmnt> constData(int constCl, byte[] d)
     {

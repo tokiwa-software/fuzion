@@ -105,7 +105,7 @@ public class ParsedTupleType extends ParsedType
                                    null);
       }
     else
-      { // for compliation of `base.fum` only: lookup by name:
+      { // for compilation of `base.fum` only: lookup by name:
         _name = generics().isEmpty() ? FuzionConstants.UNIT_NAME
                                      : FuzionConstants.TUPLE_NAME;
         return super.lookupType(res, outer, traverseOuter, ignoreAmbiguous, ignoreNotFound);

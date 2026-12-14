@@ -174,7 +174,7 @@ int fzE_set_blocking(int sockfd, int blocking)
 
 // helper function to retrieve
 // the last error that occurred.
-int fzE_net_error()
+int fzE_net_error(void)
 {
   return WSAGetLastError();
 }
@@ -359,7 +359,7 @@ int fzE_socket_read(int sockfd, void * buf, size_t count){
     // silently discard rest to
     // match behaviour on linux
     return fzE_net_error() == WSAEMSGSIZE
-      ? count
+      ? (int) count
       : rec_res;
   }
   return rec_res;
@@ -650,7 +650,7 @@ CRITICAL_SECTION fzE_global_mutex;
 /**
  * Run platform-specific initialisation code
  */
-void fzE_init()
+void fzE_init(void)
 {
   // NYI: UNDER DEVELOPMENT: what about none UTF8 terminals?
   // set console output code page to UTF-8
@@ -708,7 +708,7 @@ unsigned int __stdcall trampoline_wrapper(void* raw_arg) {
 /**
  * Get pointer to current thread.
  */
-void * fzE_thread_current()
+void * fzE_thread_current(void)
 {
   if (fzE_current_thread_handle == NULL)
     {
@@ -836,7 +836,7 @@ int64_t fzE_thread_cpu_time(void * thrd)
 /**
  * Global lock
  */
-void fzE_lock()
+void fzE_lock(void)
 {
   EnterCriticalSection(&fzE_global_mutex);
 }
@@ -845,7 +845,7 @@ void fzE_lock()
 /**
  * Global lock
  */
-void fzE_unlock()
+void fzE_unlock(void)
 {
   LeaveCriticalSection(&fzE_global_mutex);
 }
@@ -1212,7 +1212,7 @@ void * fzE_file_open(char * file_name, int64_t * open_results, file_open_mode mo
 }
 
 
-void * fzE_mtx_init() {
+void * fzE_mtx_init(void) {
   CRITICAL_SECTION *mtx = (CRITICAL_SECTION *)fzE_malloc_safe(sizeof(CRITICAL_SECTION));
   if (!InitializeCriticalSectionEx(mtx, 0, 0))
   {
@@ -1460,7 +1460,7 @@ int fzE_cwd(void * buf, size_t size)
 
 int fzE_isnan(double d)
 {
-  return _isnan(d);
+  return isnan(d);
 }
 
 

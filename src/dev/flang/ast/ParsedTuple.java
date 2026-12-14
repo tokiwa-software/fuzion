@@ -41,10 +41,10 @@ public class ParsedTuple extends ParsedCall
 
 
   /**
-   * Constructor for a {@code tuple} value with given arguments.  If {@code arguemnts.isEmpty()},
+   * Constructor for a {@code tuple} value with given arguments.  If {@code arguments.isEmpty()},
    * this will be a {@code unit}.
    *
-   * @param arguments list of actual arguments to build a the {@code tuple}.
+   * @param arguments list of actual arguments to build the {@code tuple}.
    */
   public ParsedTuple(SourcePosition pos,
                      List<Expr> arguments)

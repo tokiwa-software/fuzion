@@ -2445,7 +2445,7 @@ there is no common super type of the two types (Types.t_ERROR)
    *
    * @param actuals the actual type parameters
    *
-   * @param actualPos the position of the actual arguments or unresolved types that `actuals` came
+   * @param actualPositions the position of the actual arguments or unresolved types that `actuals` came
    * from, either directly or via type inference.  Used to display source code position for inferred
    * type, e.g. for `option _ "bla"`, this will give the position of `"bla"`.  May be null or
    * contain null for unknown positions.

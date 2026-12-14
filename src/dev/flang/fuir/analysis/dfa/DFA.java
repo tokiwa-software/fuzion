@@ -3219,8 +3219,6 @@ public class DFA extends ANY
    * identify a Call to a unique long.  This may fail and return -1 if no unique
    * value can be produced.
    *
-   * @param dfa the DFA instance
-   *
    * @param cl a clazz id.
    *
    * @param site a call site

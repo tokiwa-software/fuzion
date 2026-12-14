@@ -106,8 +106,8 @@ public class Call extends AbstractCall
      * @param fos the candidates that were found with correct name but any
      * argument count
      *
-     * @param the target feature that was used to try to find the called
-     * feature.
+     * @param targetFeature the target feature that was used to try to find the
+     * called feature.
      */
     PendingNotFound(Resolution res,
                     List<FeatureAndOuter> fos,
