@@ -375,20 +375,15 @@ public abstract class AbstractCall extends Expr
    */
   private static AbstractType adjustThisTypeForTarget(Context context, AbstractType t, AbstractFeature cf, AbstractType tt, BiConsumer<AbstractType, AbstractType> foundRef)
   {
-    if (!cf.isOuterRef())
+    var declF = cf.outer();
+    if (!tt.isParametricType() && declF != tt.feature())
       {
-        var declF = cf.outer();
-        if (!tt.isParametricType() && declF != tt.feature())
-          {
-            var heir = tt.feature();
-            t = t.replace_inherited_this_type(declF, heir, foundRef);
-          }
-        var inner = ResolvedNormalType.newType(cf.selfType(),
-                                               tt);
-        t = t.replace_this_type_by_actual_outer(inner, foundRef, context)
-             .replace_this_type_by_type_parameter_constraint_outer_level(inner, foundRef, context);
+        var heir = tt.feature();
+        t = t.replace_inherited_this_type(declF, heir, foundRef);
       }
-    return t;
+    var inner = ResolvedNormalType.newType(cf.selfType(), tt);
+    return t.replace_this_type_by_actual_outer(inner, foundRef, context)
+            .replace_this_type_by_type_parameter_constraint_outer_level(inner, foundRef, context);
   }
 
 

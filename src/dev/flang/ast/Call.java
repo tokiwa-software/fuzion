@@ -1573,6 +1573,10 @@ public class Call extends AbstractCall
             {
               yield actualTypeParameters().get(0).cotypeType(res);
             }
+          else if (calledFeature().isOuterRef())
+            {
+              yield calledFeature().resultTypeIfPresentUrgent(res, urgent);
+            }
           else
             {
               var result = calledFeature().resultTypeIfPresentUrgent(res, urgent);
