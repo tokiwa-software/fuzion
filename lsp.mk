@@ -51,17 +51,14 @@ $(JARS_LSP_LSP4J):
 $(JARS_LSP_LSP4J_GENERATOR):
 	mkdir -p $(@D)
 	wget --output-document $@ $(LSP_LSP4J_GENERATOR_URL)
-	jar xf $@ -C $(CLASSES_DIR_LSP) || rm $@
 
 $(JARS_LSP_LSP4J_JSONRPC):
 	mkdir -p $(@D)
 	wget --output-document $@ $(LSP_LSP4J_JSONRPC_URL)
-	jar xf $@ -C $(CLASSES_DIR_LSP) || rm $@
 
 $(JARS_LSP_GSON):
 	mkdir -p $(@D)
 	wget --output-document $@ $(LSP_GSON_URL)
-	jar xf $@ -C $(CLASSES_DIR_LSP) || rm $@
 
 
 $(BUILD_DIR)/jars/lsp.sha256: $(JARS_LSP_LSP4J) $(JARS_LSP_LSP4J_GENERATOR) $(JARS_LSP_LSP4J_JSONRPC) $(JARS_LSP_GSON)
@@ -81,6 +78,10 @@ $(BUILD_DIR)/bin/fuzion_language_server: $(FZ_SRC)/bin/fuzion_language_server
 # NYI: CLEANUP: use just frontend not, CLASS_FILES_BE_JVM
 $(CLASS_FILES_LSP): $(BUILD_DIR)/jars/lsp.sha256 $(BUILD_DIR)/bin/fuzion_language_server $(CLASS_FILES_BE_JVM) $(JAVA_FILES_LSP) $(JAVA_FILES_LSP_SHARED)
 	mkdir -p $(CLASSES_DIR_LSP)
+	jar xf $(JARS_LSP_LSP4J) -C $(CLASSES_DIR_LSP)
+	jar xf $(JARS_LSP_LSP4J_GENERATOR) -C $(CLASSES_DIR_LSP)
+	jar xf $(JARS_LSP_LSP4J_JSONRPC) -C $(CLASSES_DIR_LSP)
+	jar xf $(JARS_LSP_GSON) -C $(CLASSES_DIR_LSP)
 	$(JAVAC) --class-path "$(LSP_CP)" -d $(CLASSES_DIR_LSP) $(JAVA_FILES_LSP)
 	$(JAVAC) --class-path "$(LSP_CP)" -d $(CLASSES_DIR_LSP) $(JAVA_FILES_LSP_SHARED)
 	touch $@
