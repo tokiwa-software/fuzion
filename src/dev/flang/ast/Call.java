@@ -1561,16 +1561,27 @@ public class Call extends AbstractCall
    */
   private AbstractType getResultType0(Resolution res, Context context, boolean urgent)
   {
-    var result = switch (_calledFeature.kind())
+    return switch (_calledFeature.kind())
       {
-        case OpenTypeParameter      -> calledFeature().openTypesFeature(res).resultTypeIfPresentUrgent(res, urgent);
+        case OpenTypeParameter      ->
+          specializeResultType(calledFeature().openTypesFeature(res).resultTypeIfPresentUrgent(res, true));
         case ExplicitTypeParameter,
-             FreeTypeParameter      -> calledFeature().constraint(res, context);
-        default                     -> calledFeature().resultTypeIfPresentUrgent(res, urgent);
+             FreeTypeParameter      ->
+          calledFeature().constraint(res, context).cotypeType(res);
+        default                     -> {
+          if (isTypeAsValueCall())
+            {
+              yield actualTypeParameters().get(0).cotypeType(res);
+            }
+          else
+            {
+              var result = calledFeature().resultTypeIfPresentUrgent(res, urgent);
+              yield result == null
+                ? null
+                : adjustResultType(res, context, result);
+            }
+        }
       };
-    return result == null
-      ? null
-      : adjustResultType(res, context, result);
   }
 
 
@@ -1584,7 +1595,7 @@ public class Call extends AbstractCall
     var t1 = frmlT.isArtificialType()  ? frmlT  : resolveSelect(res, context, frmlT);
     var t2 = t1.isArtificialType() ? t1 : adjustType(res, context, t1, (from,to) ->
       AstErrors.illegalOuterRefTypeInCall(this, false, calledFeature(), t1, from, to));
-    var t3 = t2 == null || t2.isArtificialType() ? t2 : adjustResultTypeForCalledFeature(res, context, t2);
+    var t3 = t2 == null || t2.isArtificialType() ? t2 : specializeResultType(t2);
     // NYI: CLEANUP: cleanup potential?
     return t3 == Types.t_UNDEFINED
       ? null
@@ -1674,35 +1685,17 @@ public class Call extends AbstractCall
    * In particular, this contains special handling for calling type parameters,
    * for type_as_value, for outer refs and for constructors.
    *
-   * @param res the resolution instance.
-   *
    * @param t the result type of the called feature, adjusts for select, this type, etc.
    *
-   * @param context the source code context where this Call is used
    */
-  private AbstractType adjustResultTypeForCalledFeature(Resolution res, Context context, AbstractType t)
+  private AbstractType specializeResultType(AbstractType t)
   {
-    var result = t;
-    if (_calledFeature.isConstructor()       ||
-        _calledFeature.isOpenTypeParameter() // calling constructor of _calledFeature.openTypesFeature().
-        )
-      {  /* specialize t for the target type here */
-        // e.g. typeinference_negative.this.cyclic3bok instead of typeinference_negative.cyclic3bok
-        result = ResolvedNormalType.newType(t, target().type());
-      }
-    else if (_calledFeature.isTypeParameter())
-      {
-        result = t.cotypeType(res);
-      }
-    else if (isTypeAsValueCall())
-      {
-        var typeArg = actualTypeParameters().get(0);
-        // we are using `.this.type` inside a type feature, see #2295
-        result = typeArg.isRelayType()
-          ? typeArg.typeParameter().outer().thisType()
-          : typeArg.cotypeType(res);
-      }
-    return result;
+    return _calledFeature.isConstructor() ||
+      _calledFeature.isOpenTypeParameter() // calling constructor of _calledFeature.openTypesFeature().
+      /* specialize t for the target type here */
+      // e.g. typeinference_negative.this.cyclic3bok instead of typeinference_negative.cyclic3bok
+      ? ResolvedNormalType.newType(t, target().type())
+      : t;
   }
 
 

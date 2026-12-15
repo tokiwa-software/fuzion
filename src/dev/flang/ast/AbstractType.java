@@ -2121,7 +2121,11 @@ there is no common super type of the two types (Types.t_ERROR)
 
     AbstractType result = null;
     var fot = backingFeature();
-    if (fot.isUniverse() || this == Types.t_ERROR || fot.isCotype() || isParametricType())
+    if (isRelayType())
+      {
+        result = typeParameter().outer().thisType();
+      }
+    else if (fot.isUniverse() || this == Types.t_ERROR || fot.isCotype() || isParametricType())
       {
         result = this;
       }
