@@ -76,7 +76,7 @@ $(REALTIME_MANUAL_HTML): $(REALTIME_MANUAL_SOURCES) $(BUILD_DIR)/generated/doc/f
 	mkdir -p $(@D)
 	asciidoctor --failure-level=WARN $(REF_MANUAL_ATTRIBUTES) --out-file=$@ $(REALTIME_MANUAL_SOURCE)
 
-.phony: doc
+.PHONY: doc
 doc: $(DOCUMENTATION)
 
 $(BUILD_DIR)/generated/doc/fum_file.adoc: $(SRC)/dev/flang/fe/LibraryModule.java
@@ -157,14 +157,14 @@ $(BUILD_DIR)/generated/doc/ace.js:
 	mkdir -p $(@D)
 	wget -O $@ https://raw.githubusercontent.com/ajaxorg/ace-builds/v1.43.3/src/ace.js
 
-.phony: debug_api_docs
+.PHONY: debug_api_docs
 debug_api_docs: standalone_api_docs
 	jwebserver --port 15306 --directory $$(realpath $(BUILD_DIR)/apidocs_standalone)
 
-.phony: serve_docs
+.PHONY: serve_docs
 serve_docs: $(DOCUMENTATION)
 	jwebserver --port 15307 --directory $$(realpath $(BUILD_DIR)/doc)
 
-.phony: serve_java_docs
+.PHONY: serve_java_docs
 serve_java_docs: $(DOC_JAVA)
 	jwebserver --port 15308 --directory $$(realpath $(BUILD_DIR)/doc/java)
