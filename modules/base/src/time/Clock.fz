@@ -118,7 +118,7 @@ public Clock ref : effect is
         skipped :=
           if just_now > next1
           then
-            (just_now - next1) / p.as_duration + 1
+            (just_now - next1).nanos / p.as_duration.nanos + 1
           else
             0
         next := first + p * (cnt + skipped)

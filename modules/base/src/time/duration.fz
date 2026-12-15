@@ -32,7 +32,7 @@
 # calendars that may require time spans exceeding several centuries or millennia,
 # nor astrological time spans.
 #
-module:public duration (
+public duration (
 
   # the duration in nano seconds
   #
@@ -129,11 +129,13 @@ is
     time.duration (nanos.as_f64 * f).as_i64.as_u64
 
 
-  # this duration divided by duration other, rounding down
+  # this duration divided by n, rounding down
   #
-  public infix / (other duration.this) u64
+  public infix / (I : integer, n I) time.duration
+  pre
+    safety: n > I.zero
   =>
-    nanos / other.nanos
+    time.duration nanos/n.as_u64
 
 
   # Returns a compact string representation of this duration using
