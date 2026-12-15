@@ -112,7 +112,7 @@ lint-pmd: $(BUILD_DIR)/pmd
 
 .PHONY: lint-c
 lint-c:
-	clang-tidy $(C_FILES) -- -std=c11
+	clang-tidy --checks=-clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling --warnings-as-errors='*' $(filter-out %/win.c,$(C_FILES)) -- -std=c11
 
 # show env vars that can be used during development
 #

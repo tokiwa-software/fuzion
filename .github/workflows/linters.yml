@@ -36,7 +36,7 @@ jobs:
       - name: install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install openjdk-25-jdk-headless
+          sudo apt-get install openjdk-25-jdk-headless clang-tidy
           echo "JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64" >> $GITHUB_ENV
           echo "/usr/lib/jvm/java-25-openjdk-amd64/bin" >> $GITHUB_PATH
 
@@ -45,3 +45,6 @@ jobs:
 
       - name: lint javadoc
         run: make lint-javadoc
+
+      - name: lint c
+        run: make lint-c
