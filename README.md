@@ -267,7 +267,7 @@ In the source folder run:
 
     make _BACKEND_ -C _BUILD_DIR_/tests/_TEST_/
 
-where `_BACKEND_` may be one on the following:
+where `_BACKEND_` may be one of the following:
  - jvm
  - c
  - int

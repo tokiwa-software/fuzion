@@ -53,7 +53,7 @@ public class Contract extends ANY
 
 
   /**
-   * Empty contract. Note that this is currently not useable in the general case
+   * Empty contract. Note that this is currently not usable in the general case
    * since a feature that does not define a contract may still inherit one from
    * those features it redefines, which will require the {@code argsSupplier} to be
    * set.

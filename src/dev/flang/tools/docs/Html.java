@@ -1234,7 +1234,7 @@ class Html extends ANY
    * The URL of the feature
    * for full HTML URLs are relative, for bare HTML they are absolute
    * @param f the feature for which to create the relative URL
-   * @param module the module to which the link should point, e.g. for base module feature String there are different
+   * @param lm the module to which the link should point, e.g. for base module feature String there are different
    *               pages in base (docs/base/String+(no+arguments)/) and terminal (docs/terminal/String+(no+arguments)/)
    * @param relativeTo the feature to which the URL should be relative to, ignored when bare HTML is generated
    * @return URL of feature f
@@ -1272,7 +1272,7 @@ class Html extends ANY
    * Make a path relative based on another one
    * e.g. /foo/bar/file_1 based on /foo/other results in ../bar/file_1
    *
-   * @param absolutePath the path that should be made relative
+   * @param absoluteURL the path that should be made relative
    * @param relativeTo the path to which it should be made relative to
    * @return a relative path
    */

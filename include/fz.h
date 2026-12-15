@@ -414,7 +414,7 @@ void fzE_init(void);
 /**
  * Get pointer to current thread.
  */
-void * fzE_thread_current();
+void * fzE_thread_current(void);
 
 /**
  * Start a new thread, returns a pointer to the thread.
@@ -637,7 +637,7 @@ void *  fzE_file_stderr(void);
 /**
  * flush user-space buffers for file
  *
- * @param file pointer the the opened file
+ * @param file pointer to the opened file
  *
  * @return 0 on success, -1 on error
  */

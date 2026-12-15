@@ -291,7 +291,7 @@ public class SourceModule extends Module implements SrcModule
    * A plain resolved call to a feature defined in universe
    * with no arguments, generics, select etc.
    *
-   * @param featureName
+   * @param feature the feature defined in universe that is called
    */
   private AbstractCall plainCall(AbstractFeature feature)
   {

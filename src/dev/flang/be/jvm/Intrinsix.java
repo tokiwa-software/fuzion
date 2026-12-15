@@ -1098,9 +1098,9 @@ public class Intrinsix extends ANY implements ClassFileConstants
    *
    * @param jvm the backend
    *
-   * @param the effect clazz
+   * @param ecl the effect clazz
    *
-   * @param the effect value
+   * @param arg the effect value
    *
    * @return code to be passed as effect value to effect related {@code Runtime.*} method.
    */
