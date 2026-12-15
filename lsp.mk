@@ -46,7 +46,6 @@ endif
 $(JARS_LSP_LSP4J):
 	mkdir -p $(@D)
 	wget --output-document $@ $(LSP_LSP4J_URL)
-	jar xf $@ -C $(CLASSES_DIR_LSP) || rm $@
 
 $(JARS_LSP_LSP4J_GENERATOR):
 	mkdir -p $(@D)
@@ -69,6 +68,17 @@ $(BUILD_DIR)/jars/lsp.sha256: $(JARS_LSP_LSP4J) $(JARS_LSP_LSP4J_GENERATOR) $(JA
 	sha256sum --status -c $(BUILD_DIR)/jars/lsp.sha256
 
 
+# unpack the jars, fuzion.jar needs their classes
+#
+$(CLASSES_DIR_LSP): $(BUILD_DIR)/jars/lsp.sha256
+	mkdir -p $@
+	jar xf $(JARS_LSP_LSP4J) -C $@
+	jar xf $(JARS_LSP_LSP4J_GENERATOR) -C $@
+	jar xf $(JARS_LSP_LSP4J_JSONRPC) -C $@
+	jar xf $(JARS_LSP_GSON) -C $@
+	touch $@
+
+
 $(BUILD_DIR)/bin/fuzion_language_server: $(FZ_SRC)/bin/fuzion_language_server
 	mkdir -p $(@D)
 	cp $^ $@
@@ -76,12 +86,11 @@ $(BUILD_DIR)/bin/fuzion_language_server: $(FZ_SRC)/bin/fuzion_language_server
 
 
 # NYI: CLEANUP: use just frontend not, CLASS_FILES_BE_JVM
-$(CLASS_FILES_LSP): $(BUILD_DIR)/jars/lsp.sha256 $(BUILD_DIR)/bin/fuzion_language_server $(CLASS_FILES_BE_JVM) $(JAVA_FILES_LSP) $(JAVA_FILES_LSP_SHARED)
-	mkdir -p $(CLASSES_DIR_LSP)
-	jar xf $(JARS_LSP_LSP4J) -C $(CLASSES_DIR_LSP)
-	jar xf $(JARS_LSP_LSP4J_GENERATOR) -C $(CLASSES_DIR_LSP)
-	jar xf $(JARS_LSP_LSP4J_JSONRPC) -C $(CLASSES_DIR_LSP)
-	jar xf $(JARS_LSP_GSON) -C $(CLASSES_DIR_LSP)
+#
+# $(CLASSES_DIR_LSP) is order-only since its mtime changes whenever files in it
+# are added or removed, e.g. by the rule for fuzion.jar
+#
+$(CLASS_FILES_LSP): $(BUILD_DIR)/jars/lsp.sha256 $(BUILD_DIR)/bin/fuzion_language_server $(CLASS_FILES_BE_JVM) $(JAVA_FILES_LSP) $(JAVA_FILES_LSP_SHARED) | $(CLASSES_DIR_LSP)
 	$(JAVAC) --class-path "$(LSP_CP)" -d $(CLASSES_DIR_LSP) $(JAVA_FILES_LSP)
 	$(JAVAC) --class-path "$(LSP_CP)" -d $(CLASSES_DIR_LSP) $(JAVA_FILES_LSP_SHARED)
 	touch $@
