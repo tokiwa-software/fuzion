@@ -2714,7 +2714,7 @@ there is no common super type of the two types (Types.t_ERROR)
    *
    * @return
    */
-  private AbstractType replace_inherited_this_type(AbstractType t, List<AbstractCall> inh,
+  AbstractType replace_inherited_this_type(AbstractType t, List<AbstractCall> inh,
     BiConsumer<AbstractType, AbstractType> foundRef)
   {
     for (AbstractCall c : inh)
