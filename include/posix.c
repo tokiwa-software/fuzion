@@ -558,7 +558,7 @@ static pthread_mutex_t fzE_global_mutex;
 /**
  * Run platform-specific initialisation code
  */
-void fzE_init()
+void fzE_init(void)
 {
   ASSERT_SUCCESS(fcntl(STDIN_FILENO, F_SETFL, O_NONBLOCK));
 
@@ -576,7 +576,7 @@ void fzE_init()
 /**
  * Get pointer to current thread.
  */
-void * fzE_thread_current()
+void * fzE_thread_current(void)
 {
   return (void *)pthread_self();
 }
@@ -719,7 +719,7 @@ int64_t fzE_thread_cpu_time(void * thrd)
   thread_basic_info_data_t info;
   mach_msg_type_number_t count = THREAD_BASIC_INFO_COUNT;
 
-  if (port != MACH_PORT_NULL ||
+  if (port != MACH_PORT_NULL &&
       thread_info(port, THREAD_BASIC_INFO, (thread_info_t)&info, &count) == KERN_SUCCESS)
     {
       res = ((int64_t)info.user_time.seconds      + info.system_time.seconds     ) * 1000000000LL
@@ -728,7 +728,7 @@ int64_t fzE_thread_cpu_time(void * thrd)
 #elif defined(_POSIX_THREAD_CPUTIME) && _POSIX_THREAD_CPUTIME >= 0
   clockid_t clk;
   struct timespec ts;
-  if (pthread_getcpuclockid((pthread_t)thrd, &clk) == 0 ||
+  if (pthread_getcpuclockid((pthread_t)thrd, &clk) == 0 &&
       clock_gettime(clk, &ts) == 0)
     {
       res = (int64_t)ts.tv_sec * 1000000000LL + ts.tv_nsec;
@@ -741,7 +741,7 @@ int64_t fzE_thread_cpu_time(void * thrd)
 /**
  * Global lock
  */
-void fzE_lock()
+void fzE_lock(void)
 {
   ASSERT_SUCCESS(pthread_mutex_lock(&fzE_global_mutex));
 }
@@ -750,7 +750,7 @@ void fzE_lock()
 /**
  * Global lock
  */
-void fzE_unlock()
+void fzE_unlock(void)
 {
   ASSERT_SUCCESS(pthread_mutex_unlock(&fzE_global_mutex));
 }
@@ -1031,7 +1031,7 @@ void * fzE_file_open(char * file_name, int64_t * open_results, file_open_mode mo
 
 
 
-void * fzE_mtx_init() {
+void * fzE_mtx_init(void) {
   pthread_mutex_t *mtx = (pthread_mutex_t *)fzE_malloc_safe(sizeof(pthread_mutex_t));
   return pthread_mutex_init(mtx, NULL) == 0 ? (void *)mtx : NULL;
 }
@@ -1282,7 +1282,7 @@ void fzE_dtrace_probe(char col, const char* msg)
     }
   while (i < N && c);
 
-  /*  we have do disable '-Wgnu-zero-variadic-macro-arguments', otherwise we get
+  /*  we have to disable '-Wgnu-zero-variadic-macro-arguments', otherwise we get
 
 /home/runner/work/fuzion/fuzion/build/include/posix.c:1049:3: error: must specify at least one argument for '...' parameter of variadic macro [-Werror,-Wgnu-zero-variadic-macro-arguments]
  1049 |   DTRACE_PROBE5(fuzion, probe, col, args[0], args[1], args[2], args[3]);

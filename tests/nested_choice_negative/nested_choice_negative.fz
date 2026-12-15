@@ -47,3 +47,8 @@ nested_choice_negative =>
 
   my_generic_choice(A,B : Any) : choice A B is
   a my_generic_choice String my_string := "string"
+
+  p ref is
+  q ref is
+  r ref : p, q is
+  d choice (choice p q) i32 := r # 2. should flag an error: ambiguous assignment to nested choice

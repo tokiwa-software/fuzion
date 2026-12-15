@@ -2364,7 +2364,7 @@ there is no common super type of the two types (Types.t_ERROR)
    *
    * @param actuals the actual type parameters
    *
-   * @param actualPos the position of the actual arguments or unresolved types that `actuals` came
+   * @param actualPositions the position of the actual arguments or unresolved types that `actuals` came
    * from, either directly or via type inference.  Used to display source code position for inferred
    * type, e.g. for `option _ "bla"`, this will give the position of `"bla"`.  May be null or
    * contain null for unknown positions.
@@ -2567,7 +2567,7 @@ there is no common super type of the two types (Types.t_ERROR)
    * Is this is an incomplete type,
    * a resolve type where generics sizes do not match, yet.
    */
-  public boolean isIncompleteType()
+  boolean isIncompleteType()
   {
     return this instanceof IncompleteType;
   }
@@ -2578,7 +2578,7 @@ there is no common super type of the two types (Types.t_ERROR)
    *
    * @param c
    */
-  public void selfOuterAndGenerics(Consumer<AbstractType> c)
+  private void selfOuterAndGenerics(Consumer<AbstractType> c)
   {
     c.accept(this);
     if (isPlainType())
@@ -2743,7 +2743,21 @@ there is no common super type of the two types (Types.t_ERROR)
   }
 
 
-  AbstractType replace_inherited_this_type(AbstractType t, List<AbstractCall> inh,
+  /**
+   * Use this type as the target type to replace
+   * any matching this-types in t with this.
+   *
+   * @param t the type where to replace the this-type(s)
+   *
+   * @param inh the inheritance chain along which types should be handed down.
+   *
+   * @param foundRef a consumer that will be called for all the this-types found
+   * together with the ref type they are replaced with.  May be null.  This will
+   * be used to check for AstErrors.illegalOuterRefTypeInCall.
+   *
+   * @return
+   */
+  private AbstractType replace_inherited_this_type(AbstractType t, List<AbstractCall> inh,
     BiConsumer<AbstractType, AbstractType> foundRef)
   {
     for (AbstractCall c : inh)

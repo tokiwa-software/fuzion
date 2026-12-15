@@ -71,7 +71,7 @@ public class Tag extends Expr
    *
    * @param value the value instance
    *
-   * @param context the source code context where this Tag is to be used
+   * @param taggedType the desired tagged type, must be a choice type.
    */
   Tag(Expr value, AbstractType taggedType)
   {

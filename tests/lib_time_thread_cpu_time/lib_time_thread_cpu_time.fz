@@ -41,8 +41,13 @@ lib_time_thread_cpu_time =>
     #
     time.Thread_CPU_Time.new t ! ()->
       _ := time.Thread_CPU_Time.env.read
-      _ := time.Thread_CPU_Time.env.read
+      cpu := time.Thread_CPU_Time.env.read
+
       say "alive: ok"
+
+      # a single thread cannot use more CPU time than the whole process
+      #
+      say "thread <= process: $(cpu ≤ time.Process_Time.env.read)"
 
     done.put true
     t.join.or_panic

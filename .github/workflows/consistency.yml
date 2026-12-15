@@ -51,6 +51,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
 
+      - name: cache LSP jars
+        uses: actions/cache@v6.1.0
+        with:
+          path: build/jars/*.jar
+          key: lsp-jars-${{ hashFiles('lsp.mk') }}
+
       - name: install dependencies
         run: |
           sudo apt-get update
