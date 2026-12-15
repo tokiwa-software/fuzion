@@ -216,7 +216,7 @@ public abstract class Expr extends ANY implements HasSourcePosition
    * if we do not get one.
    *
    * @return the union of exprs result type, null if no expression can be
-   * inferred yet, Types.resolved.t_void if exprs.isEmpty() && urgent.
+   * inferred yet, Types.resolved.t_void if {@code exprs.isEmpty() && urgent}.
    */
   static AbstractType union(List<Expr> exprs, Context context, boolean urgent)
   {
@@ -904,9 +904,12 @@ public abstract class Expr extends ANY implements HasSourcePosition
   /**
    * check tagging for ambiguity when assigning at to frmlT
    *
-   * @param frmlT
+   * @param expr the expression whose value is assigned, used for error
+   * reporting.
    *
-   * @return
+   * @param at the actual type of the value that is assigned.
+   *
+   * @param frmlT the formal type that is assigned to, must be a choice type.
    */
   private static void checkTagging(Expr expr, AbstractType at, AbstractType frmlT)
   {
@@ -967,7 +970,13 @@ public abstract class Expr extends ANY implements HasSourcePosition
         if (CHECKS) check
           (Errors.any() || cgs.size() == 1);
 
-        checkTagging(expr, cgs.get(0), frmlT);
+        if (cgs.size() == 1)
+          {
+            // like IR.tag: the value is first tagged as the nested choice
+            // cgs.get(0), which is then tagged as frmlT, so check both steps
+            checkTagging(expr, at, cgs.get(0));
+            checkTagging(expr, cgs.get(0), frmlT);
+          }
       }
   }
 

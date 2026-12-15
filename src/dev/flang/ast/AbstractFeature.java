@@ -871,9 +871,6 @@ public abstract class AbstractFeature extends Expr implements Comparable<Abstrac
    * Check if this feature's argument list contains type parameters of an open
    * type parameter of this feature.
    *
-   * @param res resolution used before type resolution is done to resolve
-   * argument types. May be null after type resolution.
-   *
    * @return true iff arg list has an open type parameter.
    */
   boolean hasOpenTypeArgList()
@@ -1084,13 +1081,12 @@ public abstract class AbstractFeature extends Expr implements Comparable<Abstrac
   public AbstractFeature cotype()
   {
     if (PRECONDITIONS) require
-      (isCotype() || hasCotype());
+      (!isCotype(),
+       hasCotype());
 
-    var result =
-      this == Types.f_ERROR ? this
-                            : isCotype()
-                              ? Types.resolved.f_Type
-                              : _cotype;
+    var result = this == Types.f_ERROR
+      ? this
+      : _cotype;
 
     if (POSTCONDITIONS) ensure
       (result != null);
@@ -1882,13 +1878,13 @@ public abstract class AbstractFeature extends Expr implements Comparable<Abstrac
   }
 
 
+  private List<AbstractType> _genericsAsActuals = null;
   /**
    * Create the formal generics parameters for an outer reference for any inner
    * feature declared within this formal generic's feature.
    *
    * @return actual generics that match these formal generics.
    */
-  private List<AbstractType> _genericsAsActuals = null;
   public List<AbstractType> genericsAsActuals()
   {
     if (_genericsAsActuals == null)

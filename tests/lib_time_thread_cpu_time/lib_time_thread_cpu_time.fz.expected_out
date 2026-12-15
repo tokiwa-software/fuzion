@@ -1,2 +1,3 @@
 alive: ok
+thread <= process: true
 joined

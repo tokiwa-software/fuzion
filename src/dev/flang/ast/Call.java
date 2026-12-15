@@ -106,8 +106,8 @@ public class Call extends AbstractCall
      * @param fos the candidates that were found with correct name but any
      * argument count
      *
-     * @param the target feature that was used to try to find the called
-     * feature.
+     * @param targetFeature the target feature that was used to try to find the
+     * called feature.
      */
     PendingNotFound(Resolution res,
                     List<FeatureAndOuter> fos,
@@ -594,11 +594,9 @@ public class Call extends AbstractCall
       : result.selfOrConstraint(res, context);
 
     // NYI: CLEANUP: the whole method should probably be moved to sth. like Expr.effectiveType
-    if (result != null && result != Types.t_ERROR && target().isTypeAsValueCall() && !result.feature().isCotype())
+    if (result != null && target().isTypeAsValueCall() && !result.feature().isCotype())
       {
-        result = (res != null
-          ? res.cotype(result.feature())
-          : result.feature().cotype()).selfType();
+        result = result.cotypeType(res);
       }
 
     if (POSTCONDITIONS) ensure

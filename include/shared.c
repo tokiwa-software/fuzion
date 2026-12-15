@@ -93,7 +93,7 @@ void * fzE_malloc_safe(size_t size) {
   void *p = malloc(size);
 #endif
   if (p == NULL) {
-    fprintf(stderr, "*** malloc(%zu) failed ***\n", size);
+    fprintf(stderr, "*** malloc(%llu) failed ***\n", (unsigned long long) size);
     exit(EXIT_FAILURE);
   }
   return p;
@@ -201,7 +201,7 @@ void utf8_to_mod_utf8(const char *utf8, char *mod_utf8) {
 }
 
 // get jni-env for current thread
-JNIEnv * getJNIEnv()
+JNIEnv * getJNIEnv(void)
 {
   if (!jvm_running)
     {
@@ -876,7 +876,7 @@ void fzE_set_static_field0(jstring class_name, jstring name, jvalue value, const
 /**
  * get a unique id > 0
  */
-uint64_t fzE_unique_id()
+uint64_t fzE_unique_id(void)
 {
   static atomic_uint_least64_t last_id = 0;
   return ++last_id;

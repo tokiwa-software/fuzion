@@ -1034,8 +1034,8 @@ should be avoided as much as possible.
 
 
   /**
-   * create Expr for invoking {@link java.lang.foreign.FunctionDescriptor.of}
-   * or {@link java.lang.foreign.FunctionDescriptor.ofVoid}
+   * create Expr for invoking {@link java.lang.foreign.FunctionDescriptor#of}
+   * or {@link java.lang.foreign.FunctionDescriptor#ofVoid}
    *
    * @param resultsInUnit
    */
