@@ -2648,7 +2648,7 @@ there is no common super type of the two types (Types.t_ERROR)
    * Is this is an incomplete type,
    * a resolve type where generics sizes do not match, yet.
    */
-  public boolean isIncompleteType()
+  boolean isIncompleteType()
   {
     return this instanceof IncompleteType;
   }
@@ -2659,7 +2659,7 @@ there is no common super type of the two types (Types.t_ERROR)
    *
    * @param c
    */
-  public void selfOuterAndGenerics(Consumer<AbstractType> c)
+  private void selfOuterAndGenerics(Consumer<AbstractType> c)
   {
     c.accept(this);
     if (isPlainType())
