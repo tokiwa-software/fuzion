@@ -719,7 +719,7 @@ int64_t fzE_thread_cpu_time(void * thrd)
   thread_basic_info_data_t info;
   mach_msg_type_number_t count = THREAD_BASIC_INFO_COUNT;
 
-  if (port != MACH_PORT_NULL ||
+  if (port != MACH_PORT_NULL &&
       thread_info(port, THREAD_BASIC_INFO, (thread_info_t)&info, &count) == KERN_SUCCESS)
     {
       res = ((int64_t)info.user_time.seconds      + info.system_time.seconds     ) * 1000000000LL
@@ -728,7 +728,7 @@ int64_t fzE_thread_cpu_time(void * thrd)
 #elif defined(_POSIX_THREAD_CPUTIME) && _POSIX_THREAD_CPUTIME >= 0
   clockid_t clk;
   struct timespec ts;
-  if (pthread_getcpuclockid((pthread_t)thrd, &clk) == 0 ||
+  if (pthread_getcpuclockid((pthread_t)thrd, &clk) == 0 &&
       clock_gettime(clk, &ts) == 0)
     {
       res = (int64_t)ts.tv_sec * 1000000000LL + ts.tv_nsec;
