@@ -1679,13 +1679,10 @@ public class Call extends AbstractCall
 
 
   /**
-   * Helper function for resolveType to adjust a result type depending on the
-   * kind of feature that is called.
+   * Helper function to specialize a result type if the calledFeature
+   * is a constructor.
    *
-   * In particular, this contains special handling for calling type parameters,
-   * for type_as_value, for outer refs and for constructors.
-   *
-   * @param t the result type of the called feature, adjusts for select, this type, etc.
+   * @param t the result type of the called feature, adjusted for select, this type, etc.
    *
    */
   private AbstractType specializeResultType(AbstractType t)
