@@ -110,9 +110,18 @@ $(BUILD_DIR)/pmd: $(BUILD_DIR)/pmd.zip
 lint-pmd: $(BUILD_DIR)/pmd
 	$(BUILD_DIR)/pmd/pmd-bin-7.3.0/bin/pmd check -d src -R rulesets/java/quickstart.xml -f text
 
+# check the C runtime with clang-tidy. win.c needs the Windows headers, it is
+# checked by lint-c-win.
+#
+# security.insecureAPI.DeprecatedOrUnsafeBufferHandling is disabled: it only
+# suggests the C11 Annex K functions like memcpy_s, which glibc and macOS do
+# not provide.
+#
+LINT_C_CLANG_TIDY = clang-tidy --checks=-clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling --warnings-as-errors='*'
+
 .PHONY: lint-c
 lint-c:
-	clang-tidy --checks=-clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling --warnings-as-errors='*' $(filter-out %/win.c,$(C_FILES)) -- -std=c11
+	$(LINT_C_CLANG_TIDY) $(filter-out %/win.c,$(C_FILES)) -- -std=c11
 
 # show env vars that can be used during development
 #
@@ -128,8 +137,9 @@ regenerated_header_files:
 # NYI: ENHANCEMENT: do not assume clang 19 and debian location
 	C_INCLUDE_PATH="/usr/lib/llvm-19/include:$(C_INCLUDE_PATH)" $(FZ) -jvm -modules=clang -JLibraries=clang ./bin/fzextract.fz /usr/lib/llvm-19/include/clang-c/Index.h > modules/clang/src/native.fz
 
-# check that the C runtime used on Windows compiles, without a Windows
-# machine. Requires 'sudo apt install gcc-mingw-w64-x86-64'.
+# check that the C runtime used on Windows compiles and passes clang-tidy,
+# without a Windows machine. Requires 'sudo apt install gcc-mingw-w64-x86-64
+# clang-tidy', clang-tidy finds the MinGW headers via --target.
 #
 # The Boehm GC is not available for MinGW on Linux, so a stub gc.h is
 # generated that declares only what include/*.c use.
@@ -148,3 +158,5 @@ lint-c-win:
 	x86_64-w64-mingw32-gcc -fsyntax-only -std=c11 -Wall -Wextra -Wno-unused-parameter \
 		-I$(BUILD_DIR)/lint-c-win -I$(FZ_SRC)/include \
 		$(FZ_SRC)/include/shared.c $(FZ_SRC)/include/win.c
+	$(LINT_C_CLANG_TIDY) $(FZ_SRC)/include/shared.c $(FZ_SRC)/include/win.c -- \
+		-std=c11 --target=x86_64-w64-mingw32 -I$(BUILD_DIR)/lint-c-win -I$(FZ_SRC)/include
