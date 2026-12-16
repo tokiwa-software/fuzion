@@ -1762,8 +1762,8 @@ there is no common super type of the two types (Types.t_ERROR)
    *
    * @return the resulting type.
    */
-  private AbstractType replaceType(Predicate<AbstractType> condition,
-                                   Function<AbstractType, AbstractType> replacement)
+  public AbstractType replaceType(Predicate<AbstractType> condition,
+                                  Function<AbstractType, AbstractType> replacement)
   {
     return condition.test(this)
       ? replacement.apply(this)
@@ -1962,49 +1962,6 @@ there is no common super type of the two types (Types.t_ERROR)
   {
     return replaceType(t -> t.isRelayType() && cotype == t.typeParameter().outer(),
                        t -> cotype.cotypeOrigin().selfTypeInCoType());
-  }
-
-
-  /**
-   * Check this and, recursively, all types contained in this' type parameters
-   * and outer types if {@code this.isThisType && this.feature() == parent} is
-   * true.  Replace all matches by the {@code heir.thisType()}.
-   *
-   * As an examples, in the code
-   *
-   *   f is
-   *     x option f.this.type is ...
-   *
-   *   g : f is
-   *     redef x option g.this.type is ...
-   *
-   * the result type of the inherited {@code f.x} is converted from {@code f.this.type} to
-   * {@code g.this.type?} when checking types for the redefinition {@code g.x}.
-   *
-   * @param parent the parent feature we are inheriting {@code this} type from.
-   *
-   * @param heir the redefining feature
-   *
-   * @param foundRef a consumer that will be called for all the this-types found
-   * together with the ref type they are replaced with.  May be null.  This will
-   * be used to check for AstErrors.illegalOuterRefTypeInCall.
-   */
-  public AbstractType replace_this_type(AbstractFeature parent, AbstractFeature heir, BiConsumer<AbstractType, AbstractType> foundRef)
-  {
-    if (PRECONDITIONS) require
-      (parent == Types.f_ERROR || heir == Types.f_ERROR || heir.inheritsFrom(parent));
-
-    return replaceType
-      (t -> t.isThisType() && t.feature() == parent,
-       t ->
-       {
-         var tt = heir.thisType();
-         if (foundRef != null && tt.feature().isRef())
-           {
-             foundRef.accept(t, tt);
-           }
-         return tt;
-       });
   }
 
 
