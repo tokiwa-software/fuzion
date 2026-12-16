@@ -2734,28 +2734,36 @@ there is no common super type of the two types (Types.t_ERROR)
   }
 
 
-
-  /**
-   * For an open generic type ft find the actual type parameters within this
-   * type.  The resulting list could be empty.
-   *
-   * @param ft the type that is an open generic
-   *
-   * @param fouter the outer feature where ft is used. This might be an heir of
-   * outer().feature() in case ft is the result type of an inherited feature.
-   */
-  public List<AbstractType> replaceOpen(AbstractType ft, AbstractFeature fouter)
+  public List<AbstractType> replaceOpenOld(AbstractType ft, AbstractFeature fouter)
   {
     if (PRECONDITIONS) require
       (Errors.any() || ft.isOpenGeneric());
 
+    try {
     List<AbstractType> types;
-    var inh = outer() == null ? null : outer().feature().tryFindInheritanceChain(fouter.outer());
     var declaredIn = ft.typeParameter().outer();
-    if (inh != null &&
-        inh.stream().anyMatch(c -> c.calledFeature() == declaredIn))
+    var inh = !true ? feature().tryFindInheritanceChain(declaredIn) :
+              outer() == null ? null : outer().feature().tryFindInheritanceChain(fouter.outer());
+    if (false)
       {
-        types = fouter.outer().handDown(new List<>(ft), outer().feature());
+    if (inh == null)
+      {
+        inh = feature().tryFindInheritanceChain(declaredIn);
+        System.out.println("for "+this+" declaredIn "+declaredIn.qualifiedName()+" inh 2 is "+inh);
+      }
+    else
+      {
+      System.out.println("for "+this+" outer() "+outer()+" founter "+fouter.qualifiedName()+" inh 1 is "+inh);
+        var inhnew = feature().tryFindInheritanceChain(declaredIn);
+        System.out.println("for "+this+" declaredIn "+declaredIn.qualifiedName()+" inh new is "+inhnew);
+        inh = inhnew;
+      }
+      }
+    if (inh != null &&
+        (!true || inh.stream().anyMatch(c -> c.calledFeature() == declaredIn)))
+      {
+        types = !true ? actualGenerics(new List<>(ft), inh) :
+          fouter.outer().handDown(new List<>(ft), outer().feature());
       }
     else if (feature() == declaredIn)
       {
@@ -2763,7 +2771,7 @@ there is no common super type of the two types (Types.t_ERROR)
       }
     else if (outer() != null)
       {
-        types = outer().replaceOpen(ft, fouter);
+        types = outer().replaceOpenOld(ft, fouter);
       }
     else
       {
@@ -2772,6 +2780,36 @@ there is no common super type of the two types (Types.t_ERROR)
         types = new List<>();
       }
     return types;
+    }
+    catch (Error e) {
+      return replaceOpenNew(ft);
+    }
+  }
+
+
+  /**
+   * For an open generic type ft find the actual type parameters within this
+   * type.  The resulting list could be empty.
+   *
+   * @param ft the type that is an open generic
+   */
+  public List<AbstractType> replaceOpenNew(AbstractType ft)
+  {
+    if (PRECONDITIONS) require
+      (Errors.any() || ft.isOpenGeneric());
+
+    var declaredIn = ft.typeParameter().outer();
+
+    // NYI: CLEANUP: Would be nice to use `findInheritanceChain`, i.e., not to cluelessly try every `_outer`
+    var inh = feature().tryFindInheritanceChain(declaredIn);
+
+    if (CHECKS) check
+      (Errors.any() || inh != null || outer() != null);
+
+    return
+      inh != null     ? actualGenerics(new List<>(ft), inh) :
+      outer() != null ? outer().replaceOpenNew(ft)
+                      : new List<>();
   }
 
 
