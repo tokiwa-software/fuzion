@@ -309,6 +309,7 @@ class Clazz extends ANY implements Comparable<Clazz>
   {
     if (PRECONDITIONS) require
       (!type.dependsOnGenericsNoOuter(),
+       type.feature() != Types.resolved.f_type_as_value,
        !type.containsThisType(),
        // NYI: UNDER DEVELOPMENT: currently not possible because of type_as_value and `Type.infix :`
        //  !type.feature().isTypeParameter(),
@@ -1377,12 +1378,6 @@ class Clazz extends ANY implements Comparable<Clazz>
         else if (f.isTypeParameter())
           {
             result = _fuir.clazz(handDown(feature().asParametricType(), AbstractCall.NO_CALLS).cotypeType());
-          }
-        else if (f  == Types.resolved.f_type_as_value                          ||
-                 of == Types.resolved.f_type_as_value && f == of.resultField()   )
-          {
-            var ag = (f == Types.resolved.f_type_as_value ? this : o).actualTypeParameters();
-            result = _fuir.clazz(ag[0]._type.cotypeType());
           }
         else
           {
