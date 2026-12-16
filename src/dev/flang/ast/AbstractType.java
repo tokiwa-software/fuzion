@@ -977,16 +977,15 @@ NYI: UNDER DEVELOPMENT:
     var result = this;
     if (dependsOnGenerics())
       {
-        var effectiveTargetType = target.selfOrConstraint(Context.NONE);
-        result = switch(effectiveTargetType.kind())
+        result = switch(target.kind())
           {
-            case ParametricType -> throw new Error("unexpected case in applyTypePars");
-            case ThisType -> applyTypePars(effectiveTargetType.feature(), effectiveTargetType.feature().genericsAsActuals());
+            case ParametricType -> applyTypePars(target.typeParameter().constraint());
+            case ThisType -> this;
             case ValueType, RefType ->
               {
-                var res = applyTypePars(effectiveTargetType.feature(), effectiveTargetType.generics());
-                yield effectiveTargetType.outer() != null
-                  ? res.applyTypePars(effectiveTargetType.outer())
+                var res = applyTypePars(target.feature(), target.generics());
+                yield target.outer() != null
+                  ? res.applyTypePars(target.outer())
                   : res;
               }
           };
@@ -1762,8 +1761,8 @@ there is no common super type of the two types (Types.t_ERROR)
    *
    * @return the resulting type.
    */
-  private AbstractType replaceType(Predicate<AbstractType> condition,
-                                   Function<AbstractType, AbstractType> replacement)
+  public AbstractType replaceType(Predicate<AbstractType> condition,
+                                  Function<AbstractType, AbstractType> replacement)
   {
     return condition.test(this)
       ? replacement.apply(this)
@@ -1943,41 +1942,6 @@ there is no common super type of the two types (Types.t_ERROR)
 
 
   /**
-   *
-   * @param tt the type feature we are calling
-   *
-   * @param foundRef a consumer that will be called for all the this-types found
-   * together with the ref type they are replaced with.  May be null.
-   */
-  private AbstractType replace_this_type_by_actual_outer_locally(AbstractType tt,
-                                                                 BiConsumer<AbstractType, AbstractType> foundRef)
-  {
-    if (PRECONDITIONS) require
-      (tt.isPlainType());
-
-    return switch (kind())
-      {
-      case ParametricType -> this;
-      case RefType, ValueType -> applyToGenericsAndOuter(g -> g.replace_this_type_by_actual_outer_locally(tt, foundRef));
-      case ThisType ->
-        {
-          var result = this;
-          // we have abc.this with tt == abc, so use tt
-          if (tt.feature() == feature())
-            {
-              if (foundRef != null && tt.isRef())
-                {
-                  foundRef.accept(this, tt);
-                }
-              result = tt;
-            }
-          yield result;
-        }
-      };
-  }
-
-
-  /**
    * Check this and, recursively, all types contained in this' type parameters
    * and outer types if isRelayType() is true and the surrounding
    * type feature equals cotype.  Replace all matches by cotype's self
@@ -1998,95 +1962,6 @@ there is no common super type of the two types (Types.t_ERROR)
     return replaceType(t -> t.isRelayType() && cotype == t.typeParameter().outer(),
                        t -> cotype.cotypeOrigin().selfTypeInCoType());
   }
-
-
-  /**
-   * Check this and, recursively, all types contained in this' type parameters
-   * and outer types if {@code this.isThisType && this.feature() == parent} is
-   * true.  Replace all matches by the {@code heir.thisType()}.
-   *
-   * As an examples, in the code
-   *
-   *   f is
-   *     x option f.this.type is ...
-   *
-   *   g : f is
-   *     redef x option g.this.type is ...
-   *
-   * the result type of the inherited {@code f.x} is converted from {@code f.this.type} to
-   * {@code g.this.type?} when checking types for the redefinition {@code g.x}.
-   *
-   * @param parent the parent feature we are inheriting {@code this} type from.
-   *
-   * @param heir the redefining feature
-   *
-   * @param foundRef a consumer that will be called for all the this-types found
-   * together with the ref type they are replaced with.  May be null.  This will
-   * be used to check for AstErrors.illegalOuterRefTypeInCall.
-   */
-  public AbstractType replace_this_type(AbstractFeature parent, AbstractFeature heir, BiConsumer<AbstractType, AbstractType> foundRef)
-  {
-    if (PRECONDITIONS) require
-      (parent == Types.f_ERROR || heir == Types.f_ERROR || heir.inheritsFrom(parent));
-
-    return replaceType
-      (t -> t.isThisType() && t.feature() == parent,
-       t ->
-       {
-         var tt = heir.thisType();
-         if (foundRef != null && tt.feature().isRef())
-           {
-             foundRef.accept(t, tt);
-           }
-         return tt;
-       });
-  }
-
-
-  /**
-   * replace {@code x.this} types along inheritance chain from {@code declF} to {@code heir}.
-   *
-   * find outer that inherits this clazz, e.g.
-   *
-   *   x.me x.this => ...
-   *   y : x is
-   *     _ := y.me
-   *
-   * a the call {@code y.me}, type {@code x.this} is declared in {@code x} ({@code declF}) and used in
-   * {@code y} ({@code heir}), the type will be replaced by {@code y.this}.
-   *
-   * @param declF the parent feature that contains the inherited feature where
-   * this type is used
-   *
-   * @param heir the child feature that inherits from {@code declF} and uses this type
-   * in the new context
-   *
-   * @param foundRef a consumer that will be called for all the this-types found
-   * together with the ref type they are replaced with.  May be null.  This will
-   * be used to check for AstErrors.illegalOuterRefTypeInCall.
-   *
-   * @return the inherited type.
-   */
-  AbstractType replace_inherited_this_type(AbstractFeature declF, AbstractFeature heir, BiConsumer<AbstractType, AbstractType> foundRef)
-  {
-    if (PRECONDITIONS) require
-      (Errors.any() || declF == Types.f_ERROR || heir == Types.f_ERROR || heir.inheritsFrom(declF));
-
-    var t = this;
-    var inh = heir.tryFindInheritanceChain(declF);
-    if (CHECKS) check
-      (Errors.any() || inh != null);
-    if (inh != null)
-      {
-        for (AbstractCall c : inh)
-          {
-            var parent = c.calledFeature();
-            t = t.replace_this_type(parent, heir, foundRef);
-          }
-      }
-    return t;
-  }
-
 
 
   /**
@@ -2652,7 +2527,7 @@ there is no common super type of the two types (Types.t_ERROR)
    * Is this is an incomplete type,
    * a resolve type where generics sizes do not match, yet.
    */
-  public boolean isIncompleteType()
+  boolean isIncompleteType()
   {
     return this instanceof IncompleteType;
   }
@@ -2663,7 +2538,7 @@ there is no common super type of the two types (Types.t_ERROR)
    *
    * @param c
    */
-  public void selfOuterAndGenerics(Consumer<AbstractType> c)
+  private void selfOuterAndGenerics(Consumer<AbstractType> c)
   {
     c.accept(this);
     if (isPlainType())
@@ -2794,52 +2669,72 @@ there is no common super type of the two types (Types.t_ERROR)
   {
     if (PRECONDITIONS) require
       (t != null,
-       Errors.any() || t != Types.t_ERROR,
-       Errors.any() || (t.isOpenGeneric() == (select >= 0)));
+       Errors.any() || t != Types.t_ERROR);
 
-    var t0 = handDownRec(t, select, foundRef, inh);
-    var rt = relayedType();
-    return rt != null
-      ? rt.actualType(actualType(t0))
-      : actualType(t0);
-  }
-
-
-  /**
-   * @return the relayed type in a cotype or null if not
-   * inside of a cotype
-   */
-  private AbstractType relayedType()
-  {
-    return isCotypeType()
-      ? generics().get(0)
-      : outer() == null
-      ? null
-      : outer().relayedType();
-  }
-
-
-  /**
-   * recursively handdown {@code t} to outer clazzes starting at {@code this}.
-   */
-  private AbstractType handDownRec(AbstractType t, int select, BiConsumer<AbstractType, AbstractType> foundRef,
-    List<AbstractCall> inh)
-  {
     // NYI: UNDER DEVELOPMENT: this code needs documentation / motivation
     // particularly it is unclear to me how the order in which
     // we do these things affects t
 
+    var t0 = replace_inherited_this_type(t, inh, foundRef);
+
+    var t1 = AbstractFeature.handDownThroughInheritsCalls(t0, select, inh);
+
+    var t2 = t1.replaceType
+        (x -> x.isThisType() && x.feature() == feature(),
+         x -> {
+          if (foundRef != null && feature().isRef())
+            {
+              foundRef.accept(x, this);
+            }
+          return this;
+         });
+
+    var t3 = outer() != null
+      ? outer().handDown(t2, select, foundRef, outer().feature().findInheritanceChain(feature().outer()))
+      : t2;
+
+    var tt = isCotypeType()
+      ? generics().get(0)
+      : this;
+
+    return t3
+      .applyTypePars(feature(), generics(), select)
+      .replace_this_type_by_actual_outer(tt, isCotypeType() ? null : foundRef, Context.NONE);
+  }
+
+
+  /**
+   * Use this type as the target type to replace
+   * any matching this-types in t with this.
+   *
+   * @param t the type where to replace the this-type(s)
+   *
+   * @param inh the inheritance chain along which types should be handed down.
+   *
+   * @param foundRef a consumer that will be called for all the this-types found
+   * together with the ref type they are replaced with.  May be null.  This will
+   * be used to check for AstErrors.illegalOuterRefTypeInCall.
+   *
+   * @return
+   */
+  AbstractType replace_inherited_this_type(AbstractType t, List<AbstractCall> inh,
+    BiConsumer<AbstractType, AbstractType> foundRef)
+  {
     for (AbstractCall c : inh)
       {
-        t = t.replace_inherited_this_type(c.calledFeature(), feature(), foundRef);
+        var parent = c.calledFeature();
+        t = t.replaceType
+          (x -> x.isThisType() && x.feature() == parent,
+          x ->
+          {
+            if (foundRef != null && feature().isRef())
+              {
+                foundRef.accept(x, this);
+              }
+            return this;
+          });
       }
-    var t1 = AbstractFeature.handDownThroughInheritsCalls(t, select, inh);
-    var t2 = t1.applyTypePars(feature(), generics(), select);
-    // NYI: CLEANUP: unclear why this is needed?
-    var t3 = t2.replace_this_type_by_actual_outer_locally(this, foundRef);
-    return outer() != null
-      ? outer().handDownRec(t3, select, foundRef, outer().feature().findInheritanceChain(feature().outer()))
-      : t3;
+    return t;
   }
 
 

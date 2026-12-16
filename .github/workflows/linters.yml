@@ -27,8 +27,6 @@ on:
   workflow_dispatch:
   pull_request: {}
 
-env:
-
 jobs:
   run_tests:
     runs-on: ubuntu-26.04

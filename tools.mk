@@ -38,7 +38,7 @@ show_release_notes:
 	grip -b release_notes.md
 
 .PHONY: lint-java
-lint-java:
+lint-java: $(CLASS_FILES_TOOLS) $(CLASS_FILES_TOOLS_FZJAVA) $(CLASS_FILES_TOOLS_DOCS)
 	$(JAVAC) -Xlint --class-path $(CLASSES_DIR) -d $(CLASSES_DIR) \
 		$(JAVA_FILES_UTIL) \
 		$(JAVA_FILES_UTIL_UNICODE) \
@@ -63,7 +63,7 @@ lint-java:
 		$(JAVA_FILES_TOOLS_DOCS)
 
 .PHONY: lint-javadoc
-lint-javadoc:
+lint-javadoc: $(CLASS_FILES_TOOLS) $(CLASS_FILES_TOOLS_FZJAVA) $(CLASS_FILES_TOOLS_DOCS)
 	$(JAVAC) -Xdoclint:all,-missing --class-path $(CLASSES_DIR) -d $(CLASSES_DIR) \
 		$(JAVA_FILES_UTIL) \
 		$(JAVA_FILES_UTIL_UNICODE) \
