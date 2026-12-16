@@ -2676,15 +2676,7 @@ there is no common super type of the two types (Types.t_ERROR)
 
     var t1 = AbstractFeature.handDownThroughInheritsCalls(t0, select, inh);
 
-    var t2 = t1.replaceType
-        (x -> x.isThisType() && x.feature() == feature(),
-         x -> {
-          if (foundRef != null && feature().isRef())
-            {
-              foundRef.accept(x, this);
-            }
-          return this;
-         });
+    var t2 = t1.applyTypePars(feature(), generics(), select);
 
     var t3 = outer() != null
       ? outer().handDown(t2, select, foundRef, outer().feature().findInheritanceChain(feature().outer()))
@@ -2695,7 +2687,6 @@ there is no common super type of the two types (Types.t_ERROR)
       : this;
 
     return t3
-      .applyTypePars(feature(), generics(), select)
       .replace_this_type_by_actual_outer(tt, isCotypeType() ? null : foundRef, Context.NONE);
   }
 
