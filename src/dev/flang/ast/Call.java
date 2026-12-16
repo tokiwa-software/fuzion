@@ -581,23 +581,18 @@ public class Call extends AbstractCall
   private AbstractType targetFeatureType(Resolution res, Context context)
   {
     if (PRECONDITIONS) require
-      (target() != null);
+      (target() != null,
+       res != null);
 
-    var result = res == null
-      ? target().type()
-      : target().typeForInferencing();
+    var result = target().typeForInferencing();
 
     result = result == null
       ? null
-      : res == null
-      ? result.selfOrConstraint(context)
+      // NYI: CLEANUP: Should we replace type_as_value calls that have a
+      // type parameter arg by a call to the type parameter?
+      : target().isTypeAsValueCall() && result.isParametricType()
+      ? result.selfOrConstraint(res, context).cotypeType(res)
       : result.selfOrConstraint(res, context);
-
-    // NYI: CLEANUP: the whole method should probably be moved to sth. like Expr.effectiveType
-    if (result != null && target().isTypeAsValueCall() && !result.feature().isCotype())
-      {
-        result = result.cotypeType(res);
-      }
 
     if (POSTCONDITIONS) ensure
       (result == null || !result.isParametricType());
