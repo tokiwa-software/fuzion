@@ -1009,64 +1009,7 @@ class Clazz extends ANY implements Comparable<Clazz>
    */
   String toString(boolean humanReadable)
   {
-    String result = humanReadable ? _toStringHuman : _toString;
-    if (result == null)
-      {
-        var o = _outer;
-        String outer = o != null && !o.feature().isUniverse() ? StringHelpers.wrapInParentheses(o.toString(humanReadable)) + "." : "";
-        AbstractFeature f = feature();
-        var cotypeType = f.isCotype();
-        if (cotypeType)
-          {
-            f = f.cotypeOrigin();
-          }
-        var fn = f.featureName();
-        // for a feature that does not define a type itself, the name is not
-        // unique due to overloading with different argument counts. So we add
-        // the argument count to get a unique name.
-        var fname = (humanReadable ? f.baseNameHuman() : f.baseName())
-          +  (f.definesType() || fn.argCount() == 0 || fn.isInternal()
-              ? ""
-              : FuzionConstants.INTERNAL_NAME_SYMBOL + fn.argCount());
-
-        // NYI: would be good if postFeatures could be identified not be string comparison, but with something like
-        // {@code f.isPostFeature()}. Note that this would need to be saved in .fum file as well!
-        //
-        if (fname.startsWith(FuzionConstants.POSTCONDITION_FEATURE_PREFIX))
-          {
-            fname = fname.substring(FuzionConstants.POSTCONDITION_FEATURE_PREFIX.length(),
-                                    fname.lastIndexOf("_")) +
-              ".postcondition";
-          }
-
-        result = outer
-          + ( isRef()   && !feature().isRef() ? "ref "   : "" )
-          + ( isValue() &&  feature().isRef() ? "value " : "" )
-          + fname;
-        if (cotypeType)
-          {
-            result = result + ".type";
-          }
-
-        var skip = cotypeType;
-        for (var g : actualTypeParameters())
-          {
-            if (!skip) // skip first generic 'RELAY#TYPE' for types of cotype features.
-              {
-                result = result + " " + StringHelpers.wrapInParentheses(g.toString(humanReadable));
-              }
-            skip = false;
-          }
-        if (humanReadable)
-          {
-            _toStringHuman = result;
-          }
-        else
-          {
-            _toString = result;
-          }
-      }
-    return result;
+    return _type.toString(humanReadable);
   }
 
 
