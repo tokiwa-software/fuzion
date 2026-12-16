@@ -1435,10 +1435,9 @@ class Clazz extends ANY implements Comparable<Clazz>
 
     var t1 = tt.handDown(t, select, foundRef, inh);
 
-    var res = _fuir.clazz(t1);
-
     if (err.size() > 0)
       {
+        var res = _fuir.clazz(t1);
         res._showErrorIfCallResult_ = err.get(0);
       }
     return t1;
