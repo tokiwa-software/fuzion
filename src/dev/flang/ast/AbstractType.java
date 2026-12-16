@@ -977,16 +977,15 @@ NYI: UNDER DEVELOPMENT:
     var result = this;
     if (dependsOnGenerics())
       {
-        var effectiveTargetType = target.selfOrConstraint(Context.NONE);
-        result = switch(effectiveTargetType.kind())
+        result = switch(target.kind())
           {
-            case ParametricType -> throw new Error("unexpected case in applyTypePars");
-            case ThisType -> applyTypePars(effectiveTargetType.feature(), effectiveTargetType.feature().genericsAsActuals());
+            case ParametricType -> applyTypePars(target.typeParameter().constraint());
+            case ThisType -> this;
             case ValueType, RefType ->
               {
-                var res = applyTypePars(effectiveTargetType.feature(), effectiveTargetType.generics());
-                yield effectiveTargetType.outer() != null
-                  ? res.applyTypePars(effectiveTargetType.outer())
+                var res = applyTypePars(target.feature(), target.generics());
+                yield target.outer() != null
+                  ? res.applyTypePars(target.outer())
                   : res;
               }
           };
