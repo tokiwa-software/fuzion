@@ -340,8 +340,7 @@ public class InlineArray extends ExprWithPos
         var r = InlineArray.this.type();
 
         if (POSTCONDITIONS) ensure
-          (!r.dependsOnGenerics(),
-           !r.containsThisType());
+          (r.isConcreteType());
 
         return r;
       }

@@ -890,9 +890,7 @@ public class GeneratingFUIR extends FUIR
   Clazz clazz(Clazz outer, AbstractType actualType, int select)
   {
     if (PRECONDITIONS) require
-      (!actualType.dependsOnGenericsNoOuter(),
-       !actualType.containsThisType(),
-       actualType.feature().resultType().isOpenGeneric() == (select >= 0),
+      (actualType.feature().resultType().isOpenGeneric() == (select >= 0),
        actualType != Types.t_ERROR);
 
     // NYI: BUG: test needed for: "Recursive value type is not allowed"
@@ -1244,7 +1242,7 @@ public class GeneratingFUIR extends FUIR
   Clazz clazz(AbstractType thiz)
   {
     if (PRECONDITIONS) require
-      (Errors.any() || !thiz.dependsOnGenerics(),
+      (Errors.any() || thiz.isConcreteType(),
        !thiz.isThisType());
 
     var result = _clazzesForTypes.get(thiz);
@@ -2211,8 +2209,8 @@ public class GeneratingFUIR extends FUIR
    */
   private boolean isConst(InlineArray ia)
   {
-    return !ia.type().dependsOnGenerics()
-      && ia.type().containsThisType()
+    // NYI: BUG: broken!
+    return false && ia.type().isConcreteType()
       // some backends have special handling for array void.
       && !ia.elementType().isVoid()
       && ia._elements
