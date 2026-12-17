@@ -2605,15 +2605,22 @@ there is no common super type of the two types (Types.t_ERROR)
       (t != null,
        Errors.any() || t != Types.t_ERROR);
 
-    // NYI: UNDER DEVELOPMENT: this code needs documentation / motivation
-    // particularly it is unclear to me how the order in which
-    // we do these things affects t
+    // NYI: CLEANUP: we should probably unify this and Call.adjustTypeForTarget
+    // which do more or less the same thing
+
+    // 1) we hand down via given inherits chain,
+    // replace this-type and and apply type pars
 
     var t0 = replace_inherited_this_type(t, inh, foundRef);
 
     var t1 = AbstractFeature.handDownThroughInheritsCalls(t0, select, inh);
 
-    var t2 = t1.replaceType
+    // 2) we apply type pars and replace this-type
+    // based on the current target type.
+
+    var t2 = t1
+      .applyTypePars(feature(), generics(), select)
+      .replaceType
         (x -> x.isThisType() && x.feature() == feature(),
          x -> {
           if (foundRef != null && feature().isRef())
@@ -2623,17 +2630,21 @@ there is no common super type of the two types (Types.t_ERROR)
           return this;
          });
 
-    var t3 = outer() != null
-      ? outer().handDown(t2, select, foundRef, outer().feature().findInheritanceChain(feature().outer()))
+    // 3) we arrived at a co-type
+    // we replace any left over this-types by actual outers
+    // based on the relayed type of the cotype
+
+    // NYI: CLEANUP: this feels a bit random
+    // the this-types should probably denote if
+    // they point to type in a cotype?
+
+    var t3 = isCotypeType()
+      ? t2.replace_this_type_by_actual_outer(generics().get(0), null, Context.NONE)
       : t2;
 
-    var tt = isCotypeType()
-      ? generics().get(0)
-      : this;
-
-    return t3
-      .applyTypePars(feature(), generics(), select)
-      .replace_this_type_by_actual_outer(tt, isCotypeType() ? null : foundRef, Context.NONE);
+    return outer() != null
+      ? outer().handDown(t3, select, foundRef, outer().feature().findInheritanceChain(feature().outer()))
+      : t3;
   }
 
 
