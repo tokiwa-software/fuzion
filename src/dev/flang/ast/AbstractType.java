@@ -2670,9 +2670,15 @@ there is no common super type of the two types (Types.t_ERROR)
     // NYI: CLEANUP: we should probably unify this and Call.adjustTypeForTarget
     // which do more or less the same thing
 
+    // 1) we hand down via given inherits chain,
+    // replace this-type and and apply type pars
+
     var t0 = replace_inherited_this_type(t, inh, foundRef);
 
     var t1 = AbstractFeature.handDownThroughInheritsCalls(t0, select, inh);
+
+    // 2) we apply type pars and replace this-type
+    // based on the current target type.
 
     var t2 = t1
       .applyTypePars(feature(), generics(), select)
@@ -2685,6 +2691,14 @@ there is no common super type of the two types (Types.t_ERROR)
             }
           return this;
          });
+
+    // 3) we arrived at a co-type
+    // we replace any left over this-types by actual outers
+    // based on the relayed type of the cotype
+
+    // NYI: CLEANUP: this feels a bit random
+    // the this-types should probably denote if
+    // they point to type in a cotype?
 
     var t3 = isCotypeType()
       ? t2.replace_this_type_by_actual_outer(generics().get(0), null, Context.NONE)
