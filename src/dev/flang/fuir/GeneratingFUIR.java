@@ -1165,7 +1165,10 @@ public class GeneratingFUIR extends FUIR
         var tclazz = clazz(c.target(), outerClazz, inh);
         if (c.calledFeature() == Types.resolved.f_type_as_value)
           {
-            result = clazz(outerClazz._type.handDown(c.actualTypeParameters().get(0), NO_SELECT, null, inh).cotypeType());
+            var t0 = outerClazz._type.handDown(c.actualTypeParameters().get(0), NO_SELECT, null, inh);
+            // this is necessary for for test covariance
+            var t1 = outerClazz._type.actualType(t0);
+            result = clazz(t1.cotypeType());
           }
         else if (!tclazz.isVoidType())
           {
