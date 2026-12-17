@@ -1,0 +1,15 @@
+
+reg_issue8607.fz:24:16: error 1: Implementation restriction: post-condition for choice not supported yet.
+c : choice nil post { 1=2 } is
+---------------^^^^^^^^^^^^
+
+
+reg_issue8607.fz:24:1: error 2: Choice must not inherit from feature with contract.
+c : choice nil post { 1=2 } is
+^
+The feature that 'c' inherits that has a contract:
+'c' defined at reg_issue8607.fz:24:1
+c : choice nil post { 1=2 } is
+^
+
+2 errors.
