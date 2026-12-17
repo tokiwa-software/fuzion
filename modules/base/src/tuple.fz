@@ -191,11 +191,5 @@ is
   #
   public redef as_string String =>
 
-    concat : container.typed_applicator (option String) is
-      public redef apply(V : Any, e option String, v V) option String =>
-        if e.is_empty
-          "$v"
-        else
-          "$e, $v"
-
-    "($((values.typed_foldf nil concat).or_else ""))"
+    "($(values.typed_foldf nil (V,e,v->e?? ? $v : "$e, $v")
+              .or_else ""))"
