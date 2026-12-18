@@ -409,7 +409,10 @@ class Clazz extends ANY implements Comparable<Clazz>
    */
   void registerAsHeir()
   {
-    registerAsHeir(this);
+    if (_type.isRef())
+      {
+        registerAsHeir(this);
+      }
   }
 
   /**
@@ -454,6 +457,9 @@ class Clazz extends ANY implements Comparable<Clazz>
    */
   private Set<Clazz> parents()
   {
+    if (PRECONDITIONS) require
+      (!feature().isCotype());
+
     var result = _parents;
     if (result == null)
       {
