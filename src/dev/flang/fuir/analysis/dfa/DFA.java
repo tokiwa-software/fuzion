@@ -1872,6 +1872,7 @@ public class DFA extends ANY
     put("fuzion.sys.args.count"          , cl -> genericNumResult(cl) );
     put("fuzion.sys.args.get"            , cl -> cl._dfa.newConstString(null, cl) );
     put("fuzion.std.exit"                , cl -> null );
+    put("fuzion.std.nativecheck"         , cl -> genericNumResult(cl) );
 
     put("fuzion.sys.fatal_fault0"        , cl-> null );
 
