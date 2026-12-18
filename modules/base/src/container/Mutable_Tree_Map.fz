@@ -58,8 +58,8 @@ Entry(LM  : mutate, KEY : property.orderable, VAL : Any, key KEY, val VAL) ref i
   # get a sequence of all key/value pairs in this Entry
   #
   items Sequence (tuple KEY VAL) =>
-    [(key,val)] ++
-      (left.get.bind (.items)).or_else (list (tuple KEY VAL)).empty ++
+    (left.get.bind (.items)).or_else (list (tuple KEY VAL)).empty ++
+      [(key,val)] ++
       (right.get.bind (.items)).or_else (list (tuple KEY VAL)).empty
 
 
