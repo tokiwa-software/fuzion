@@ -60,9 +60,9 @@ public abstract class AbstractType extends ANY implements Comparable<AbstractTyp
 
 
   /**
-   * Cached result of dependsOnGenerics().
+   * Cached result of isConcreteType().
    */
-  private YesNo _dependsOnGenerics = YesNo.dontKnow;
+  private YesNo _isConcreteType = YesNo.dontKnow;
 
 
   /**
@@ -893,68 +893,23 @@ NYI: UNDER DEVELOPMENT:
 
 
   /**
-   * Does this type depend on generics?
-   * The outer of this type may still depend on generics
+   * Is this a concrete type, i.e. does neither contain
+   * parametric nor this-types.
    */
-  public boolean dependsOnGenericsNoOuter()
+  public boolean isConcreteType()
   {
-    return switch (kind())
+    if (_isConcreteType == YesNo.dontKnow)
       {
-      case ParametricType -> true;
-      case RefType, ValueType, ThisType ->
-        {
-          var result = false;
-          for (var t: generics())
-            {
-              if (CHECKS) check
-                (Errors.any() || t != null);
-              if (t != null &&
-                  t.dependsOnGenerics())
-                {
-                  result = true;
-                }
-            }
-          yield result;
-        }
-      };
-  }
-
-
-  /**
-   * Does this type (or its outer type) depend on generics. If not, applyTypePars()
-   * will not need to do anything on this.
-   */
-  public boolean dependsOnGenerics()
-  {
-    YesNo result = _dependsOnGenerics;
-    if (result == YesNo.dontKnow)
-      {
-        result = switch (kind())
+        _isConcreteType = switch (kind())
           {
-          case ParametricType, ThisType -> YesNo.yes;
+          case ParametricType, ThisType -> YesNo.no;
           case RefType, ValueType ->
-            {
-              var res = YesNo.no;
-              for (var t: generics())
-                {
-                  if (CHECKS) check
-                    (Errors.any() || t != null);
-                  if (t != null &&
-                      t.dependsOnGenerics())
-                    {
-                      res = YesNo.yes;
-                    }
-                }
-              if (outer() != null && outer().dependsOnGenerics())
-                {
-                  res = YesNo.yes;
-                }
-              yield res;
-            }
+            (outer() == null || outer().isConcreteType()) && generics().stream().allMatch(g -> g.isConcreteType())
+            ? YesNo.yes
+            : YesNo.no;
           };
-        _dependsOnGenerics = result;
       }
-    return result == YesNo.yes;
+    return _isConcreteType == YesNo.yes;
   }
 
 
@@ -975,7 +930,7 @@ NYI: UNDER DEVELOPMENT:
        Errors.any() || target.isParametricType() || target.isThisType() || target.feature().generics().sizeMatches(target.generics()));
 
     var result = this;
-    if (dependsOnGenerics())
+    if (!isConcreteType())
       {
         result = switch(target.kind())
           {
@@ -2140,23 +2095,6 @@ there is no common super type of the two types (Types.t_ERROR)
     return isRelayType() ? typeParameter().outer().cotypeOrigin().thisType()
                          : this;
   }
-
-
-  /**
-   * Check if for this or any type parameters of this, isThisType is true.  This
-   * must not be the case for any clazzes in FUIR since clazzes require concrete
-   * types.
-   *
-   * @return true if a {@code this.type} was found
-   */
-  public boolean containsThisType()
-  {
-    return
-      isThisType() ||
-      !isParametricType() && (generics().stream().anyMatch(g -> g.containsThisType()) ||
-                               outer() != null && outer().containsThisType());
-  }
-
 
 
   /**

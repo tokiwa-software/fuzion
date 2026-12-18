@@ -2110,7 +2110,7 @@ public class Call extends AbstractCall
                       feat 0 "hello"
                       ```
                     */
-                    if (t.dependsOnGenerics())
+                    if (!t.isConcreteType())
                       {
                         var actualType = typeFromActual(res, context, actual, false);
                         if (t.isParametricType())
@@ -2379,7 +2379,7 @@ public class Call extends AbstractCall
     if (PRECONDITIONS) require
       (actualType.compareTo(actualType.replace_type_parameters_of_cotype_origin(context.outerFeature())) == 0);
 
-    if (!formalType.dependsOnGenerics())
+    if (formalType.isConcreteType())
       { // no type parameters used, so nothing to be gained here.
       }
     else if (actualType == Types.t_UNDEFINED)
@@ -2491,7 +2491,7 @@ public class Call extends AbstractCall
 
                 var cg = formalType.choiceGenerics(context);
                 var directlyAssignable = formalTypeIsConstraint && formalType.constraintSatisfiedBy(actualType)
-                  || cg.stream().anyMatch(x -> !x.dependsOnGenerics() && x.isAssignableFrom(actualType).yes());
+                  || cg.stream().anyMatch(x -> x.isConcreteType() && x.isAssignableFrom(actualType).yes());
 
                 if (!directlyAssignable)
                   {

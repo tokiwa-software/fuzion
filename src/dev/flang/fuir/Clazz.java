@@ -308,9 +308,8 @@ class Clazz extends ANY implements Comparable<Clazz>
         int select)
   {
     if (PRECONDITIONS) require
-      (!type.dependsOnGenericsNoOuter(),
+      (type.isConcreteType(),
        type.feature() != Types.resolved.f_type_as_value,
-       !type.containsThisType(),
        // NYI: UNDER DEVELOPMENT: currently not possible because of type_as_value and `Type.infix :`
        //  !type.feature().isTypeParameter(),
        type.feature().resultType().isOpenGeneric() != (select == NO_SELECT),
