@@ -752,7 +752,7 @@ public class Function extends AbstractLambda
   }
 
 
-  public void setDefunct()
+  void setDefunct()
   {
     _expr = Call.ERROR;
   }

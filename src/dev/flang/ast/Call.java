@@ -780,18 +780,6 @@ public class Call extends AbstractCall
 
 
   /**
-   * set this Call to defunct since its target is void
-   */
-  public void setDefunct()
-  {
-    _calledFeature = Types.f_ERROR;
-    _actuals = new List<>();
-    _generics = new List<>();
-    _type = Types.t_ERROR;
-  }
-
-
-  /**
    * is this Call defunct, i.e., an error occurred or this is unreachable due to
    * target resulting in {@code void}.
    */
@@ -996,7 +984,7 @@ public class Call extends AbstractCall
       {
         _pendingError.run();
         _pendingError = null;
-        setToErrorState();
+        setDefunct();
       }
   }
 
@@ -1006,18 +994,21 @@ public class Call extends AbstractCall
    * type all to corresponding error values to avoid further error
    * reporting. Also erase all actual arguments.
    */
-  void setToErrorState()
+  void setDefunct()
   {
     if (PRECONDITIONS) require
       (Errors.any());
 
     if (!Types._options.isLanguageServer())
       {
-        setDefunct();
+        _calledFeature = Types.f_ERROR;
+        _actuals = new List<>();
+        _generics = new List<>();
+        _type = Types.t_ERROR;
         _target = Call.ERROR;
         if (_movedTo != null)
           {
-            _movedTo.setToErrorState();
+            _movedTo.setDefunct();
           }
       }
   }
@@ -1504,7 +1495,7 @@ public class Call extends AbstractCall
             // we do it here.
             AstErrors.forwardTypeInference(pos(), _calledFeature);
             result = Types.t_ERROR;
-            setToErrorState();
+            setDefunct();
           }
       }
 
@@ -1656,7 +1647,7 @@ public class Call extends AbstractCall
       }
     if (t.containsError())
       {
-        setToErrorState();
+        setDefunct();
       }
     return t;
   }
@@ -1888,7 +1879,7 @@ public class Call extends AbstractCall
             if (conflict[i])
               {
                 AstErrors.incompatibleTypesDuringTypeInference(pos(), g, foundAt.get(i));
-                setToErrorState();
+                setDefunct();
               }
             if (i < _generics.size())
               {
@@ -1946,7 +1937,7 @@ public class Call extends AbstractCall
         !errorInActuals())
       {
         AstErrors.failedToInferActualGeneric(pos(), _calledFeature, missing, _actuals);
-        setToErrorState();
+        setDefunct();
       }
   }
 
@@ -2561,7 +2552,7 @@ public class Call extends AbstractCall
                                                          formalType,
                                                          _actuals.get(actualArgIndex),
                                                          Context.NONE);
-                setToErrorState();
+                setDefunct();
               }
           }
       }
@@ -2866,7 +2857,7 @@ public class Call extends AbstractCall
                   if (fo != null && !fo._feature.isTypeParameter() && tf.valueArguments().isEmpty() /* otherwise `t.f` cannot call inner `f` */)
                     {
                       AstErrors.ambiguousCall(this, fo._feature, tfo._feature);
-                      setToErrorState();
+                      setDefunct();
                     }
                   else
                     {
@@ -2950,7 +2941,7 @@ public class Call extends AbstractCall
               }
             if (!genericSizesMatch())
               {
-                setToErrorState();
+                setDefunct();
               }
             inferFormalArgTypesFromActualArgs();
             setResultType(res, context);
@@ -3238,7 +3229,7 @@ public class Call extends AbstractCall
         if (_actuals.size() !=  fsz)
           {
             AstErrors.wrongNumberOfActualArguments(res, context, this);
-            setToErrorState();
+            setDefunct();
           }
         else
           {
