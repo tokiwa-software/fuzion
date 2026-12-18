@@ -191,5 +191,5 @@ is
   #
   public redef as_string String =>
 
-    "($(values.typed_foldf nil (V,e,v->e?? ? $v : "$e, $v")
+    "($(values.typed_foldf (option String nil) (V,e,v -> !e ? $v : "$e, $v")
               .or_else ""))"
