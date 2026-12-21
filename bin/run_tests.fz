@@ -36,7 +36,8 @@ envir_vars := envir.Vars.env.map_of [
     "LIBRARY_PATH",
     "FUZION_CLANG_INSTALLED_DIR",
     "OS",
-    "INFLUXDB_TOKEN"
+    "INFLUXDB_TOKEN",
+    "FUZION_JAVA_OPTIONS"
   ]
 
 # max time a test may take
@@ -148,6 +149,12 @@ main =>
 
 
   say "$(tests.count) tests, running $thread_count tests in parallel."
+
+  # show the JVM options passed to the tests, so the output tells how the tests were run
+  #
+  java_options := envir.Vars.env["FUZION_JAVA_OPTIONS"].or_else ""
+  if !java_options.is_blank
+    say "FUZION_JAVA_OPTIONS=$java_options"
 
 
 
