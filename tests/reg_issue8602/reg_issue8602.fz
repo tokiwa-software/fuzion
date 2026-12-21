@@ -25,8 +25,21 @@ reg_issue8602 =>
 
   a := [3]
 
-  say "$(a[0]"                # should flag an error: ')' missing, no other error should occur
+  # missing ')' before closing '"', each line should flag one error, no other error should occur
 
-  say "x $(a[0]) y $(a[0]"    # should flag an error: ')' missing, no other error should occur
+  say "$(a[0]"
+  say "x $(a[0]) y $(a[0]"
+  say "$(a[0]   "
+  say "$a $(a[0]"
+  say "$((a[0]) + 1"
+  say "$("
 
-  say "$(a[0]) $(id "x")"     # nested string, no error
+  # missing ')' at the end of the line, error should be reported at the end of the line
+  say "$(id "x"
+
+  # valid nested strings, no errors
+
+  say "$(a[0]) $(id "x")"
+  say "$(id "a\"b")"
+  say "$((id "x"))"
+  say "$(id "$(a[0])")"

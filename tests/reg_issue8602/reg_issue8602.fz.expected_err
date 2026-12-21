@@ -1,13 +1,43 @@
 
-reg_issue8602.fz:28:14: error 1: Expected constant string continuation starting with closing parentheses, e.g., ') done."'.
-  say "$(a[0]"                # should flag an error: ')' missing, no other error should occur
+reg_issue8602.fz:30:14: error 1: Expected constant string continuation starting with closing parentheses, e.g., ') done."'.
+  say "$(a[0]"
 -------------^
 Found end of constant string '"' instead.
 
 
-reg_issue8602.fz:30:26: error 2: Expected constant string continuation starting with closing parentheses, e.g., ') done."'.
-  say "x $(a[0]) y $(a[0]"    # should flag an error: ')' missing, no other error should occur
+reg_issue8602.fz:31:26: error 2: Expected constant string continuation starting with closing parentheses, e.g., ') done."'.
+  say "x $(a[0]) y $(a[0]"
 -------------------------^
 Found end of constant string '"' instead.
 
-2 errors.
+
+reg_issue8602.fz:32:17: error 3: Expected constant string continuation starting with closing parentheses, e.g., ') done."'.
+  say "$(a[0]   "
+----------------^
+Found end of constant string '"' instead.
+
+
+reg_issue8602.fz:33:17: error 4: Expected constant string continuation starting with closing parentheses, e.g., ') done."'.
+  say "$a $(a[0]"
+----------------^
+Found end of constant string '"' instead.
+
+
+reg_issue8602.fz:34:20: error 5: Expected constant string continuation starting with closing parentheses, e.g., ') done."'.
+  say "$((a[0]) + 1"
+-------------------^
+Found end of constant string '"' instead.
+
+
+reg_issue8602.fz:35:10: error 6: Expected constant string continuation starting with closing parentheses, e.g., ') done."'.
+  say "$("
+---------^
+Found end of constant string '"' instead.
+
+
+reg_issue8602.fz:38:16: error 7: Expected constant string continuation starting with closing parentheses, e.g., ') done."'.
+  say "$(id "x"
+---------------^
+Found identifier 'say' instead.
+
+7 errors.
