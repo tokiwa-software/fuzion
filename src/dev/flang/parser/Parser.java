@@ -2238,7 +2238,7 @@ stringTermB : ')any chars&quot;'
           {
             // if ')' is missing at the end of a line, report it there and not
             // at the start of the next line or at the end of the file:
-            var pos = lastTokenEndPos() >= 0 && lineNum(lastTokenEndPos()) != lineNum(tokenPos())
+            var pos = lineNum(lastTokenEndPos()) != lineNum(tokenPos())
               ? sourcePos(lastTokenEndPos())
               : tokenSourcePos();
             Errors.expectedStringContinuation(pos, currentAsString());
