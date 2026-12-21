@@ -2238,10 +2238,10 @@ stringTermB : ')any chars&quot;'
           {
             // if ')' is missing at the end of a line, report it there and not
             // at the start of the next line or at the end of the file:
-            var pos = lineNum(lastTokenEndPos()) != lineNum(tokenPos())
-              ? sourcePos(lastTokenEndPos())
-              : tokenSourcePos();
-            Errors.expectedStringContinuation(pos, currentAsString());
+            var nextLine = lineNum(lastTokenEndPos()) != lineNum(tokenPos());
+            var pos   = nextLine ? sourcePos(lastTokenEndPos()) : tokenSourcePos();
+            var found = nextLine ? "end of line" : currentAsString();
+            Errors.expectedStringContinuation(pos, found);
           }
         return result;
       });

@@ -38,6 +38,6 @@ Found end of constant string '"' instead.
 reg_issue8602.fz:38:16: error 7: Expected constant string continuation starting with closing parentheses, e.g., ') done."'.
   say "$(id "x"
 ---------------^
-Found identifier 'say' instead.
+Found end of line instead.
 
 7 errors.
