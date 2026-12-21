@@ -129,13 +129,11 @@ is
     time.duration (nanos.as_f64 * f).as_i64.as_u64
 
 
-  # this duration divided by n, rounding down
+  # this duration divided by duration other, rounding down
   #
-  public infix / (I : integer, n I) time.duration
-  pre
-    safety: n > I.zero
+  public infix / (other duration.this) u64
   =>
-    time.duration nanos/n.as_u64
+    nanos / other.nanos
 
 
   # Returns a compact string representation of this duration using
