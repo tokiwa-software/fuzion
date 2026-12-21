@@ -1,0 +1,13 @@
+
+reg_issue8602.fz:28:14: error 1: Expected constant string continuation starting with closing parentheses, e.g., ') done."'.
+  say "$(a[0]"                # should flag an error: ')' missing, no other error should occur
+-------------^
+Found end of constant string '"' instead.
+
+
+reg_issue8602.fz:30:26: error 2: Expected constant string continuation starting with closing parentheses, e.g., ') done."'.
+  say "x $(a[0]) y $(a[0]"    # should flag an error: ')' missing, no other error should occur
+-------------------------^
+Found end of constant string '"' instead.
+
+2 errors.
