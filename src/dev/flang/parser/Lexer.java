@@ -3434,6 +3434,56 @@ PIPE        : "|"
 
 
     /**
+     * Check if the {@code '"'} at the current position would start a single
+     * line string that is not terminated, i.e., there is no closing {@code '"'}
+     * before the end of the line or the end of the file.
+     *
+     * @return true iff a string started here would be unterminated.
+     */
+    private boolean startsUnterminatedString()
+    {
+      if (PRECONDITIONS) require
+        (curCodePoint() == '"');
+
+      return !atMultiLineStringDelimiter(bytePos())
+        && IntStream.iterate(bytePos() + 1, p -> p < byteLength(), p -> skipEscaped(p))
+                    .map(p -> codePointAt(p))
+                    .filter(c -> c == '"' || isControl(c))
+                    .findFirst()
+                    .orElse(END_OF_FILE) != '"';
+    }
+
+
+    /**
+     * Get the position of the code point following the one at pos.  If the
+     * code point at pos is {@code '\\'}, the escaped code point is skipped as
+     * well unless it is a control code that is an error in a string anyway.
+     *
+     * @param pos a byte position within the source file.
+     *
+     * @return the position of the next code point that is not escaped.
+     */
+    private int skipEscaped(int pos)
+    {
+      var next = pos + codePointSize(pos);
+      return codePointAt(pos) == '\\' && next < byteLength() && !isControl(codePointAt(next))
+        ? next + codePointSize(next)
+        : next;
+    }
+
+
+    /**
+     * Is the given code point an ASCII control code like LF or CR?
+     *
+     * @param cp a code point
+     */
+    private boolean isControl(int cp)
+    {
+      return cp < _asciiControlName.length && _asciiControlName[cp] != null;
+    }
+
+
+    /**
      * This StringLexer's implementation of Lexer.nextRaw() to get the next raw token.
      *
      * @return the next raw token or Token.t_undefined to delegate scanning the
@@ -3463,6 +3513,18 @@ PIPE        : "|"
                   return Token.t_undefined;
                 }
               _beginning = StringEnd.PAREN;
+              break;
+            case K_DQUOTE:
+              if (_parensCount > 0 || !startsUnterminatedString())
+                {
+                  // a nested string like in "$(f "x")", let normal lexer continue.
+                  return Token.t_undefined;
+                }
+              // '"' cannot start a nested string since that string would be
+              // unterminated, so most likely ')' is missing as in "$(a[1]".
+              // Report this and treat '"' as the end of the outer string.
+              Errors.expectedStringContinuation(sourcePos(), "end of constant string '\"'");
+              _beginning = StringEnd.DOLLAR; // no ')' to be skipped by string()
               break;
             default:
               return Token.t_undefined;
