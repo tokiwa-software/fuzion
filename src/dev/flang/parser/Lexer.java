@@ -3186,11 +3186,7 @@ PIPE        : "|"
               Errors.unterminatedString(sourcePos(), Lexer.this.sourcePos(_stringStart));
               t = Token.t_stringQQ;
             }
-          else if (
-                p < _asciiControlName.length
-            && _asciiControlName[p] != null
-            && !(_multiLineIndentation.isPresent() && isCRorLF(p))
-          )
+          else if (isControl(p) && !(_multiLineIndentation.isPresent() && isCRorLF(p)))
             {
               Errors.unexpectedControlCodeInString(sourcePos(), _asciiControlName[p], p, sourcePos(_stringStart));
               t = Token.t_stringQQ;
