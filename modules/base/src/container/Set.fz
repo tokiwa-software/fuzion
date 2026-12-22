@@ -42,6 +42,17 @@ is
   public size_option option i64 => nil
 
 
+  # number of entries in this set
+  #
+  # Complexity: same as `size_option`
+  #
+  public size i64
+  pre
+    debug: size_option??   # sets with undefined size have no size
+  =>
+    size_option.or_panic
+
+
   # does this set contain the given value?
   #
   public redef contains (e E) bool => abstract
