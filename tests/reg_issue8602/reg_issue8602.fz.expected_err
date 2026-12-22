@@ -35,9 +35,51 @@ reg_issue8602.fz:35:10: error 6: Expected constant string continuation starting 
 Found end of constant string '"' instead.
 
 
-reg_issue8602.fz:38:16: error 7: Expected constant string continuation starting with closing parentheses, e.g., ') done."'.
+reg_issue8602.fz:36:15: error 7: Syntax error: expected semicolon ';', found string constant '" + "'
+  say ("$(a[0]" + "x")
+--------------^
+While parsing: semicolon or flat line break, parse stack: semiOrFlatLF, exprs, block (twice), stringTerm, term, opExpr, operatorExpr, actualCommas, tuple, klammer, bracketTerm, term, opExpr, operatorExpr, actualSpace, actualSpaces, actualArgs, call, call0, callOrFeatOrThis, term, opExpr, operatorExpr, expr, exprs, block (twice), implRout, implFldOrRout, routOrField, feature, expr, exprs, block (twice), unit
+
+
+reg_issue8602.fz:37:14: error 8: Syntax error: expected semicolon ';', found string constant '" # "'
+  say "$(a[0]" # "
+-------------^
+While parsing: semicolon or flat line break, parse stack: semiOrFlatLF, exprs, block (twice), stringTerm, term, opExpr, operatorExpr, actualSpace, actualSpaces, actualArgs, call, call0, callOrFeatOrThis, term, opExpr, operatorExpr, expr, exprs, block (twice), implRout, implFldOrRout, routOrField, feature, expr, exprs, block (twice), unit
+
+
+reg_issue8602.fz:38:14: error 9: Syntax error: expected semicolon ';', found identifier 'x'
+  say "$(1+2 x"
+-------------^
+While parsing: semicolon or flat line break, parse stack: semiOrFlatLF, exprs, block (twice), stringTerm, term, opExpr, operatorExpr, actualSpace, actualSpaces, actualArgs, call, call0, callOrFeatOrThis, term, opExpr, operatorExpr, expr, exprs, block (twice), implRout, implFldOrRout, routOrField, feature, expr, exprs, block (twice), unit
+
+
+reg_issue8602.fz:39:12: error 10: Expected identifier immediately following '$' in constant string
+  say "$a $"
+-----------^
+For string starting at reg_issue8602.fz:39:7
+  say "$a $"
+------^
+
+
+reg_issue8602.fz:42:15: error 11: Unexpected control sequence in constant string.
+  say "$(id "a	b")"          # TAB in nested string
+--------------^
+Found unexpected control sequence 'HT ' (0x9) in constant string starting at reg_issue8602.fz:42:13
+  say "$(id "a	b")"          # TAB in nested string
+------------^
+
+
+reg_issue8602.fz:43:11: error 12: Unexpected control sequence in constant string.
+  say "abc
+----------^
+Found unexpected control sequence 'LF ' (0xa) in constant string starting at reg_issue8602.fz:43:7
+  say "abc
+------^
+
+
+reg_issue8602.fz:46:16: error 13: Expected constant string continuation starting with closing parentheses, e.g., ') done."'.
   say "$(id "x"
 ---------------^
 Found end of line instead.
 
-7 errors.
+13 errors.

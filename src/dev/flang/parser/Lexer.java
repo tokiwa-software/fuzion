@@ -1103,6 +1103,19 @@ public class Lexer extends SourceFile
 
 
   /**
+   * Are we parsing an embedded expression {@code "$(...)"} in a string outside
+   * of any parentheses within that expression?
+   */
+  boolean atEmbeddedExpression()
+  {
+    return
+      _stringLexer != null                            &&
+      _stringLexer._state == StringState.EXPR_EXPECTED &&
+      _stringLexer._parensCount == 0;
+  }
+
+
+  /**
    * The start position of the current min indentation, -1 if none.
    */
   int minIndentStartPos()
@@ -3245,6 +3258,34 @@ PIPE        : "|"
 
 
     /**
+     * Report an error for this string that is not terminated.  If this string
+     * was started in an embedded expression {@code "$(...)"} outside of any
+     * parentheses, most likely the {@code ')'} is missing as in {@code "$(a[1]"},
+     * so report this instead.
+     *
+     * @param p the code point where the string ended: END_OF_FILE, a line
+     * break or another control code.
+     *
+     * @param error reports the error otherwise.
+     */
+    private void notTerminated(int p, Runnable error)
+    {
+      if ((p == END_OF_FILE || isCRorLF(p) || isNewLine(p)) &&
+          _beginning == StringEnd.QUOTE                     &&
+          _multiLineIndentation.isEmpty()                   &&
+          atEmbeddedExpression())
+        {
+          Errors.expectedStringContinuation(Lexer.this.sourcePos(_stringStart), "end of constant string '\"'");
+        }
+      else
+        {
+          error.run();
+        }
+      stringError();
+    }
+
+
+    /**
      * Iterate over code points and append them to sb
      */
     private Token iterateCodePoints(StringBuilder sb)
@@ -3259,8 +3300,7 @@ PIPE        : "|"
           var c = -1;
           if (p == END_OF_FILE)
             {
-              Errors.unterminatedString(sourcePos(), Lexer.this.sourcePos(_stringStart));
-              stringError();
+              notTerminated(p, () -> Errors.unterminatedString(sourcePos(), Lexer.this.sourcePos(_stringStart)));
               t = Token.t_stringQQ;
             }
           else if (
@@ -3269,8 +3309,8 @@ PIPE        : "|"
             && !(_multiLineIndentation.isPresent() && isCRorLF(p))
           )
             {
-              Errors.unexpectedControlCodeInString(sourcePos(), _asciiControlName[p], p, sourcePos(_stringStart));
-              stringError();
+              var cp = p;
+              notTerminated(p, () -> Errors.unexpectedControlCodeInString(sourcePos(), _asciiControlName[cp], cp, sourcePos(_stringStart)));
               t = Token.t_stringQQ;
             }
           else
@@ -3325,8 +3365,7 @@ PIPE        : "|"
                 }
               if (isNewLine(p) && _multiLineIndentation.isEmpty())
                 {
-                  Errors.unexpectedEndOfLineInString(sourcePos(bytePos()-1), sourcePos(_stringStart));
-                  stringError();
+                  notTerminated(p, () -> Errors.unexpectedEndOfLineInString(sourcePos(bytePos()-1), sourcePos(_stringStart)));
                   t = Token.t_error;
                 }
               pos = advance(pos, 1);

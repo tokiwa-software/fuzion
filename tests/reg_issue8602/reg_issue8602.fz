@@ -25,7 +25,7 @@ reg_issue8602 =>
 
   a := [3]
 
-  # missing ')' before closing '"', each line should flag one error, no other error should occur
+  # errors in strings, each line should flag one error, no other error should occur
 
   say "$(a[0]"
   say "x $(a[0]) y $(a[0]"
@@ -33,6 +33,14 @@ reg_issue8602 =>
   say "$a $(a[0]"
   say "$((a[0]) + 1"
   say "$("
+  say ("$(a[0]" + "x")
+  say "$(a[0]" # "
+  say "$(1+2 x"
+  say "$a $"
+
+  # other string errors keep their message, one error each
+  say "$(id "a	b")"          # TAB in nested string
+  say "abc
 
   # missing ')' at the end of the line, error should be reported at the end of the line
   say "$(id "x"
@@ -43,3 +51,6 @@ reg_issue8602 =>
   say "$(id "a\"b")"
   say "$((id "x"))"
   say "$(id "$(a[0])")"
+  say "$(x := 1; x + 1)"
+  say "$(id "x"
+        )"
