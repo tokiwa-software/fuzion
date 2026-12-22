@@ -82,10 +82,19 @@ is
   root := LM.env.var (option (Entry LM KEY VAL)) nil
 
 
+  # the number of entries currently in this map
+  #
+  # It is
+  # * increased iff a new key is added by `replace`
+  # * decreased iff an existing key is removed by `remove`
+  #
+  _size := LM.env.var i64 0
+
+
   # returns the size of the map, i.e. the number of elements it contains
   #
   public redef size i64 =>
-    fold i64 0 ((i, _) -> i + 1)
+    _size.get
 
 
   # get a sequence of all key/value pairs in this map
@@ -101,6 +110,9 @@ is
   public freeze unit =>
     if root.open
       root.close
+
+    if _size.open
+      _size.close
 
     fold unit ((_, x) ->
       if x.left.open
@@ -155,6 +167,7 @@ is
       match node
         nil =>
           new_node := Entry LM _ _ k v
+          _size <- _size.get + 1
           (option new_node, option VAL nil)
         e Entry =>
           if k < e.key
@@ -277,6 +290,7 @@ is
 
     new_root, old := remove_recursively key root.get
     root <- new_root
+    if old?? then _size <- _size.get - 1
     old
 
 
