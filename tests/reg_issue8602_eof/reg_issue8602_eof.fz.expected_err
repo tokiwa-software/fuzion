@@ -1,0 +1,7 @@
+
+reg_issue8602_eof.fz:30:14: error 1: Expected constant string continuation starting with closing parentheses, e.g., ') done."'.
+  say "$(a[0]"
+-------------^
+Found end of constant string '"' instead.
+
+one error.
