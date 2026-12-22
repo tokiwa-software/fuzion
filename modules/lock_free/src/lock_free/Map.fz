@@ -660,6 +660,17 @@ is
     items.count
 
 
+  # is this ctrie empty?
+  #
+  # in contrast to `size`, this does not count all elements, it only checks
+  # if a snapshot of the ctrie contains a first element
+  #
+  # Complexity: O(log n)
+  #
+  public redef is_empty bool =>
+    items.is_empty
+
+
 
   # take a snapshot of the ctrie
   public snapshot(read_only bool) Map CTK CTV =>
