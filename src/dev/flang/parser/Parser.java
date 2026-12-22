@@ -2216,32 +2216,56 @@ stringTermB : ')any chars&quot;'
   {
     return relaxLineAndSpaceLimit(() -> {
         Expr result = leftString;
-        var t = current();
-        if (isString(t))
+        var oldMinIndent = minIndentStartPos();
+        var failed = false;
+        _stringTermDepth++;
+        try
           {
-            var end = tokenEndPos();
-            var ps = string(multiLineIndentation);
-            var str = Errors.isSyntaxErrorPosition(sourcePos(end))
-              ? Call.ERROR
-              : new StrConst(tokenSourcePos().rangeTo(end), ps.v0());
-            result = concatString(tokenSourcePos(), leftString, str);
-            next();
-            if (isPartialString(t))
+            var t = current();
+            if (isString(t))
               {
-                var old = setMinIndent(-1);
-                var b = block();
-                result = stringTerm(concatString(tokenSourcePos(), result, b), ps.v1());
-                setMinIndent(old);
+                var end = tokenEndPos();
+                var ps = string(multiLineIndentation);
+                var str = Errors.isSyntaxErrorPosition(sourcePos(end))
+                  ? Call.ERROR
+                  : new StrConst(tokenSourcePos().rangeTo(end), ps.v0());
+                result = concatString(tokenSourcePos(), leftString, str);
+                next();
+                if (isPartialString(t))
+                  {
+                    var old = setMinIndent(-1);
+                    var b = block();
+                    result = stringTerm(concatString(tokenSourcePos(), result, b), ps.v1());
+                    setMinIndent(old);
+                  }
+              }
+            else
+              {
+                // if ')' is missing at the end of a line, report it there and not
+                // at the start of the next line or at the end of the file:
+                var nextLine = lineNum(lastTokenEndPos()) != lineNum(tokenPos());
+                var pos   = nextLine ? sourcePos(lastTokenEndPos()) : tokenSourcePos();
+                var found = nextLine ? "end of line" : currentAsString();
+                Errors.expectedStringContinuation(pos, found);
+                throw StringError._INSTANCE_;
               }
           }
-        else
+        catch (StringError e)
           {
-            // if ')' is missing at the end of a line, report it there and not
-            // at the start of the next line or at the end of the file:
-            var nextLine = lineNum(lastTokenEndPos()) != lineNum(tokenPos());
-            var pos   = nextLine ? sourcePos(lastTokenEndPos()) : tokenSourcePos();
-            var found = nextLine ? "end of line" : currentAsString();
-            Errors.expectedStringContinuation(pos, found);
+            if (_stringTermDepth > 1)
+              {
+                throw e;
+              }
+            failed = true;
+          }
+        finally
+          {
+            _stringTermDepth--;
+          }
+        if (failed)
+          {
+            recoverFromStringError(oldMinIndent);
+            result = Call.ERROR;
           }
         return result;
       });
