@@ -240,6 +240,11 @@ semiOrFlatLF: semi
     int last = lastTokenPos();
     if (last < 0 || lineNum(last) == lineNum(tokenPos()))
       {
+        if (current() != Token.t_semicolon && atEmbeddedExpression())
+          { // e.g. "$(1+2 x": most likely, ')' is missing
+            Errors.expectedStringContinuation(tokenSourcePos(), currentAsString());
+            throw StringError._INSTANCE_;
+          }
         match(Token.t_semicolon, "semicolon or flat line break");
       }
     semi();
