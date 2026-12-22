@@ -111,9 +111,9 @@ is
   # Complexity: O(1).
   #
   #
-  public size T
+  public length T
   pre
-   debug: through.ok   # unbounded intervals have no size, use `size_option`
+   debug: through.ok   # unbounded intervals have no length, use `size_option`
   =>
     thru := through.or_panic
     if from = thru then
@@ -189,8 +189,8 @@ is
   #
   public redef size_option option i64
   =>
-    if through.ok && size.fits_in_i64
-      size.as_i64
+    if through.ok && length.fits_in_i64
+      length.as_i64
     else
       nil
 
