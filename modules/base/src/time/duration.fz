@@ -32,7 +32,7 @@
 # calendars that may require time spans exceeding several centuries or millennia,
 # nor astrological time spans.
 #
-module:public duration (
+public duration (
 
   # the duration in nano seconds
   #
