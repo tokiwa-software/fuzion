@@ -662,13 +662,15 @@ is
 
   # is this ctrie empty?
   #
-  # in contrast to `size`, this does not count all elements, it only checks
-  # if a snapshot of the ctrie contains a first element
+  # only the root container node may be empty, all other nodes contain at
+  # least one entry, see `contract`. So it is enough to check the root.
   #
-  # Complexity: O(log n)
+  # Complexity: O(1)
   #
   public redef is_empty bool =>
-    items.is_empty
+    match (gcas_read read_root).data
+      cn container_node => cn.array.is_empty
+      * => false
 
 
 
