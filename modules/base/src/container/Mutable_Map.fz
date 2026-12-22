@@ -65,6 +65,12 @@ public Mutable_Map(K : property.equatable, V : Any) ref is
     items.map (.1)
 
 
+  # is this map empty?
+  #
+  public is_empty bool =>
+    size = 0
+
+
   # get the value stored in this map at key k, nil if k is not
   # contained in this map
   #
