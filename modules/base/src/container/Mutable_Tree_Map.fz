@@ -93,6 +93,8 @@ is
 
   # returns the size of the map, i.e. the number of elements it contains
   #
+  # Complexity: O(1)
+  #
   public redef size i64 =>
     _size.get
 
