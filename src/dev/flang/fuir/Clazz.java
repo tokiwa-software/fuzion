@@ -1474,7 +1474,10 @@ class Clazz extends ANY implements Comparable<Clazz>
     if (PRECONDITIONS) require
       (Errors.any() || a != Types.f_ERROR || a.resultType().isOpenGeneric());
 
-    return a == Types.f_ERROR ? 0 : _type.replaceOpen(a.resultType(), a.outer()).size();
+    if (true)
+      return a == Types.f_ERROR ? 0 : _type.replaceOpenOld(a.resultType(), a.outer()).size();
+    else
+      return a == Types.f_ERROR ? 0 : _type.replaceOpenNew(a.resultType()).size();
   }
 
 
