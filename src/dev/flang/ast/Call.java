@@ -1482,7 +1482,7 @@ public class Call extends AbstractCall
       (res != null);
 
     AbstractType result;
-    if (isTailRecursive(context.outerFeature()) || _recursiveResolveType)
+    if (_recursiveResolveType)
       {
         result = Types.resolved.t_void; // a recursive call will not return and execute further
       }
@@ -2678,68 +2678,6 @@ public class Call extends AbstractCall
 
 
   /**
-   * Is this a tail recursive call?
-   *
-   * A tail recursive call within 'outer' is a call to 'outer' whose result is
-   * returned without any further modification.
-   *
-   * This means, any call
-   *
-   *    target.outer arg1 arg2 ...
-   *
-   * is a tail recursive call provided that the result returned is not
-   * processed. The call may be dynamic, i.e., target may evaluate to something
-   * different than outer.outer.
-   *
-   * This is used to allow cyclic type inferencing of the form
-   *
-   *   f =>
-   *     if c
-   *       x
-   *     else
-   *       f
-   *
-   * Which must return a value of x's type.
-   */
-  boolean isTailRecursive(AbstractFeature outer)
-  {
-    return
-      calledFeature() == outer &&
-      returnsThis(outer.code());
-  }
-
-
-  /**
-   * Check if the result returns by the given expression is the result of this
-   * call (i.e., this call is a tail call in e).
-   *
-   * @param e an expression.
-   *
-   * @return true iff this is a expression that can produce the result of e (but
-   * not necessarily the only one).
-   */
-  private boolean returnsThis(Expr e)
-  {
-    if (e instanceof Match m)
-      {
-        for (var c : m.cases())
-          {
-            if (returnsThis(c.code()))
-              {
-                return true;
-              }
-          }
-      }
-    else if (e instanceof Block b)
-      {
-        var r = b.resultExpression();
-        return r != null && returnsThis(r);
-      }
-    return e == this;
-  }
-
-
-  /**
    * true before types are resolved and typeParameters() is just a list of
    * Types.t_UNDEFINED since the actual types still need to be inferred from
    * actual arguments.
@@ -3076,7 +3014,7 @@ public class Call extends AbstractCall
 
     _type = t;
 
-    if (_type == null || isTailRecursive(context.outerFeature()))
+    if (_type == null)
       {
         _calledFeature.whenResolvedTypes(() ->
           {
