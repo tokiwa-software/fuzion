@@ -662,16 +662,14 @@ is
 
   # is this ctrie empty?
   #
-  # only the root container node may be empty, all other nodes contain at
-  # least one entry, see `contract`. So it is enough to check the root.
-  #
   # Complexity: O(1)
   #
   public redef is_empty bool =>
+    # the ctrie is empty iff the array of the root container node is empty
+    # the root itself always exists, and nodes below it are never empty
     match (gcas_read read_root).data
       cn container_node => cn.array.is_empty
       * => false
-
 
 
   # take a snapshot of the ctrie
