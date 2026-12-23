@@ -117,6 +117,7 @@ module fileio is
               path io.path,
               # a flag to specify the open method (Read: 0, Write: 1, Append: 2)
               flag i64) outcome File_Descriptor =>
+    _ := fuzion.std.nativecheck
     open_results := fuzion.sys.internal_array_init i64 1  # [error number]
     res := fzE_file_open (fuzion.sys.c_string $path) open_results.data flag.as_i32
     if open_results[0] = 0
