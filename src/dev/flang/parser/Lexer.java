@@ -589,6 +589,13 @@ public class Lexer extends SourceFile
 
 
   /**
+   * Nesting depth of Parser.stringTerm(). If this is > 0, an error in a string
+   * literal throws StringError to suppress subsequent errors in that string.
+   */
+  int _stringTermDepth = 0;
+
+
+  /**
    * The current token
    */
   private Token _curToken = Token.t_undefined;
@@ -737,6 +744,7 @@ public class Lexer extends SourceFile
     _atSemicolon = original._atSemicolon;
     _ignoredTokenBefore = original._ignoredTokenBefore;
     _stringLexer = original._stringLexer == null ? null : new StringLexer(original._stringLexer);
+    _stringTermDepth = original._stringTermDepth;
   }
 
 
@@ -1037,6 +1045,83 @@ public class Lexer extends SourceFile
     return old;
   }
 
+
+
+  /**
+   * Exception thrown on an error in a string literal while parsing a string in
+   * Parser.stringTerm() to suppress subsequent errors in that string.
+   */
+  static class StringError extends RuntimeException
+  {
+
+    /**
+     * Pre-allocated instance of {@code StringError}
+     */
+    static final StringError _INSTANCE_ = new StringError();
+
+  };
+
+
+  /**
+   * To be called after an error in a string literal was reported by the lexer.
+   * Throws StringError if we are parsing a string in Parser.stringTerm().
+   */
+  void stringError()
+  {
+    if (_stringTermDepth > 0)
+      {
+        _curToken = Token.t_error;
+        throw StringError._INSTANCE_;
+      }
+  }
+
+
+  /**
+   * Recover from a StringError: stop lexing strings and continue after the
+   * last {@code '"'} in the line of the error, which is most likely the end of
+   * the erroneous string.
+   *
+   * @param minIndentStartPos the min indentation to restore, see setMinIndent.
+   */
+  void recoverFromStringError(int minIndentStartPos)
+  {
+    var pos  = _curToken == Token.t_error ? bytePos() : _lastTokenEndPos;
+    var line = lineNum(pos);
+    _stringLexer = null;
+    setMinIndent(minIndentStartPos);
+    if (_curToken == Token.t_error || lineNum(_tokenPos) == line)
+      {
+        var p = lineEndPos(line);
+        while (p > pos && byteAt(p - 1) != '"')
+          {
+            p--;
+          }
+        setPos(p > pos ? p : lineEndPos(line));
+        next();
+      }
+  }
+
+
+  /**
+   * Are we parsing an embedded expression {@code "$(...)"} in a string outside
+   * of any parentheses within that expression?
+   */
+  boolean atEmbeddedExpression()
+  {
+    return
+      _stringLexer != null                            &&
+      _stringLexer._state == StringState.EXPR_EXPECTED &&
+      _stringLexer._parensCount == 0;
+  }
+
+
+  /**
+   * The start position of the current min indentation, -1 if none.
+   */
+  int minIndentStartPos()
+  {
+    return _minIndentStartPos;
+  }
 
 
   /**
@@ -2631,6 +2716,10 @@ Fuzion xref:input_source[input sources] must match the Fuzion grammar defined in
       case t_ambiguousSemi    -> Errors.ambiguousSemicolon(sourcePos(pos));
       default                 -> Errors.syntax(sourcePos(pos), expected, currentAsString(), detail);
       }
+    if (_stringTermDepth > 0)
+      {
+        throw StringError._INSTANCE_;
+      }
   }
 
 
@@ -3169,6 +3258,34 @@ PIPE        : "|"
 
 
     /**
+     * Report an error for this string that is not terminated.  If this string
+     * was started in an embedded expression {@code "$(...)"} outside of any
+     * parentheses, most likely the {@code ')'} is missing as in {@code "$(a[1]"},
+     * so report this instead.
+     *
+     * @param p the code point where the string ended: END_OF_FILE, a line
+     * break or another control code.
+     *
+     * @param error reports the error otherwise.
+     */
+    private void notTerminated(int p, Runnable error)
+    {
+      if ((p == END_OF_FILE || isCRorLF(p) || isNewLine(p)) &&
+          _beginning == StringEnd.QUOTE                     &&
+          _multiLineIndentation.isEmpty()                   &&
+          atEmbeddedExpression())
+        {
+          Errors.expectedStringContinuation(Lexer.this.sourcePos(_stringStart), "end of constant string '\"'");
+        }
+      else
+        {
+          error.run();
+        }
+      stringError();
+    }
+
+
+    /**
      * Iterate over code points and append them to sb
      */
     private Token iterateCodePoints(StringBuilder sb)
@@ -3183,7 +3300,7 @@ PIPE        : "|"
           var c = -1;
           if (p == END_OF_FILE)
             {
-              Errors.unterminatedString(sourcePos(), Lexer.this.sourcePos(_stringStart));
+              notTerminated(p, () -> Errors.unterminatedString(sourcePos(), Lexer.this.sourcePos(_stringStart)));
               t = Token.t_stringQQ;
             }
           else if (
@@ -3192,7 +3309,8 @@ PIPE        : "|"
             && !(_multiLineIndentation.isPresent() && isCRorLF(p))
           )
             {
-              Errors.unexpectedControlCodeInString(sourcePos(), _asciiControlName[p], p, sourcePos(_stringStart));
+              var cp = p;
+              notTerminated(p, () -> Errors.unexpectedControlCodeInString(sourcePos(), _asciiControlName[cp], cp, sourcePos(_stringStart)));
               t = Token.t_stringQQ;
             }
           else
@@ -3247,7 +3365,7 @@ PIPE        : "|"
                 }
               if (isNewLine(p) && _multiLineIndentation.isEmpty())
                 {
-                  Errors.unexpectedEndOfLineInString(sourcePos(bytePos()-1), sourcePos(_stringStart));
+                  notTerminated(p, () -> Errors.unexpectedEndOfLineInString(sourcePos(bytePos()-1), sourcePos(_stringStart)));
                   t = Token.t_error;
                 }
               pos = advance(pos, 1);
@@ -3337,10 +3455,12 @@ PIPE        : "|"
           if (raw(pos) == END_OF_FILE)
             {
               Errors.unterminatedString(sourcePos(), Lexer.this.sourcePos(_stringStart));
+              stringError();
             }
           if (lineNum(getPos(pos)) == lineNum(_stringStart))
             {
               Errors.expectedIndentedStringInFirstLineAfterFatQuotation(sourcePos(_stringStart), sourcePos(getPos(pos)));
+              stringError();
             }
           var empty_lines = lineNum(getPos(pos)) - (lineNum(_stringStart) + 1);
           if (sb != null && empty_lines > 0)
@@ -3473,6 +3593,7 @@ PIPE        : "|"
             if (kind(p) != K_LETTER && kind(p) != K_DIGIT)
               {
                 Errors.identifierInStringExpected(sourcePos(), sourcePos(_stringLexer._stringStart));
+                stringError();
               }
             _state = StringState.CONTINUED;
             return Token.t_undefined;

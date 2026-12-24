@@ -1,0 +1,85 @@
+
+reg_issue8602.fz:30:14: error 1: Expected constant string continuation starting with closing parentheses, e.g., ') done."'.
+  say "$(a[0]"
+-------------^
+Found end of constant string '"' instead.
+
+
+reg_issue8602.fz:31:26: error 2: Expected constant string continuation starting with closing parentheses, e.g., ') done."'.
+  say "x $(a[0]) y $(a[0]"
+-------------------------^
+Found end of constant string '"' instead.
+
+
+reg_issue8602.fz:32:17: error 3: Expected constant string continuation starting with closing parentheses, e.g., ') done."'.
+  say "$(a[0]   "
+----------------^
+Found end of constant string '"' instead.
+
+
+reg_issue8602.fz:33:17: error 4: Expected constant string continuation starting with closing parentheses, e.g., ') done."'.
+  say "$a $(a[0]"
+----------------^
+Found end of constant string '"' instead.
+
+
+reg_issue8602.fz:34:20: error 5: Expected constant string continuation starting with closing parentheses, e.g., ') done."'.
+  say "$((a[0]) + 1"
+-------------------^
+Found end of constant string '"' instead.
+
+
+reg_issue8602.fz:35:10: error 6: Expected constant string continuation starting with closing parentheses, e.g., ') done."'.
+  say "$("
+---------^
+Found end of constant string '"' instead.
+
+
+reg_issue8602.fz:36:15: error 7: Expected constant string continuation starting with closing parentheses, e.g., ') done."'.
+  say ("$(a[0]" + "x")
+--------------^
+Found string constant '" + "' instead.
+
+
+reg_issue8602.fz:37:14: error 8: Expected constant string continuation starting with closing parentheses, e.g., ') done."'.
+  say "$(a[0]" # "
+-------------^
+Found string constant '" # "' instead.
+
+
+reg_issue8602.fz:38:14: error 9: Expected constant string continuation starting with closing parentheses, e.g., ') done."'.
+  say "$(1+2 x"
+-------------^
+Found identifier 'x' instead.
+
+
+reg_issue8602.fz:39:12: error 10: Expected identifier immediately following '$' in constant string
+  say "$a $"
+-----------^
+For string starting at reg_issue8602.fz:39:7
+  say "$a $"
+------^
+
+
+reg_issue8602.fz:42:15: error 11: Unexpected control sequence in constant string.
+  say "$(id "a	b")"          # TAB in nested string
+--------------^
+Found unexpected control sequence 'HT ' (0x9) in constant string starting at reg_issue8602.fz:42:13
+  say "$(id "a	b")"          # TAB in nested string
+------------^
+
+
+reg_issue8602.fz:43:11: error 12: Unexpected control sequence in constant string.
+  say "abc
+----------^
+Found unexpected control sequence 'LF ' (0xa) in constant string starting at reg_issue8602.fz:43:7
+  say "abc
+------^
+
+
+reg_issue8602.fz:46:16: error 13: Expected constant string continuation starting with closing parentheses, e.g., ') done."'.
+  say "$(id "x"
+---------------^
+Found end of line instead.
+
+13 errors.
