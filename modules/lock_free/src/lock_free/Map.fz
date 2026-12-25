@@ -660,6 +660,17 @@ is
     items.count
 
 
+  # is this ctrie empty?
+  #
+  # Complexity: O(1)
+  #
+  public redef is_empty bool =>
+    # the ctrie is empty iff the array of the root container node is empty
+    # the root itself always exists, and nodes below it are never empty
+    match (gcas_read read_root).data
+      cn container_node => cn.array.is_empty
+      * => false
+
 
   # take a snapshot of the ctrie
   public snapshot(read_only bool) Map CTK CTV =>
