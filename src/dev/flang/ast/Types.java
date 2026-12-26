@@ -113,10 +113,10 @@ public class Types extends ANY
 
   /* artificial type for Expr that does not have a well defined type such as the
    * union of two distinct types */
-  public static AbstractType t_UNDEFINED;
+  public static final AbstractType t_UNDEFINED = new ArtificialBuiltInType(UNDEFINED_NAME);
 
   /* artificial type for Expr with unknown type due to compilation error */
-  public static ResolvedType t_ERROR;
+  public static final ResolvedType t_ERROR = new ArtificialBuiltInType(ERROR_NAME);
 
   /* artificial type for Expr with unknown type due to compilation error */
   public static final AbstractType t_FORWARD_CYCLIC = new ArtificialBuiltInType(FORWARD_CYCLIC_NAME);
@@ -450,8 +450,6 @@ public class Types extends ANY
   public static void reset(FuzionOptions options)
   {
     resolved = null;
-    t_UNDEFINED = new ArtificialBuiltInType(UNDEFINED_NAME);
-    t_ERROR     = new ArtificialBuiltInType(ERROR_NAME    );
     _options    = options;
   }
 
