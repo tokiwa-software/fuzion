@@ -550,7 +550,7 @@ _calledFeature to error */
           {
             AstErrors.partialApplicationAmbiguity(pos(), direct._feature, paa._feature);
             clearPendingError();
-            setToErrorState();
+            setDefunct();
           }
       }
   }
@@ -584,7 +584,7 @@ _calledFeature to error */
             fo._feature.preAndCallFeature() != _calledFeature)
           {
             AstErrors.partialApplicationAmbiguity(pos(), _calledFeature, fo._feature);
-            setToErrorState();
+            setDefunct();
           }
       }
   }
