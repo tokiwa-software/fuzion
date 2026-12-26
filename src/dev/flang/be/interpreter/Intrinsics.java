@@ -44,6 +44,8 @@ import dev.flang.fuir.SpecialClazzes;
 
 import static dev.flang.ir.IR.NO_SITE;
 
+import dev.flang.parser.Parser;
+
 import dev.flang.util.ANY;
 import dev.flang.util.Errors;
 import dev.flang.util.FuzionConstants;
@@ -310,6 +312,15 @@ public class Intrinsics extends ANY
           int rc = args.get(1).i32Value();
           System.exit(rc);
           return Value.UNIT;
+        });
+    put("fuzion.std.nativecheck", (executor, innerClazz) -> args ->
+        {
+          if (!Parser.ENABLE_NATIVE_KEYWORD)
+            {
+              System.exit(1);
+            }
+
+          return new i64Value(0);
         });
     put("fuzion.jvm.is_null0", (executor, innerClazz) -> args ->
         {

@@ -32,6 +32,9 @@ module std is
   module exit(code i32) void => intrinsic
 
 
+  module nativecheck i64 => intrinsic
+
+
   # panic -- display a panic message and exit immediately with error code 1
   #
   module panic(msg String) void =>

@@ -26,6 +26,8 @@ Fuzion language implementation.  If not, see <https://www.gnu.org/licenses/>.
 
 package dev.flang.be.jvm.runtime;
 
+import dev.flang.parser.Parser;
+
 import dev.flang.util.ANY;
 import dev.flang.util.Errors;
 
@@ -204,6 +206,16 @@ public class Intrinsics extends ANY
   public static void fuzion_std_exit (int code)
   {
     System.exit(code);
+  }
+
+  public static long fuzion_std_nativecheck()
+  {
+    if (!Parser.ENABLE_NATIVE_KEYWORD)
+      {
+        System.exit(1);
+      }
+
+    return 0;
   }
 
   public static boolean fuzion_sys_env_vars_has0(Object s)
