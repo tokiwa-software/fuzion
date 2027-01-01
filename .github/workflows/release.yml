@@ -124,7 +124,7 @@ jobs:
           ls "$JAVA_HOME/jmods/java.base.jmod" \
             || { echo "::error::JDK at $JAVA_HOME has no jmods/ (JEP 493), fzjava cannot build Java modules"; exit 1; }
 
-      - uses: msys2/setup-msys2@v2.34.0
+      - uses: msys2/setup-msys2@v2.35.0
         if: runner.os == 'Windows'
         with:
           update: true
